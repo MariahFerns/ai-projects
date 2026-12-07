@@ -1,0 +1,21 @@
+txn_id,timestamp,customer,merchant,location,channel,description
+TXN-A01,2026-10-21 09:01:12,Amit Sharma,Amazon India,Mumbai,UPI,Payment of 2500 INR to Amazon India via UPI from Mumbai
+TXN-A02,2026-10-21 09:03:45,Rahul Verma,Unknown Merchant,Cayman Islands,Wire,Transfer of 120000 INR to unknown merchant via offshore wire transfer
+TXN-A03,2026-10-21 09:05:10,Priya Nair,Croma Electronics,Bangalore,Card,Payment of 65000 INR to Croma Electronics for laptop purchase in Bangalore
+TXN-A04,2026-10-21 09:07:33,Sneha Iyer,Swiggy,Chennai,UPI,Payment of 450 INR to Swiggy food order in Chennai
+TXN-A05,2026-10-21 09:09:02,Vikram Singh,Unknown Seller,Dubai,Card,Payment of 75000 INR to unknown seller in Dubai via card not present
+TXN-A06,2026-10-21 09:11:48,Karan Mehta,Binance P2P,Singapore,Wire,Transfer of 250000 INR to crypto exchange offshore account in Singapore
+TXN-A07,2026-10-21 09:13:20,Anjali Gupta,Flipkart,Delhi,NetBanking,Payment of 1299 INR to Flipkart order in Delhi
+TXN-A08,2026-10-21 09:15:05,Rohit Das,Unknown Vendor,Online,UPI,Payment of 8000 INR to unknown vendor via UPI collect request
+TXN-A09,2026-10-21 09:17:40,Meera Joshi,Tanishq Jewellers,Pune,Card,Payment of 110000 INR to Tanishq Jewellers in Pune
+TXN-A10,2026-10-21 09:19:15,Arjun Reddy,BigBasket,Hyderabad,UPI,Payment of 3200 INR to BigBasket groceries in Hyderabad
+TXN-A11,2026-10-21 09:21:58,Farhan Khan,Offshore Holdings Ltd,Panama,Wire,Transfer of 500000 INR to offshore shell company in Panama
+TXN-A12,2026-10-21 09:23:30,Divya Menon,IRCTC,Kochi,NetBanking,Payment of 1850 INR to IRCTC train booking from Kochi
+TXN-A13,2026-10-21 09:25:12,Suresh Patil,MakeMyTrip,Mumbai,Card,Payment of 55000 INR to MakeMyTrip for international flight booking
+TXN-A14,2026-10-21 09:27:44,Neha Kapoor,Unknown Beneficiary,Lagos,Wire,Transfer of 180000 INR to unknown beneficiary in Lagos via SWIFT
+TXN-A15,2026-10-21 09:29:09,Manish Agarwal,Zomato,Jaipur,UPI,Payment of 600 INR to Zomato food delivery in Jaipur
+TXN-A16,2026-10-21 09:31:37,Pooja Rao,Apple Store,Bangalore,Card,Payment of 145000 INR to Apple Store for iPhone and MacBook
+TXN-A17,2026-10-21 09:33:50,Imran Sheikh,Unknown Gaming Site,Online,Card,Payment of 15000 INR to unknown online gaming site
+TXN-A18,2026-10-21 09:35:22,Lakshmi Krishnan,Reliance Digital,Chennai,Card,Payment of 42000 INR to Reliance Digital for TV purchase
+TXN-A19,2026-10-21 09:37:05,Deepak Yadav,Offshore Crypto Wallet,Unknown,Wire,Transfer of 300000 INR to offshore crypto wallet at unknown location
+TXN-A20,2026-10-21 09:39:41,Ritu Malhotra,Uber,Gurgaon,UPI,Payment of 350 INR to Uber ride in Gurgaon
