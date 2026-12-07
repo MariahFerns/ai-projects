@@ -1,0 +1,64 @@
+# Continuous integration for the PCI DSS evidence inbox (n8n). On every push and pull request:
+#   1. the unit tests (card-data scanner, Office reader, email templates), and a check that the
+#      committed workflows/*.json are exactly what build/build_workflows.mjs generates;
+#   2. the n8n harness: workflow 10's real attachment and card-data nodes run inside the pinned n8n
+#      Docker image on the files in samples/ (7 scenarios, Gmail replaced by "read files from disk").
+# Nothing here calls Gmail, Groq or the MCP server, and no secret is needed.
+# The project lives in 2_pci_evidence_inbox_n8n/: the workflow runs only when it (or this file) changes,
+# and every `run` step starts in that folder.
+name: PCI evidence inbox CI
+
+on:
+  push:
+    paths: ["2_pci_evidence_inbox_n8n/**", ".github/workflows/pci-evidence-inbox.yml"]
+  pull_request:
+    paths: ["2_pci_evidence_inbox_n8n/**", ".github/workflows/pci-evidence-inbox.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: 2_pci_evidence_inbox_n8n
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      # Only Node built-ins are used: no npm install
+      - name: Unit tests
+        run: node --test tests/*.test.mjs
+      - name: Workflows match their sources
+        run: |
+          node build/build_workflows.mjs
+          git diff --exit-code -- workflows || {
+            echo "::error::workflows/*.json differ from what build/build_workflows.mjs generates. Run it and commit the result."
+            exit 1
+          }
+
+  n8n-harness:
+    runs-on: ubuntu-latest
+    needs: tests
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Pull the pinned n8n image
+        run: docker pull "$(node -e "process.stdout.write(require('fs').readFileSync('tests/n8n_harness.mjs','utf8').match(/IMAGE = '([^']+)'/)[1])")"
+      - name: n8n harness (7 scenarios)
+        run: node tests/n8n_harness.mjs
+      - name: Keep n8n's output if a scenario failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: n8n-harness-output
+          path: 2_pci_evidence_inbox_n8n/.tmp/harness/out/
+          retention-days: 7

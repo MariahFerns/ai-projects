@@ -60,6 +60,8 @@ const work = path.join(ROOT, '.tmp', 'harness');
 fs.rmSync(work, { recursive: true, force: true });
 fs.mkdirSync(path.join(work, 'wfs'), { recursive: true });
 fs.mkdirSync(path.join(work, 'out'), { recursive: true });
+// n8n runs as its own user in the container; on Linux (CI) it can only write the results if the folder allows it
+fs.chmodSync(path.join(work, 'out'), 0o777);
 for (const s of SCENARIOS) fs.writeFileSync(path.join(work, 'wfs', `${s.id}.json`), JSON.stringify(scenarioWorkflow(s)));
 
 const script = `n8n import:workflow --separate --input=/harness/wfs >/dev/null 2>&1 || exit 1

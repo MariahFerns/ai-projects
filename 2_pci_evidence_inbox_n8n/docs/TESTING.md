@@ -10,7 +10,7 @@ How the PCI DSS Evidence Inbox is tested, from unit tests that need nothing but 
 | 4. End-to-end | real emails through Gmail, Pub/Sub, ngrok, n8n, Groq and the MCP server | everything, plus two Gmail accounts | test cases E2E-01 … E2E-09 |
 | 5. Regression checks | the problems found on the first live run (23 Nov 2026) | the running stack | R-01 … R-09 |
 
-Levels 1 and 2 need no accounts or keys and run in a minute. Run them after every change in `build/`.
+Levels 1 and 2 need no accounts or keys and run in a minute. Run them after every change in `build/`. CI runs both on every push that touches this folder ([`pci-evidence-inbox.yml`](../../.github/workflows/pci-evidence-inbox.yml)), and also fails if `workflows/*.json` differ from what `build/build_workflows.mjs` generates.
 
 ## 1. Unit tests
 

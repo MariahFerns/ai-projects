@@ -207,6 +207,8 @@ node tests/n8n_harness.mjs        # runs workflow 10's extraction + scan nodes i
 
 The harness replaces Gmail with "read files from disk" and checks 7 scenarios end to end in real n8n: clean PDF/DOCX/XLSX → intake; card data in a CSV, in a `.docx` and in the email body → quarantine; an image and a scanned PDF → hold; no attachments → classify.
 
+Both run in CI on every push that touches this folder ([`pci-evidence-inbox.yml`](../.github/workflows/pci-evidence-inbox.yml)), along with a check that `workflows/*.json` are exactly what `build/build_workflows.mjs` generates.
+
 On the running system, `simulate_pubsub.ps1` and `check_mcp.ps1` check the tunnel and the MCP connection. [docs/TESTING.md](docs/TESTING.md) has all test levels, **9 end-to-end cases** through Gmail (each tied to the question it answers, with expected results and how to save the evidence), regression checks and how to reset test data.
 
 To browse the database from VS Code (e.g. Microsoft's *PostgreSQL* extension): host `127.0.0.1`, port **`5433`** (5432 is project 1's database), database `evidence_inbox`, user `n8n`, password `POSTGRES_PASSWORD` from `.env`. Only read n8n's own `n8n` database; change it through the editor.
