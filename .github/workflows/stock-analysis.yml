@@ -1,0 +1,47 @@
+# Continuous integration for the India stock analysis agent. On every push and pull request: a lint that fails
+# only on real errors, then the pytest suite for the agent's tools and the MCP server. Every network call
+# (OpenAI, Yahoo Finance, NSE, DuckDuckGo) is replaced with fixed data, so no secret is needed.
+# The project lives in 6_stock_analysis/: the workflow runs only when it (or this file) changes,
+# and every `run` step starts in that folder.
+name: Stock analysis CI
+
+on:
+  push:
+    paths: ["6_stock_analysis/**", ".github/workflows/stock-analysis.yml"]
+  pull_request:
+    paths: ["6_stock_analysis/**", ".github/workflows/stock-analysis.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: 6_stock_analysis
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ruff==0.17.6
+      # Errors only (syntax errors, undefined names, unused imports): the code style isn't enforced
+      - run: ruff check --select E9,F63,F7,F82,F401 .
+
+  tests:
+    runs-on: ubuntu-latest
+    needs: lint
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: 6_stock_analysis/requirements.txt
+      # httpx: FastAPI's TestClient
+      - run: pip install -r requirements.txt pytest httpx
+      - run: python -m pytest -q tests
