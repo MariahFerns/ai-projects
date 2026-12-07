@@ -1,0 +1,10 @@
+# Text files: let git normalise line endings
+* text=auto
+
+# Binary: never touch line endings (some generated PDFs look like text)
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.docx binary
+*.xlsx binary
