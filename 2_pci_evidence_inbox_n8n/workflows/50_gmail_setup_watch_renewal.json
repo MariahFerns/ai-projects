@@ -1,0 +1,301 @@
+{
+  "id": "pciInbox50Watchr",
+  "name": "50 Gmail Setup & Watch Renewal",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 50 Gmail Setup & Watch Renewal\nRun once by hand after connecting Gmail, then daily at 06:00.\n1. Creates the PCI/* labels (an existing label just errors and is skipped) and saves their ids: Gmail labels messages by id, not name.\n2. Calls Gmail **users.watch**: Gmail publishes to the Pub/Sub topic on every inbox change. A watch expires after 7 days, so it is renewed daily.",
+        "width": 620,
+        "height": 230,
+        "color": 5
+      },
+      "id": "019723ca-f553-49d6-acb4-8bfbfa035b54",
+      "name": "Note 0",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -360
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 6 * * *"
+            }
+          ]
+        }
+      },
+      "id": "1822fc0a-921d-4ca4-a32e-a3d52827fd07",
+      "name": "Daily 06:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        -80
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "6f23b3b5-a1b5-4658-a875-b1c1dc493516",
+      "name": "Run setup now",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [\"PCI/Processed\",\"PCI/Quarantine\",\"PCI/Needs-Review\",\"PCI/Ignored\",\"PCI/Awaiting-Approval\"].map(name => ({ json: { name } }));"
+      },
+      "id": "ad389a9d-50f8-4325-a14e-2b0a58fcd4a0",
+      "name": "Labels to ensure",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "label",
+        "operation": "create",
+        "name": "={{ $json.name }}",
+        "options": {
+          "labelListVisibility": "labelShow",
+          "messageListVisibility": "show"
+        }
+      },
+      "id": "0dff3af8-0739-4527-a31c-266884eb9a0a",
+      "name": "Create label",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        440,
+        0
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "pciInboxGmailCr1",
+          "name": "Evidence inbox Gmail"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "resource": "label",
+        "operation": "getAll",
+        "returnAll": true
+      },
+      "id": "988ff631-4219-4a51-a685-8336235f8a8c",
+      "name": "All labels",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        660,
+        0
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "pciInboxGmailCr1",
+          "name": "Evidence inbox Gmail"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().filter(i => String(i.json.name).startsWith('PCI/')).map(i => ({ json: { name: i.json.name, id: i.json.id } }));"
+      },
+      "id": "cb512f80-b18f-4231-a36c-88bfecbedee6",
+      "name": "PCI labels only",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO gmail_labels (name, label_id) VALUES ($1, $2)\nON CONFLICT (name) DO UPDATE SET label_id = EXCLUDED.label_id\nRETURNING name",
+        "options": {
+          "queryReplacement": "={{ [ $json.name, $json.id ] }}"
+        }
+      },
+      "id": "55228bb5-199c-4b57-ab17-26615adb43d1",
+      "name": "Save label ids",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1100,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "pciInboxPgCred01",
+          "name": "Evidence Inbox DB"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://gmail.googleapis.com/gmail/v1/users/me/watch",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "gmailOAuth2",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ topicName: $env.GCP_PUBSUB_TOPIC, labelIds: ['INBOX'], labelFilterBehavior: 'INCLUDE' }) }}",
+        "options": {}
+      },
+      "id": "8d8877c6-7aae-490d-ace0-125c35091c89",
+      "name": "Start Gmail push (watch)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        0
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "pciInboxGmailCr1",
+          "name": "Evidence inbox Gmail"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO gmail_watch (email, history_id, expiration, renewed_at)\nVALUES ($1, $2, to_timestamp($3::bigint / 1000.0), now())\nON CONFLICT (email) DO UPDATE\nSET history_id = EXCLUDED.history_id, expiration = EXCLUDED.expiration, renewed_at = now()\nRETURNING expiration",
+        "options": {
+          "queryReplacement": "={{ [ $env.INBOX_ADDRESS, $json.historyId, $json.expiration ] }}"
+        }
+      },
+      "id": "00835c08-8238-4ceb-a77c-64a667e9f11a",
+      "name": "Save watch",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1540,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "pciInboxPgCred01",
+          "name": "Evidence Inbox DB"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Daily 06:00": {
+      "main": [
+        [
+          {
+            "node": "Labels to ensure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run setup now": {
+      "main": [
+        [
+          {
+            "node": "Labels to ensure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Labels to ensure": {
+      "main": [
+        [
+          {
+            "node": "Create label",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create label": {
+      "main": [
+        [
+          {
+            "node": "All labels",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "All labels": {
+      "main": [
+        [
+          {
+            "node": "PCI labels only",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PCI labels only": {
+      "main": [
+        [
+          {
+            "node": "Save label ids",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save label ids": {
+      "main": [
+        [
+          {
+            "node": "Start Gmail push (watch)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start Gmail push (watch)": {
+      "main": [
+        [
+          {
+            "node": "Save watch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "pciInbox90ErrAlr"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}

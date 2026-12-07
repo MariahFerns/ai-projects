@@ -1,0 +1,83 @@
+{
+  "id": "pciInbox90ErrAlr",
+  "name": "90 Error Alert",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 90 Error Alert\nThe error workflow of every other workflow. Emails the admin the workflow, node and execution id, and the start of the error message. Never the input data.",
+        "width": 480,
+        "height": 160,
+        "color": 5
+      },
+      "id": "60281651-5f90-4077-adc4-5951bc3eefe0",
+      "name": "Note 0",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -240
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "ce2e17ac-30a8-4fd7-a72b-7edbe23a6c7c",
+      "name": "On workflow error",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $env.ADMIN_EMAIL }}",
+        "subject": "=[PCI inbox] Workflow failed: {{ $json.workflow.name }}",
+        "emailType": "html",
+        "message": "=<p><b>{{ $json.workflow.name }}</b> failed at node <b>{{ $json.execution.lastNodeExecuted }}</b>.</p>\n<p>Error: {{ String($json.execution.error?.message || 'unknown').slice(0, 300).replace(/</g, '&lt;') }}</p>\n<p>Execution {{ $json.execution.id }}: <a href=\"http://localhost:5678/workflow/{{ $json.workflow.id }}/executions/{{ $json.execution.id }}\">open in n8n</a> (on the n8n machine).</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "24f13bfb-f847-441a-ad2f-26905e03a401",
+      "name": "Alert admin",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        240,
+        0
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "pciInboxGmailCr1",
+          "name": "Evidence inbox Gmail"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "On workflow error": {
+      "main": [
+        [
+          {
+            "node": "Alert admin",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}

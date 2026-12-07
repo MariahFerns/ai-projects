@@ -1,0 +1,307 @@
+{
+  "id": "pciInbox40Digest",
+  "name": "40 Daily Digest & Reminders",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 40 Daily Digest & Reminders\n**Weekdays 08:00**: one digest per assessor: files received, outstanding and overdue items, files to review, questions awaiting approval, card data quarantined, and emails stuck mid-processing.\n**Mondays 09:00**: each client's contacts get the list of outstanding items.\nBoth are fixed templates over database rows. The manual triggers run them now.",
+        "width": 640,
+        "height": 230,
+        "color": 5
+      },
+      "id": "8d19f310-ee60-47e5-a231-9f32c5a3b046",
+      "name": "Note 0",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -420
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * 1-5"
+            }
+          ]
+        }
+      },
+      "id": "3cd543ec-c279-4f19-ae25-4f55dd6b8c96",
+      "name": "Weekdays 08:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        -120
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "dc06856c-db7c-4d28-a567-d7e1f1af8377",
+      "name": "Run digest now",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT c.assessor_email,\n  json_agg(json_build_object(\n    'client', c.name,\n    'due', to_char(c.assessment_due, 'YYYY-MM-DD'),\n    'outstanding', (SELECT count(*) FROM evidence_requests r WHERE r.client_id = c.id AND r.status = 'outstanding'),\n    'overdue', (SELECT count(*) FROM evidence_requests r WHERE r.client_id = c.id AND r.status = 'outstanding' AND r.due_date < CURRENT_DATE),\n    'needs_review', (SELECT count(*) FROM evidence_files f WHERE f.client_id = c.id AND f.status = 'needs_review'),\n    'received_24h', (SELECT coalesce(json_agg(json_build_object('file', f.file_name, 'reqs', f.requirement_ids, 'status', f.status)), '[]'::json)\n                     FROM evidence_files f WHERE f.client_id = c.id AND f.received_at > now() - interval '24 hours'),\n    'quarantined_24h', (SELECT count(*) FROM chd_incidents i WHERE i.client_id = c.id AND i.detected_at > now() - interval '24 hours'),\n    'pending_questions', (SELECT count(*) FROM client_questions q WHERE q.client_id = c.id AND q.decision = 'pending')\n  ) ORDER BY c.name) AS clients,\n  (SELECT count(*) FROM processed_messages p WHERE p.outcome = 'processing' AND p.claimed_at < now() - interval '1 hour') AS stuck\nFROM clients c\nWHERE c.assessor_email IS NOT NULL\nGROUP BY c.assessor_email",
+        "options": {}
+      },
+      "id": "b3becbfe-029c-4b76-a70d-124d576a7c6e",
+      "name": "Digest data",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        240,
+        -40
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "pciInboxPgCred01",
+          "name": "Evidence Inbox DB"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// The assessor's morning digest, one email per assessor, from the \"Digest data\" query.\nconst esc = s => String(s ?? '').replace(/[&<>\"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst cell = 'style=\"border:1px solid #d0d7de;padding:6px 8px;text-align:left;vertical-align:top\"';\n\nreturn $input.all().filter(i => i.json.assessor_email).map(({ json: a }) => {\n  const clients = a.clients || [];\n  const rows = clients.map(c => {\n    const recv = (c.received_24h || []).map(f =>\n      `${esc(f.file)}${f.reqs?.length ? ` &rarr; ${f.reqs.map(esc).join(', ')}` : ''}${f.status === 'needs_review' ? ' <b>(review)</b>' : ''}`).join('<br>');\n    return `<tr>\n      <td ${cell}><b>${esc(c.client)}</b><br><small>assessment due ${esc(c.due)}</small></td>\n      <td ${cell}>${recv || '-'}</td>\n      <td ${cell}>${c.outstanding}${c.overdue ? ` <b style=\"color:#cf222e\">(${c.overdue} overdue)</b>` : ''}</td>\n      <td ${cell}>${c.needs_review}</td>\n      <td ${cell}>${c.pending_questions}</td>\n      <td ${cell}>${c.quarantined_24h ? `<b style=\"color:#cf222e\">${c.quarantined_24h}</b>` : 0}</td>\n    </tr>`;\n  }).join('');\n  const html = `<p>Good morning. Evidence inbox, last 24 hours:</p>\n<table style=\"border-collapse:collapse;font-size:14px\">\n<tr><th ${cell}>Client</th><th ${cell}>Received</th><th ${cell}>Outstanding</th><th ${cell}>Files to review</th><th ${cell}>Questions awaiting you</th><th ${cell}>Card data quarantined</th></tr>\n${rows}\n</table>\n${Number(a.stuck) ? `<p style=\"color:#cf222e\"><b>${a.stuck} email(s) started processing over an hour ago and never finished.</b> Check the n8n executions list.</p>` : ''}`;\n  const subjectBits = clients.filter(c => c.quarantined_24h).length ? ' - card data quarantined' : '';\n  return { json: { to: a.assessor_email, subject: `[PCI inbox] Daily digest${subjectBits}`, html } };\n});\n"
+      },
+      "id": "76130482-cf39-4691-abcd-38e9b1b93162",
+      "name": "Digest email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "emailType": "html",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "15c29f54-461f-438c-a369-901502d597a0",
+      "name": "Send digest",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        680,
+        -40
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "pciInboxGmailCr1",
+          "name": "Evidence inbox Gmail"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * 1"
+            }
+          ]
+        }
+      },
+      "id": "d59acc9c-0774-4358-ae45-57b6c3e2edbb",
+      "name": "Mondays 09:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        220
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "4e9bf507-3130-4203-a718-a79ddf4503b9",
+      "name": "Send reminders now",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT c.id, c.name AS client_name, to_char(c.assessment_due, 'YYYY-MM-DD') AS assessment_due,\n  (SELECT string_agg(cc.email, ',') FROM client_contacts cc WHERE cc.client_id = c.id) AS contacts,\n  (SELECT coalesce(json_agg(json_build_object(\n            'requirement_id', r.requirement_id, 'item', r.item,\n            'due_date', to_char(r.due_date, 'YYYY-MM-DD'), 'overdue', r.due_date < CURRENT_DATE)\n          ORDER BY string_to_array(r.requirement_id, '.')::int[]), '[]'::json)\n   FROM evidence_requests r WHERE r.client_id = c.id AND r.status = 'outstanding') AS items\nFROM clients c ORDER BY c.name",
+        "options": {}
+      },
+      "id": "715df51d-a332-4567-aa4d-c46276c93b3c",
+      "name": "Reminder data",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        240,
+        300
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "pciInboxPgCred01",
+          "name": "Evidence Inbox DB"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Weekly reminder to each client's contacts: what is still outstanding, from the \"Reminder data\" query.\nconst esc = s => String(s ?? '').replace(/[&<>\"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\n\nreturn $input.all().filter(i => i.json.contacts && (i.json.items || []).length).map(({ json: c }) => {\n  const overdue = c.items.filter(r => r.overdue);\n  const li = r => `<li>${esc(r.requirement_id)} ${esc(r.item)} <span style=\"color:${r.overdue ? '#cf222e' : '#57606a'}\">(due ${esc(r.due_date)}${r.overdue ? ', overdue' : ''})</span></li>`;\n  const html = `<p>Hello,</p>\n<p>A reminder for <b>${esc(c.client_name)}</b>: these items on your PCI DSS evidence request list are still outstanding\n(assessment due ${esc(c.assessment_due)}):</p>\n<ul>${c.items.map(li).join('')}</ul>\n<p>Reply to this email with the documents attached. PDF and Office files are logged automatically within a minute.</p>\n<p style=\"color:#57606a;font-size:12px\">Please never send cardholder data (full card numbers, card verification codes or magnetic-stripe data) by email.</p>\n<p>Kind regards,<br>PCI DSS Assessment Team</p>`;\n  return {\n    json: {\n      to: c.contacts,\n      subject: `PCI DSS evidence: ${c.items.length} item${c.items.length === 1 ? '' : 's'} outstanding${overdue.length ? ` (${overdue.length} overdue)` : ''}`,\n      html,\n    },\n  };\n});\n"
+      },
+      "id": "c3a8d81e-d831-485b-adba-5fae2fd1b128",
+      "name": "Reminder email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "emailType": "html",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "e968742b-95bc-415e-a3d8-f635ed271180",
+      "name": "Send reminder",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        680,
+        300
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "pciInboxGmailCr1",
+          "name": "Evidence inbox Gmail"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Weekdays 08:00": {
+      "main": [
+        [
+          {
+            "node": "Digest data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run digest now": {
+      "main": [
+        [
+          {
+            "node": "Digest data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Digest data": {
+      "main": [
+        [
+          {
+            "node": "Digest email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Digest email": {
+      "main": [
+        [
+          {
+            "node": "Send digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mondays 09:00": {
+      "main": [
+        [
+          {
+            "node": "Reminder data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send reminders now": {
+      "main": [
+        [
+          {
+            "node": "Reminder data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reminder data": {
+      "main": [
+        [
+          {
+            "node": "Reminder email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reminder email": {
+      "main": [
+        [
+          {
+            "node": "Send reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "pciInbox90ErrAlr"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}

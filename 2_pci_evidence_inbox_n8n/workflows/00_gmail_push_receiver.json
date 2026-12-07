@@ -1,0 +1,337 @@
+{
+  "id": "pciInbox00Pushrx",
+  "name": "00 Gmail Push Receiver",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 00 Gmail Push Receiver\n**Gmail -> Google Pub/Sub -> ngrok -> this webhook.**\nA push says only \"the mailbox changed\", so it is a wake-up call: we then list inbox mail that has no PCI/* label yet.\nThe 15-minute schedule is the safety net for a missed push (PC asleep, Pub/Sub retries exhausted).\n**Claim message** inserts the id with ON CONFLICT DO NOTHING: a push, the poll and a retry can never process one email twice.",
+        "width": 620,
+        "height": 250,
+        "color": 5
+      },
+      "id": "243b244e-5c0d-4854-ae92-8d925dcbc9e4",
+      "name": "Note 0",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -320
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "gmail-push",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "75351db5-c9f5-4acc-a5f3-4a8eeab65923",
+      "name": "Pub/Sub push",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "55a10e45-1811-4d07-ad1a-f658166efe7a"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e188ead8-2a50-4d3a-ac2c-e6c6e09a46d4",
+              "leftValue": "={{ !!$env.PUBSUB_VERIFICATION_TOKEN && $json.query.token === $env.PUBSUB_VERIFICATION_TOKEN }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "9272165b-27d0-42e9-a4d1-287a039ee364",
+      "name": "Valid token?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "noData",
+        "options": {
+          "responseCode": 403
+        }
+      },
+      "id": "431bba7b-2982-4156-a17c-d8e8a167b345",
+      "name": "Reject (403)",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "noData",
+        "options": {
+          "responseCode": 204
+        }
+      },
+      "id": "33932ddc-afe8-49ef-ae2e-5961f76a2d24",
+      "name": "Acknowledge (204)",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      },
+      "id": "98f004a5-e3b1-4ef0-a0d3-38294e2cbb88",
+      "name": "Every 15 min (safety net)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        440,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "getAll",
+        "returnAll": false,
+        "limit": 25,
+        "simple": true,
+        "filters": {
+          "q": "in:inbox newer_than:2d -label:pci-processed -label:pci-quarantine -label:pci-needs-review -label:pci-ignored -label:pci-awaiting-approval",
+          "readStatus": "both"
+        }
+      },
+      "id": "74202a3a-217b-43aa-a4ae-e5f1a9bc1ed9",
+      "name": "Find unprocessed mail",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        680,
+        -160
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "pciInboxGmailCr1",
+          "name": "Evidence inbox Gmail"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO processed_messages (gmail_message_id, thread_id)\nVALUES ($1, $2)\nON CONFLICT (gmail_message_id) DO NOTHING\nRETURNING gmail_message_id, thread_id",
+        "options": {
+          "queryReplacement": "={{ [ $json.id, $json.threadId ] }}"
+        }
+      },
+      "id": "73cd4611-135a-49bf-a458-6594258a68ec",
+      "name": "Claim message",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        900,
+        -160
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "pciInboxPgCred01",
+          "name": "Evidence Inbox DB"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b39e9db8-0fbd-457b-a054-da305a6f53b9",
+              "leftValue": "={{ $json.gmail_message_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "3d704329-3290-472c-ac33-227b7da4a800",
+      "name": "Only newly claimed",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "pciInbox10Router"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "id": "6135ea61-4904-48c7-a4d8-abee6fcafa33",
+      "name": "Process message (10)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1340,
+        -160
+      ]
+    }
+  ],
+  "connections": {
+    "Pub/Sub push": {
+      "main": [
+        [
+          {
+            "node": "Valid token?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid token?": {
+      "main": [
+        [
+          {
+            "node": "Acknowledge (204)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reject (403)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Acknowledge (204)": {
+      "main": [
+        [
+          {
+            "node": "Find unprocessed mail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find unprocessed mail": {
+      "main": [
+        [
+          {
+            "node": "Claim message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim message": {
+      "main": [
+        [
+          {
+            "node": "Only newly claimed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Only newly claimed": {
+      "main": [
+        [
+          {
+            "node": "Process message (10)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every 15 min (safety net)": {
+      "main": [
+        [
+          {
+            "node": "Find unprocessed mail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "pciInbox90ErrAlr"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}

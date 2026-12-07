@@ -1,0 +1,4 @@
+.env
+*.local.json
+.tmp/
+node_modules/

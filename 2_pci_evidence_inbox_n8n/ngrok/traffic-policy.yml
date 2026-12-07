@@ -1,0 +1,24 @@
+# ngrok Traffic Policy: what the internet may reach through the public URL.
+# Only n8n's webhook paths pass. The editor (/), its API (/rest) and everything else get a 404, so the
+# n8n UI is never exposed even though n8n sits behind a public URL.
+#   /webhook/gmail-push          Google Pub/Sub push (Gmail "new mail" notifications)
+#   /webhook-waiting/<id>/...    the Approve / Decline buttons in the assessor's approval email
+on_http_request:
+  - name: Only webhook paths
+    expressions:
+      - "!(req.url.path.startsWith('/webhook/') || req.url.path.startsWith('/webhook-waiting/'))"
+    actions:
+      - type: custom-response
+        config:
+          status_code: 404
+          body: Not found
+  - name: Rate limit per client IP
+    actions:
+      - type: rate-limit
+        config:
+          name: per-ip
+          algorithm: sliding_window
+          capacity: 120
+          rate: 60s
+          bucket_key:
+            - conn.client_ip

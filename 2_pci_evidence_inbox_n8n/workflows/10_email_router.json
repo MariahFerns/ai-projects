@@ -1,0 +1,868 @@
+{
+  "id": "pciInbox10Router",
+  "name": "10 Email Router",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 10 Email Router\n1. **Screen**: only registered client contacts; auto-replies and bulk mail are dropped (no reply loops).\n2. **Extract text** from every attachment: PDF, text/CSV, Office (.docx/.xlsx/.pptx unzipped in code).\n3. **Scan for card data** (Luhn + card brand ranges, track data, CVV) BEFORE any LLM sees anything.\n4. **Route**: card data -> quarantine | unscannable file -> hold for a person | attachments -> intake | no attachments -> question?\nExecution data is **not saved** for this workflow (Settings), because it may hold card data.",
+        "width": 760,
+        "height": 280,
+        "color": 5
+      },
+      "id": "42f0ae30-fd08-4ba5-aedb-81c130bd654e",
+      "name": "Note 0",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -360
+      ]
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "8b3a0db6-647a-49c2-ab8b-6e21914b8f6e",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "get",
+        "messageId": "={{ $json.gmail_message_id }}",
+        "simple": false,
+        "options": {
+          "downloadAttachments": true,
+          "dataPropertyAttachmentsPrefixName": "attachment_"
+        }
+      },
+      "id": "969f0e90-0f6f-4c7b-a71e-d774bed52a40",
+      "name": "Get message",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        220,
+        0
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "pciInboxGmailCr1",
+          "name": "Evidence inbox Gmail"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT c.id AS client_id, c.name AS client_name, c.assessor_email\nFROM client_contacts cc JOIN clients c ON c.id = cc.client_id\nWHERE cc.email = lower($1)",
+        "options": {
+          "queryReplacement": "={{ [ $json.from?.value?.[0]?.address || '' ] }}"
+        }
+      },
+      "id": "ba29a109-3ee3-4475-a99d-e3933946cb7a",
+      "name": "Find client",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        440,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "pciInboxPgCred01",
+          "name": "Evidence Inbox DB"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Decide whether this email is something the inbox should handle at all, and build the context\n// every later step uses. Runs before any LLM: unknown senders and automated mail never reach one.\nconst msg = $('Get message').first();\nconst m = msg.json;\nconst client = $input.first().json;  // from \"Find client\" (empty when the sender isn't a known contact)\n\nconst fromAddress = String(m.from?.value?.[0]?.address || '').toLowerCase();\nconst fromName = m.from?.value?.[0]?.name || fromAddress;\nconst inbox = String($env.INBOX_ADDRESS || '').toLowerCase();\nconst headerText = JSON.stringify(m.headers || {}).toLowerCase();\n\n// RFC 3834 auto-replies, bulk/list mail, delivery failures: replying to these causes mail loops\nconst automated =\n  /auto-submitted: auto-(replied|generated)/.test(headerText) ||\n  /precedence: (bulk|list|junk|auto_reply)/.test(headerText) ||\n  /\"list-id\"/.test(headerText) ||\n  /x-autoreply|x-autorespond/.test(headerText) ||\n  /^(mailer-daemon|postmaster|no-?reply)/.test(fromAddress);\n\nlet ignoreReason = null;\nif (!fromAddress) ignoreReason = 'no sender address';\nelse if (fromAddress === inbox) ignoreReason = 'sent by the inbox itself';\nelse if (automated) ignoreReason = 'automated message';\nelse if (!client.client_id) ignoreReason = 'sender is not a registered client contact';\n\nconst attachmentKeys = Object.keys(msg.binary || {}).filter(k => k.startsWith('attachment_'));\n\nreturn [{\n  json: {\n    gmail_message_id: m.id,\n    thread_id: m.threadId,\n    subject: m.subject || '(no subject)',\n    from_address: fromAddress,\n    from_name: fromName,\n    body_text: String(m.text || '').slice(0, 20000),\n    received_at: m.date,\n    client_id: client.client_id || null,\n    client_name: client.client_name || null,\n    assessor_email: client.assessor_email || $env.ADMIN_EMAIL,\n    attachment_keys: attachmentKeys,\n    ignore: ignoreReason !== null,\n    ignore_reason: ignoreReason,\n  },\n  binary: msg.binary || {},\n}];\n"
+      },
+      "id": "5ce9c711-14d4-4026-a935-e5637e7543ef",
+      "name": "Screen message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "984b1b0a-3b8b-45f9-a43c-805e973bb1a0",
+              "leftValue": "={{ $json.ignore }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "33d8cfa2-501e-4cd3-a517-c02d23011458",
+      "name": "Ignore?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT json_object_agg(name, label_id) AS ids FROM gmail_labels",
+        "options": {}
+      },
+      "id": "fbe6d061-25b7-4681-ab65-9af80bf37cb0",
+      "name": "Labels (ignored)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1100,
+        -200
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "pciInboxPgCred01",
+          "name": "Evidence Inbox DB"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "addLabels",
+        "messageId": "={{ $('Screen message').first().json.gmail_message_id }}",
+        "labelIds": "={{ [ $json.ids['PCI/Ignored'] ] }}"
+      },
+      "id": "a0a86481-cec9-4d3c-a26d-2e007f98d79f",
+      "name": "Label PCI/Ignored",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1320,
+        -200
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "pciInboxGmailCr1",
+          "name": "Evidence inbox Gmail"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE processed_messages SET category = 'ignored', outcome = $2, finished_at = now()\nWHERE gmail_message_id = $1",
+        "options": {
+          "queryReplacement": "={{ [ $('Screen message').first().json.gmail_message_id, 'ignored: ' + $('Screen message').first().json.ignore_reason ] }}"
+        }
+      },
+      "id": "453f9da8-eec5-4ed8-ade8-3273d108386f",
+      "name": "Record: ignored",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1540,
+        -200
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "pciInboxPgCred01",
+          "name": "Evidence Inbox DB"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// One item per attachment, each with its file as binary \"data\" and a \"kind\" that picks the text extractor.\n// An email without attachments still yields one item (kind \"none\"), so the body is scanned too.\nconst item = $input.first();\nconst ctx = { ...item.json };\ndelete ctx.attachment_keys;\n\nconst KINDS = {\n  pdf: ['pdf'],\n  text: ['txt', 'csv', 'tsv', 'log', 'json', 'xml', 'md', 'html', 'htm', 'yaml', 'yml', 'conf', 'cfg', 'ini'],\n  office: ['docx', 'docm', 'xlsx', 'xlsm', 'pptx'],  // zip + XML: read by \"Read Office files\"\n};\nconst kindOf = ext => Object.keys(KINDS).find(k => KINDS[k].includes(ext)) || 'other';\n\n// \"15.2 kB\" -> bytes (binary metadata gives a human-readable size)\nfunction sizeInBytes(b) {\n  if (typeof b.bytes === 'number') return b.bytes;\n  const m = String(b.fileSize || '').match(/([\\d.]+)\\s*(b|kb|mb|gb)?/i);\n  if (!m) return Infinity;\n  const mult = { b: 1, kb: 1e3, mb: 1e6, gb: 1e9 }[(m[2] || 'b').toLowerCase()];\n  return Number(m[1]) * mult;\n}\n\nconst out = [];\nfor (const key of item.json.attachment_keys || []) {\n  const b = item.binary[key];\n  const fileName = b.fileName || key;\n  const ext = (fileName.split('.').pop() || '').toLowerCase();\n  let kind = kindOf(ext);\n  // Small inline images are e-mail signature logos; a screenshot of card data is far larger than 15 kB\n  if (kind === 'other' && /^image\\//.test(b.mimeType || '') && sizeInBytes(b) < 15000) kind = 'skipped';\n  out.push({ json: { ...ctx, att: { index: out.length, fileName, mimeType: b.mimeType, ext, kind } }, binary: { data: b } });\n}\nif (!out.length) out.push({ json: { ...ctx, att: { kind: 'none' } } });\nreturn out;\n"
+      },
+      "id": "737a5b81-3db5-4710-a7c0-14b2056997bf",
+      "name": "Split attachments",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "70963fb5-0078-4e6d-a98d-86fb3d7e1da7",
+                    "leftValue": "={{ $json.att.kind }}",
+                    "rightValue": "pdf",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "PDF"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "bd854910-f420-426f-adc7-c3d35edbc1fb",
+                    "leftValue": "={{ $json.att.kind }}",
+                    "rightValue": "text",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Text"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "e55380ae-6076-48a8-ae48-90758b15cb05",
+                    "leftValue": "={{ $json.att.kind }}",
+                    "rightValue": "office",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Office"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Other / none"
+        }
+      },
+      "id": "8a785ce7-d6bd-4708-a1f3-5246f08e3d82",
+      "name": "By file type",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1320,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "data",
+        "options": {
+          "joinPages": true,
+          "keepSource": "json"
+        }
+      },
+      "id": "294e369b-5008-4597-a267-d424da4ca884",
+      "name": "Extract PDF text",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        1560,
+        -40
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "text",
+        "binaryPropertyName": "data",
+        "destinationKey": "text",
+        "options": {
+          "keepSource": "json"
+        }
+      },
+      "id": "676b6185-23fe-48f9-af27-f608847f9357",
+      "name": "Extract text file",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        1560,
+        100
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Text of .docx / .xlsx / .pptx attachments. These are zip files of XML; we unzip with Node's zlib\n// (allowed by NODE_FUNCTION_ALLOW_BUILTIN=zlib) instead of adding a library to the n8n image.\n// If a file can't be read it is marked unscannable, and the email is held for a person (fail closed).\nconst zlib = require('zlib');\n\nconst MAX_TOTAL = 20 * 1024 * 1024;  // zip-bomb guard: stop after 20 MB of unpacked XML\n// XML parts that hold no user content\nconst SKIP = /^(\\[Content_Types\\]\\.xml|_rels\\/|docProps\\/|.*\\/_rels\\/|word\\/(styles|settings|fontTable|webSettings|numbering|theme)|xl\\/(styles|theme|calcChain)|ppt\\/(theme|slideMasters|slideLayouts|presProps|viewProps|tableStyles))/;\n\nfunction unzipXml(buf) {\n  // End of central directory record: last 22+ bytes, signature 0x06054b50\n  let eocd = -1;\n  for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65557); i--) {\n    if (buf.readUInt32LE(i) === 0x06054b50) { eocd = i; break; }\n  }\n  if (eocd < 0) throw new Error('not a zip file');\n  const entries = buf.readUInt16LE(eocd + 10);\n  let p = buf.readUInt32LE(eocd + 16);\n  const files = [];\n  let total = 0;\n  for (let n = 0; n < entries; n++) {\n    if (buf.readUInt32LE(p) !== 0x02014b50) throw new Error('bad central directory');\n    const method = buf.readUInt16LE(p + 10);\n    const csize = buf.readUInt32LE(p + 20);\n    const nameLen = buf.readUInt16LE(p + 28);\n    const extraLen = buf.readUInt16LE(p + 30);\n    const commentLen = buf.readUInt16LE(p + 32);\n    const local = buf.readUInt32LE(p + 42);\n    const name = buf.toString('utf8', p + 46, p + 46 + nameLen);\n    p += 46 + nameLen + extraLen + commentLen;\n    if (!name.endsWith('.xml') || SKIP.test(name)) continue;\n    const start = local + 30 + buf.readUInt16LE(local + 26) + buf.readUInt16LE(local + 28);\n    const raw = buf.subarray(start, start + csize);\n    let data;\n    if (method === 0) data = raw;\n    else if (method === 8) data = zlib.inflateRawSync(raw, { maxOutputLength: MAX_TOTAL - total });\n    else continue;\n    total += data.length;\n    if (total >= MAX_TOTAL) throw new Error('unpacked size over limit');\n    files.push({ name, xml: data.toString('utf8') });\n  }\n  return files;\n}\n\n// XML -> text: paragraph/row/cell ends become line breaks/tabs, other tags vanish (Word splits one\n// number across several runs, so tags inside a paragraph must not add spaces)\nfunction xmlToText(xml) {\n  return xml\n    .replace(/<\\/(w:p|a:p|row|si)>|<w:br\\/>/g, '\\n')\n    .replace(/<\\/(w:tc|c)>|<w:tab\\/>/g, '\\t')\n    .replace(/<[^>]+>/g, '')\n    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '\"').replace(/&apos;/g, \"'\")\n    .replace(/&#(\\d+);/g, (_, d) => String.fromCharCode(Number(d)))\n    .replace(/&amp;/g, '&');\n}\n\n// ---- n8n glue ----\nconst out = [];\nfor (let i = 0; i < $input.all().length; i++) {\n  const item = $input.all()[i];\n  const json = { ...item.json };\n  try {\n    const buf = await this.helpers.getBinaryDataBuffer(i, 'data');\n    json.text = unzipXml(buf).map(f => xmlToText(f.xml)).join('\\n');\n  } catch (e) {\n    json.att = { ...json.att, error: String(e.message || e) };\n    json.text = '';\n  }\n  out.push({ json });\n}\nreturn out;\n"
+      },
+      "id": "52abfcb9-4974-4b11-a31d-f06affc9b942",
+      "name": "Read Office files",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1560,
+        240
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 4
+      },
+      "id": "607653c0-3bf6-44d1-a5e9-a459ec4ce029",
+      "name": "All files",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1800,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Card-data (CHD) scanner. Deterministic: no LLM ever sees text before this has passed it.\n// The part above the \"n8n glue\" line is plain functions, unit-tested in tests/pan_scan.test.mjs.\n// Output never contains a card number: only what kind of data was found, where, and how many matches.\n\n// Luhn (mod 10) checksum, which every payment card number satisfies\nfunction luhnValid(digits) {\n  let sum = 0;\n  let double = false;\n  for (let i = digits.length - 1; i >= 0; i--) {\n    let d = digits.charCodeAt(i) - 48;\n    if (double) { d *= 2; if (d > 9) d -= 9; }\n    sum += d;\n    double = !double;\n  }\n  return sum % 10 === 0;\n}\n\n// Issuer prefixes (IIN ranges) and lengths of the major brands. Cuts false positives from\n// order numbers and ids that happen to pass Luhn (1 in 10 random numbers do).\nfunction brandOf(pan) {\n  const n = pan.length;\n  const p2 = Number(pan.slice(0, 2));\n  const p3 = Number(pan.slice(0, 3));\n  const p4 = Number(pan.slice(0, 4));\n  if (pan[0] === '4' && [13, 16, 19].includes(n)) return 'visa';\n  if (((p2 >= 51 && p2 <= 55) || (p4 >= 2221 && p4 <= 2720)) && n === 16) return 'mastercard';\n  if ((p2 === 34 || p2 === 37) && n === 15) return 'amex';\n  if ((p4 === 6011 || p2 === 65 || (p3 >= 644 && p3 <= 649)) && n >= 16 && n <= 19) return 'discover';\n  if (p4 >= 3528 && p4 <= 3589 && n >= 16 && n <= 19) return 'jcb';\n  if (((p3 >= 300 && p3 <= 305) || p2 === 36 || p2 === 38 || p2 === 39) && n >= 14 && n <= 19) return 'diners';\n  if (p2 === 62 && n >= 16 && n <= 19) return 'unionpay';\n  if ((p2 === 60 || p2 === 81 || p2 === 82 || p3 === 508) && n === 16) return 'rupay';\n  return null;\n}\n\n// 13-19 digits, optionally grouped with single spaces or dashes (\"4111 1111 1111 1111\", \"4111-1111-...\"),\n// not part of a longer digit run. Masked numbers (\"411111XXXXXX1111\", \"**** 1111\") never match.\nconst PAN_RE = /(?<![\\d-])\\d(?:[ -]?\\d){12,18}(?![\\d])/g;\n// Magnetic-stripe track data: track 1 \"%B<pan>^NAME^YYMM...\" and track 2 \";<pan>=YYMM...\"\nconst TRACK1_RE = /%?B\\d{13,19}\\^[^^\\n]{2,26}\\^\\d{4}/g;\nconst TRACK2_RE = /;?\\d{13,19}=\\d{4}\\d*/g;\n// A card verification code next to its label (\"CVV: 123\", \"CVC2 4567\"). Text ABOUT CVVs\n// (\"CVV must not be stored\") doesn't match: only punctuation/space may sit between label and digits.\nconst CVV_RE = /\\b(?:cvv2?|cvc2?|cid|cav2|card verification (?:value|code)|security code)\\b[\\s:=#.\\-]{0,5}\\d{3,4}\\b/gi;\n\nfunction scanText(text) {\n  const out = { pan: 0, track_data: 0, cvv: 0 };\n  if (!text) return out;\n  for (const m of text.matchAll(PAN_RE)) {\n    const digits = m[0].replace(/[ -]/g, '');\n    if (digits.length >= 13 && digits.length <= 19 && luhnValid(digits) && brandOf(digits)) out.pan++;\n  }\n  out.track_data = (text.match(TRACK1_RE) || []).length + (text.match(TRACK2_RE) || []).length;\n  out.cvv = (text.match(CVV_RE) || []).length;\n  return out;\n}\n\n// Scan several named texts; return a summary safe to log and email (no card data in it)\nfunction scanAll(parts) {\n  const types = new Set();\n  const locations = [];\n  let count = 0;\n  for (const { location, text } of parts) {\n    const r = scanText(text);\n    const n = r.pan + r.track_data + r.cvv;\n    if (n > 0) {\n      locations.push(location);\n      count += n;\n      for (const t of ['pan', 'track_data', 'cvv']) if (r[t] > 0) types.add(t);\n    }\n  }\n  return { found: count > 0, types: [...types], locations, count };\n}\n\n// ---- n8n glue ----\n// Input: one item per attachment (after text extraction), all from the same email, each carrying the\n// email context from \"Screen message\". Output: ONE item with the routing decision.\n// Context and the list of files we EXPECT come from \"Split attachments\", not from the extractors' output:\n// an extractor that fails (encrypted PDF, corrupt file) must not make a file silently disappear.\nconst split = $('Split attachments').all();\nconst ctx = { ...split[0].json };\ndelete ctx.att;\nconst expected = split.map(i => i.json.att).filter(a => a.kind !== 'none' && a.kind !== 'skipped');\n\nconst parts = [{ location: 'email body', text: `${ctx.subject || ''}\\n${ctx.body_text || ''}` }];\nconst attachments = [];\nconst unscannable = [];\nconst read = new Map();  // attachment index -> extracted text\nfor (const it of $input.all()) {\n  const att = it.json.att;\n  if (!att || att.kind === 'other' || att.error || typeof it.json.text !== 'string') continue;\n  // A scanned PDF has (almost) no text layer: without OCR we can't see card numbers in it, so don't call it clean\n  if (att.kind === 'pdf' && it.json.text.replace(/\\s/g, '').length < 30 * Math.max(1, Number(it.json.numpages) || 1)) continue;\n  read.set(att.index, it.json.text);\n}\nfor (const att of expected) {\n  if (!read.has(att.index)) { unscannable.push(att.fileName); continue; }\n  const text = read.get(att.index);\n  parts.push({ location: att.fileName, text });\n  attachments.push({ fileName: att.fileName, kind: att.kind, chars: text.length, text });\n}\n\nconst chd = scanAll(parts);\nlet route;\nif (chd.found) route = 'quarantine';        // card data: nothing else happens to this email\nelse if (unscannable.length) route = 'hold'; // can't prove it's clean (image, zip, legacy .doc): a person looks\nelse if (attachments.length) route = 'intake';\nelse route = 'classify';                     // no attachments: question or nothing to do\n\nreturn [{\n  json: {\n    ...ctx,\n    route,\n    chd,\n    unscannable,\n    // Text goes onward ONLY when the whole email is clean; capped for the LLM prompt\n    attachments: route === 'intake'\n      ? attachments.map(a => ({ fileName: a.fileName, kind: a.kind, chars: a.chars, excerpt: a.text.slice(0, 6000) }))\n      : attachments.map(a => ({ fileName: a.fileName, kind: a.kind })),\n    body_text: chd.found ? '' : ctx.body_text,\n  },\n}];\n"
+      },
+      "id": "3d61fed9-3c73-4f62-ac74-8eaae311eb7c",
+      "name": "Scan for card data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2020,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b2121255-9fdc-4c82-a901-b95adbde6786",
+              "leftValue": "={{ $json.route }}",
+              "rightValue": "classify",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "629ddd66-ec5d-47ee-ad4f-a4ee33a19879",
+      "name": "Attachments or card data?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2240,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "pciInbox20Intake"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "cac1f926-189c-4894-a2d9-17b5bbc67fac",
+      "name": "Evidence intake (20)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2480,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "inputText": "={{ 'Subject: ' + $json.subject + '\\n\\n' + String($json.body_text).slice(0, 4000) }}",
+        "categories": {
+          "categories": [
+            {
+              "category": "client_question",
+              "description": "The client asks the assessment team something: about PCI DSS requirements, what evidence is needed, the assessment, deadlines or their evidence status."
+            },
+            {
+              "category": "no_reply_needed",
+              "description": "Thanks, acknowledgements, out-of-office notes, meeting logistics, or anything else that needs no written answer."
+            }
+          ]
+        },
+        "options": {
+          "fallback": "other"
+        }
+      },
+      "id": "50b07ab1-19d0-49f0-ae0c-652130deeb5b",
+      "name": "Question or nothing?",
+      "type": "@n8n/n8n-nodes-langchain.textClassifier",
+      "typeVersion": 1.1,
+      "position": [
+        2480,
+        240
+      ],
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "model": "={{ $env.GROQ_MODEL }}",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "fbfc254e-fa4e-41b9-a38e-066ea1adfe13",
+      "name": "Groq (classifier)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        2480,
+        440
+      ],
+      "credentials": {
+        "groqApi": {
+          "id": "pciInboxGroqCr01",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "pciInbox30Questn"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "id": "0a062a06-229e-44de-a943-a0d5e2ed65ed",
+      "name": "Client question (30)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2760,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT json_object_agg(name, label_id) AS ids FROM gmail_labels",
+        "options": {}
+      },
+      "id": "348c472f-6123-4045-a132-022566edb16a",
+      "name": "Labels (no action)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        2760,
+        340
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "pciInboxPgCred01",
+          "name": "Evidence Inbox DB"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "addLabels",
+        "messageId": "={{ $('Scan for card data').first().json.gmail_message_id }}",
+        "labelIds": "={{ [ $json.ids['PCI/Processed'] ] }}"
+      },
+      "id": "2928ad44-e2fc-4f2d-ab6f-67b3c68378ff",
+      "name": "Label PCI/Processed",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2980,
+        340
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "pciInboxGmailCr1",
+          "name": "Evidence inbox Gmail"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE processed_messages SET client_id = $2, category = 'other', outcome = 'no reply needed', finished_at = now()\nWHERE gmail_message_id = $1",
+        "options": {
+          "queryReplacement": "={{ [ $('Scan for card data').first().json.gmail_message_id, $('Scan for card data').first().json.client_id ] }}"
+        }
+      },
+      "id": "3368392d-2d16-4ade-aa2a-512484b32f86",
+      "name": "Record: no action",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        3200,
+        340
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "pciInboxPgCred01",
+          "name": "Evidence Inbox DB"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Get message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get message": {
+      "main": [
+        [
+          {
+            "node": "Find client",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find client": {
+      "main": [
+        [
+          {
+            "node": "Screen message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Screen message": {
+      "main": [
+        [
+          {
+            "node": "Ignore?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ignore?": {
+      "main": [
+        [
+          {
+            "node": "Labels (ignored)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Split attachments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Labels (ignored)": {
+      "main": [
+        [
+          {
+            "node": "Label PCI/Ignored",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Label PCI/Ignored": {
+      "main": [
+        [
+          {
+            "node": "Record: ignored",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split attachments": {
+      "main": [
+        [
+          {
+            "node": "By file type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "By file type": {
+      "main": [
+        [
+          {
+            "node": "Extract PDF text",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Extract text file",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Read Office files",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "All files",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "Extract PDF text": {
+      "main": [
+        [
+          {
+            "node": "All files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract text file": {
+      "main": [
+        [
+          {
+            "node": "All files",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Read Office files": {
+      "main": [
+        [
+          {
+            "node": "All files",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "All files": {
+      "main": [
+        [
+          {
+            "node": "Scan for card data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scan for card data": {
+      "main": [
+        [
+          {
+            "node": "Attachments or card data?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attachments or card data?": {
+      "main": [
+        [
+          {
+            "node": "Evidence intake (20)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Question or nothing?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq (classifier)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Question or nothing?",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Question or nothing?": {
+      "main": [
+        [
+          {
+            "node": "Client question (30)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Labels (no action)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Labels (no action)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Labels (no action)": {
+      "main": [
+        [
+          {
+            "node": "Label PCI/Processed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Label PCI/Processed": {
+      "main": [
+        [
+          {
+            "node": "Record: no action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false,
+    "errorWorkflow": "pciInbox90ErrAlr"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}

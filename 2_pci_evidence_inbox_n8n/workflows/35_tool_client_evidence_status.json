@@ -1,0 +1,115 @@
+{
+  "id": "pciInbox35Status",
+  "name": "35 Tool - Client Evidence Status",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 35 Tool: Client Evidence Status\nCalled by workflow 30's agent as a tool. client_id is filled by workflow 30 from the router's lookup of the sender, so the LLM can never ask for another client's list.",
+        "width": 520,
+        "height": 180,
+        "color": 5
+      },
+      "id": "35f4c782-3b25-4b60-ac30-302cb60c0fe6",
+      "name": "Note 0",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "client_id",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "id": "968e4dfb-3b3a-4552-a7a7-4773d2fa05ba",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT r.requirement_id, r.item, r.status, r.due_date, c.name AS client_name, c.assessment_due\nFROM evidence_requests r JOIN clients c ON c.id = r.client_id\nWHERE r.client_id = $1\nORDER BY string_to_array(r.requirement_id, '.')::int[]",
+        "options": {
+          "queryReplacement": "={{ [ $json.client_id ] }}"
+        }
+      },
+      "id": "6829dce4-3045-47f2-a811-f589bd773216",
+      "name": "Request list",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        220,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "pciInboxPgCred01",
+          "name": "Evidence Inbox DB"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// What the agent's \"client evidence status\" tool returns: this client's request list as plain text.\nconst rows = $input.all().map(i => i.json).filter(r => r.requirement_id);\nif (!rows.length) return [{ json: { response: 'No evidence request list found for this client.' } }];\nconst by = st => rows.filter(r => r.status === st);\nconst line = r => `- ${r.requirement_id} ${r.item} (due ${String(r.due_date).slice(0, 10)})`;\nconst parts = [`Evidence request list for ${rows[0].client_name}: ${rows.length} items, assessment due ${String(rows[0].assessment_due).slice(0, 10)}.`];\nfor (const [st, title] of [['outstanding', 'Outstanding'], ['needs_review', 'Received, assessor reviewing'], ['received', 'Received'], ['accepted', 'Accepted']]) {\n  const list = by(st);\n  if (list.length) parts.push(`${title} (${list.length}):\\n${list.map(line).join('\\n')}`);\n}\nreturn [{ json: { response: parts.join('\\n\\n') } }];\n"
+      },
+      "id": "72abcfdc-2deb-4e10-accc-2e20498308a9",
+      "name": "Summarise",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Request list",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Request list": {
+      "main": [
+        [
+          {
+            "node": "Summarise",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "pciInbox90ErrAlr"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}
