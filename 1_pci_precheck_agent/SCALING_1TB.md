@@ -104,7 +104,7 @@ A graph index adds its own weight. HNSW links take roughly another 100–250 GB 
 | Keyword index | BM25 for exact words (IDs, error codes, product names), which embeddings often miss. | OpenSearch, Elasticsearch | Shards and replicas |
 | Metadata and ACL | Tenant, document, owner, and the groups allowed to read each document. The retrieval service turns these into filters. | Postgres | Read replicas, partitions |
 | Retrieval service | One API for every app. It embeds the query, adds permission filters, runs both searches, then merges, rescores and reranks. It logs who retrieved which chunk. | Own service; a cross-encoder reranker on GPU | Stateless pods, GPU for the reranker |
-| Agents and apps | LangGraph workflows and agents call retrieval, and call the LLM through a gateway that holds keys, rate limits and model routing. Output guardrails and human review sit before anything leaves. | LangGraph, an LLM gateway | Queue + workers for long runs |
+| Agents and apps | LangGraph workflows and agents call retrieval, and call the LLM through a gateway that holds keys, rate limits and model routing. Output guardrails and human review sit before anything leaves. | LangGraph, an LLM gateway; a hosted API, or vLLM / SGLang on own GPUs ([below](#serving-the-llm-a-hosted-api-or-your-own-gpus-vllm)) | Queue + workers for long runs; GPUs in the LLM pool |
 
 ## Query path: filter first, then search two ways
 
@@ -128,6 +128,35 @@ A graph index adds its own weight. HNSW links take roughly another 100–250 GB 
 The LLM call after retrieval takes seconds, so retrieval is rarely the slow part. Measure your own.
 
 > **Two kinds of search.** Scoped search (one case, one client, one review, as in this project) is a B-tree lookup plus an exact scan over a few hundred rows. It takes milliseconds, whatever the corpus size. Only global search across everything needs the ANN tier. Many enterprise questions are scoped, so check that before building for the global case.
+
+## Serving the LLM: a hosted API or your own GPUs (vLLM)
+
+This project calls a hosted API (Groq). At scale, or when evidence may not leave the company network, the same open-weight models (GPT-OSS, Qwen, Llama, Mistral) can run on your own GPUs with an **inference engine**. The most common one is **vLLM**.
+
+**What vLLM is:** open-source software that serves an LLM to many users at once, fast and cheap per token. It started at UC Berkeley. Why it is fast:
+- **PagedAttention:** while generating, every request keeps a KV cache. vLLM stores it in small pages, the way an operating system manages RAM, instead of reserving big blocks up front. Far more requests fit on one GPU together.
+- **Continuous batching:** a new request joins the running batch as soon as another finishes, so the GPU never waits for a whole batch.
+- **Prefix caching:** requests that start the same way (a long system prompt, the same document) compute that part once.
+- Quantisation (AWQ, GPTQ, FP8) so bigger models fit, a model split across several GPUs, speculative decoding, and JSON-schema output.
+- An **OpenAI-compatible API**, so moving from a hosted provider is mostly a change of base URL.
+
+**Alternatives:**
+
+| Engine | What it is | Pick it when |
+|---|---|---|
+| SGLang | Open-source engine, vLLM's closest rival; RadixAttention reuses shared prefixes well | Agent workloads with many calls on the same context, lots of structured output |
+| TensorRT-LLM (NVIDIA), with Triton or NIM | Compiles the model for NVIDIA GPUs | The last bit of speed on NVIDIA, accepting a build step and lock-in |
+| Hugging Face TGI | Hugging Face's serving engine | A team already deep in Hugging Face tooling (check how active it is first) |
+| LMDeploy | Engine from the InternLM team | High throughput with quantised models |
+| llama.cpp, Ollama | Quantised models on CPUs, Macs, small GPUs | One developer or a laptop, not many users |
+| Hosted APIs (Groq, Together, Fireworks, AWS Bedrock, Azure) | Someone else runs the engine | No GPUs or ops team; data may go to the provider |
+
+For **embeddings** the usual choice is Hugging Face TEI (Text Embeddings Inference); vLLM can serve embedding models too.
+
+**Hosted or self-hosted?**
+- **Self-host** when evidence (or cardholder data) may not leave the network, when token volume is high and steady enough that owned GPUs cost less than per-token prices, or when you need a model the providers don't offer.
+- **Stay hosted** while volume is small or spiky, there is no team to run GPUs, and the provider's data terms pass the security review.
+- **Either way, behind the gateway.** The LLM gateway (keys, rate limits, routing, logging) points at the hosted API, at a vLLM pool, or at both. Because vLLM speaks the OpenAI API, the agents don't change. The same release gate and golden questions decide whether a self-hosted model is good enough before traffic moves.
 
 ## RAGFlow: a good pilot, not the core at this size
 
@@ -181,6 +210,7 @@ Companies that refuse usually point to one of the rows below.
 | Vector store | pgvector in the same Postgres ([components/vector_store.py](components/vector_store.py)) | pgvector + pgvectorscale up to ~100M vectors, then Milvus, Qdrant, Vespa or OpenSearch, sharded and quantised |
 | Keyword search | BM25 in memory over the review's chunks (`BM25ChunkRetriever`) | OpenSearch BM25 index |
 | Embeddings | fastembed (Nomic) on CPU | GPU embedding service with a model registry |
+| LLM | Hosted API (Groq: GPT-OSS, Qwen for images) | The same models self-hosted on vLLM or SGLang behind the gateway, when data may not leave the network or volume makes owned GPUs cheaper |
 | Queue | RQ on Redis ([agent/review_jobs.py](agent/review_jobs.py)) | Kafka, autoscaled workers |
 | Parsing | Docling and OCR inside the worker | Separate GPU OCR pool, with parsed text kept in object storage |
 | Monitoring | Langfuse and Grafana | The same, plus recall@k against exact search and ingestion lag |
@@ -193,3 +223,7 @@ Companies that refuse usually point to one of the rows below.
 - [DataCamp: RAGFlow tutorial](https://www.datacamp.com/tutorial/ragflow)
 - [Zilliz FAQ: what changed in the latest RAGFlow release](https://zilliz.com/ai-faq/what-changed-in-the-latest-ragflow-release)
 - [DeepWiki on RAGFlow](https://deepwiki.com/infiniflow/ragflow): the source of the role and tenant notes, unverified.
+- [vLLM on GitHub](https://github.com/vllm-project/vllm) and its [paper on PagedAttention](https://arxiv.org/abs/2309.06180)
+- [SGLang on GitHub](https://github.com/sgl-project/sglang)
+- [TensorRT-LLM on GitHub (NVIDIA)](https://github.com/NVIDIA/TensorRT-LLM)
+- [Hugging Face Text Embeddings Inference](https://github.com/huggingface/text-embeddings-inference)

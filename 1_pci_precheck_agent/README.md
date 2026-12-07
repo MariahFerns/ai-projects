@@ -862,7 +862,7 @@ In the app: upload a document from `samples/` (or several at once as one evidenc
 
 **Concept map:** [CONCEPTS.md](CONCEPTS.md) lists the agentic building blocks (supervisor, RAG, guardrails, queue, tracing, deployment, …), where each lives in the code, and why a given tool was chosen over the usual alternative.
 
-**Scaling:** [SCALING_1TB.md](SCALING_1TB.md) sketches how the design would grow to 1 TB of documents and billions of vectors: sizing, the components, the query path, whether an all-in-one engine such as RAGFlow fits, and what carries over from today.
+**Scaling:** [SCALING_1TB.md](SCALING_1TB.md) sketches how the design would grow to 1 TB of documents and billions of vectors: sizing, the components, the query path, whether an all-in-one engine such as RAGFlow fits, serving the LLM on your own GPUs with vLLM (and its alternatives), and what carries over from today.
 
 ## Project layout
 
