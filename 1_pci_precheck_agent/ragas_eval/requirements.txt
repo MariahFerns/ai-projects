@@ -1,0 +1,7 @@
+# RAGAS evaluation (ragas_eval/evaluate.py), in its own venv: RAGAS's dependencies would conflict with the agent's.
+#     py -3.12 -m venv ragas_eval\.venv
+#     ragas_eval\.venv\Scripts\python -m pip install -r ragas_eval\requirements.txt
+ragas==0.4.4  # evaluate.py imports its classic metric classes from private modules: keep the version pinned
+langchain-groq==1.2.1
+langchain-core==1.8.5
+python-dotenv==1.2.4

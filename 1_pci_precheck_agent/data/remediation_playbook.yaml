@@ -1,0 +1,240 @@
+# Remediation playbook: the "runbooks" the agents search (components/vector_store.py, collection playbook_<model>).
+# Written for this project; a summary of common practice, not text from the PCI DSS standard or any firm.
+# Load it with:  .venv\Scripts\python scripts\ingest_playbook.py
+#
+# prechecks         per precheck: what good evidence looks like, common gaps, how the client fixes them.
+#                   Used by the client report (concrete fixes), the chat, and the thumbs-down analysis.
+# failure_patterns  known ways the precheck AGENT gets a check wrong, how to confirm each from the trace and
+#                   the documents, and the usual fix. Used by the thumbs-down analysis agent.
+
+prechecks:
+  - id: GEN-DATE
+    good_evidence: A document control table or cover page with an effective date, issue date or "last reviewed" date within the last 12 months. A revision history whose latest entry is recent also works.
+    common_gaps: Only an original issue date years ago; review dates only in an appendix or footer the reviewer misses; "next review" date in the past.
+    client_fix: Review the document, record the review in the revision history with today's date, and update the effective or last-reviewed date on the cover page.
+    example_wording: "Last reviewed: 12 September 2026 by the Information Security Manager."
+
+  - id: GEN-APPROVAL
+    good_evidence: A named approver with a management role (for example CEO, CISO, Head of IT) and an approval date or signature, on the document or on a separate signed approval page submitted with it.
+    common_gaps: Draft or "pending approval" status; approval only by a technical team or the author; approval page kept separately and not submitted.
+    client_fix: Have a member of senior management approve the current version, record the name, role and date in the document control table, and include any signed approval page in the evidence package.
+    example_wording: "Approved by Daniel Okafor, Chief Executive Officer, on 12 September 2026."
+
+  - id: GEN-VERSION
+    good_evidence: A version identifier and a named owner (person or role), usually in a document control table at the start.
+    common_gaps: Version only in the file name; owner missing or only a team name; several conflicting version numbers.
+    client_fix: Add or correct the document control table with a single current version number and the accountable owner.
+    example_wording: "Version 3.3 | Document owner: Chief Information Security Officer (Priya Raman)."
+
+  - id: ISP-01
+    good_evidence: A statement that the policy is published (intranet, policy portal) and communicated to all personnel, and shared with relevant vendors and business partners.
+    common_gaps: Policy "available on request" or on a shared drive only; no mention of communication to third parties.
+    client_fix: Publish the policy where all staff can reach it, communicate it at induction and after each update, and send it to relevant vendors during onboarding; state this in the policy.
+    example_wording: "This policy is published on the intranet and communicated to all personnel at induction and after every update. Relevant vendors receive a copy during onboarding."
+
+  - id: ISP-02
+    good_evidence: A stated review frequency of at least every 12 months, plus review when the environment changes.
+    common_gaps: Review every two or three years; review "as required" with no frequency.
+    client_fix: Change the review clause to at least annually and record the next review date.
+    example_wording: "This policy is reviewed at least once every 12 months and whenever significant changes occur."
+
+  - id: ISP-03
+    good_evidence: Security responsibilities described for all personnel, not just IT or the security team, with an acknowledgement process.
+    common_gaps: Only the IT team's duties described; no acknowledgement by staff.
+    client_fix: Add a roles section covering all personnel, managers and specialist teams, and require staff to acknowledge it on joining and annually.
+    example_wording: "All personnel are responsible for protecting the information they use and acknowledge this policy when they join and every year."
+
+  - id: ISP-04
+    good_evidence: A named executive role accountable for information security, such as a CISO, reporting to senior management.
+    common_gaps: Responsibility given to "the IT team" or to a non-executive role.
+    client_fix: Assign accountability for the information security programme to a named executive role and state their reporting line.
+    example_wording: "The Chief Information Security Officer is accountable for the information security programme and reports to the CEO quarterly."
+
+  - id: IRP-01
+    good_evidence: Named incident roles with responsibilities (incident lead, communications, legal), and a communication plan that includes notifying payment brands and acquirers.
+    common_gaps: The plan says incidents are "handled by the IT team" with no roles; no mention of payment brands or acquirers.
+    client_fix: Add a roles and responsibilities table and a contact procedure including the acquirer and the payment brands' notification requirements.
+    example_wording: "The Incident Lead coordinates the response; the Communications Lead notifies the acquirer and the payment brands within the required time."
+
+  - id: IRP-02
+    good_evidence: Step-by-step containment and mitigation actions per incident type (malware, data breach, lost device).
+    common_gaps: A general statement that incidents will be contained; no steps.
+    client_fix: Add incident-type playbooks with concrete containment and mitigation steps.
+    example_wording: "Suspected cardholder data compromise: isolate the affected system, preserve logs, do not power off, notify the Incident Lead."
+
+  - id: IRP-03
+    good_evidence: Business recovery and continuity steps, and data backup processes, described or referenced (for example to the BCP).
+    common_gaps: No recovery section; backups not mentioned.
+    client_fix: Add a recovery section that references the business continuity plan and the backup and restore process.
+    example_wording: "Recovery follows the Business Continuity Plan BCP-01; data is restored from the daily encrypted backups."
+
+  - id: IRP-04
+    good_evidence: A requirement to test the plan at least annually (for example a tabletop exercise) and review it annually, ideally with the date of the last test.
+    common_gaps: The plan is marked "not yet tested"; testing mentioned without a frequency.
+    client_fix: Run and record a tabletop exercise, and state the annual test and review requirement in the plan.
+    example_wording: "The plan is tested at least once every 12 months through a tabletop exercise; the last test was on 3 March 2026."
+
+  - id: SAT-01
+    good_evidence: A requirement to train personnel on hire and at least annually, plus completion records within the last 12 months.
+    common_gaps: Training records older than 12 months; no on-hire requirement; incomplete coverage of staff.
+    client_fix: Require training at hire and annually, and provide current completion records for all personnel.
+    example_wording: "All personnel complete security awareness training within 30 days of joining and every 12 months."
+
+  - id: SAT-02
+    good_evidence: Phishing and social engineering listed explicitly in the training content.
+    common_gaps: Generic "security awareness" with no topic list; phishing not covered.
+    client_fix: Add phishing and social engineering modules and list the topics in the training description.
+    example_wording: "Course modules: phishing and social engineering, password security, handling cardholder data."
+
+  - id: SAT-03
+    good_evidence: An annual acknowledgement of the security policy required or recorded.
+    common_gaps: Acknowledgement only at hire.
+    client_fix: Add an annual policy acknowledgement and keep the records.
+    example_wording: "Personnel acknowledge the Information Security Policy every year as part of the annual training."
+
+  - id: PT-01
+    good_evidence: Internal and external penetration test dates within the last 12 months.
+    common_gaps: Only external testing; tests older than 12 months.
+    client_fix: Schedule internal and external penetration tests at least annually and submit both reports.
+    example_wording: "External test: 10-14 February 2026. Internal test: 17-21 February 2026."
+
+  - id: PT-02
+    good_evidence: A scope that explicitly includes the CDE perimeter and critical systems.
+    common_gaps: Scope limited to a website or a single application.
+    client_fix: Define the scope as the CDE perimeter and critical systems and state it in the report.
+    example_wording: "Scope: the cardholder data environment perimeter and all critical systems connected to it."
+
+  - id: PT-03
+    good_evidence: Segmentation testing performed with results, or a statement that segmentation is not used to reduce scope.
+    common_gaps: Segmentation listed as out of scope while the client relies on segmentation.
+    client_fix: Include segmentation testing in the next test and report its results.
+    example_wording: "Segmentation controls between the CDE and the corporate network were tested; no paths were found."
+
+  - id: PT-04
+    good_evidence: Findings remediated and a retest confirming the fixes.
+    common_gaps: Findings listed with no retest.
+    client_fix: Fix the findings and have the tester retest and confirm.
+    example_wording: "All high findings were corrected and verified in a retest on 15 March 2026."
+
+  - id: RA-01
+    good_evidence: Named assets and named threats.
+    common_gaps: Generic risk statements with no assets or threats listed.
+    client_fix: List the assets in scope and the specific threats to each.
+    example_wording: "Asset: payment API servers. Threats: credential stuffing, unpatched vulnerabilities."
+
+  - id: RA-02
+    good_evidence: Likelihood and impact assessed, with the factors behind them.
+    common_gaps: A single risk rating with no likelihood or impact.
+    client_fix: Rate likelihood and impact separately and explain the factors.
+    example_wording: "Likelihood: medium (internet-facing, MFA in place). Impact: high (stores PAN)."
+
+  - id: RA-03
+    good_evidence: A review at least every 12 months, stated or evidenced.
+    common_gaps: No review frequency.
+    client_fix: State an annual review and record the last review date.
+    example_wording: "This targeted risk analysis is reviewed at least once every 12 months."
+
+  - id: NSC-01
+    good_evidence: Documented configuration standards for network security control rulesets, kept up to date.
+    common_gaps: Rulesets exist but no standard; standard out of date.
+    client_fix: Write and maintain a configuration standard for firewall and router rulesets.
+    example_wording: "Firewall rulesets follow the NSC Configuration Standard v2.1, reviewed with each change."
+
+  - id: NSC-02
+    good_evidence: Allowed services, protocols and ports listed with approval and business justification.
+    common_gaps: Ports listed without justification or approval.
+    client_fix: Add a business justification and approver for each allowed service, protocol and port.
+    example_wording: "TCP 443 inbound to the payment gateway: customer card payments; approved by the Head of IT."
+
+  - id: NSC-03
+    good_evidence: Ruleset reviews at least every six months.
+    common_gaps: Annual review only.
+    client_fix: Change the review frequency to at least every six months and keep review records.
+    example_wording: "NSC rulesets are reviewed at least once every six months."
+
+  - id: FW-01
+    good_evidence: Every rule into the CDE names a specific source (network or host), destination and port, for example the payment gateway's address and TCP 443 from the internet-facing load balancer only.
+    common_gaps: An "any" source or "any" port to a CDE network; broad admin access from the whole corporate network.
+    client_fix: Replace each broad inbound rule with rules for the specific sources and ports that are needed, and remove the rest.
+    example_wording: "Rule 10: LB-DMZ 10.10.1.0/28 -> PAY-GW 10.20.5.10, TCP 443, allow. Comment: card payments from the load balancer."
+
+  - id: FW-02
+    good_evidence: Outbound rules from the CDE list specific destinations and ports, such as the acquirer's endpoint on TCP 443 and internal DNS and NTP servers.
+    common_gaps: An outbound "any to any" allow from the CDE; direct internet access from CDE servers.
+    client_fix: Limit outbound traffic from the CDE to the named destinations and ports it needs (acquirer, DNS, NTP, patch server) and deny the rest.
+    example_wording: "Rule 20: CDE-APP 10.20.5.0/24 -> ACQUIRER-API 203.0.113.50, TCP 443, allow. Comment: authorisation requests."
+
+  - id: FW-03
+    good_evidence: The last rule denies any source to any destination on any service, and is logged.
+    common_gaps: No final deny rule, relying on an unstated default; a final "allow any any" left from testing.
+    client_fix: Add an explicit final deny-all rule with logging, after checking that every needed flow has its own allow rule.
+    example_wording: "Rule 999: any -> any, any service, deny, log. Comment: default deny."
+
+  - id: FW-04
+    good_evidence: Every allow rule has a comment that names the business need and, ideally, the change ticket that approved it.
+    common_gaps: Empty comment fields; comments like "temp" or "test"; justification kept only in someone's memory.
+    client_fix: Add a business justification and the approving change reference to every allow rule's comment, and remove rules nobody can justify.
+    example_wording: "Comment: CHG-2291, card payments to the gateway (Head of IT)."
+
+  - id: FW-05
+    good_evidence: No rule allows Telnet, FTP, plain HTTP into the CDE or SNMP v1/v2; management uses SSH, SFTP, HTTPS and SNMP v3.
+    common_gaps: A Telnet or FTP allow kept for an old device; plain HTTP to an admin interface.
+    client_fix: Replace insecure services with secure ones (SSH, SFTP, HTTPS, SNMP v3). Where one must stay, document the extra security controls in the rule's comment and in the configuration standard.
+    example_wording: "Rule 15: MGMT 10.30.0.0/24 -> CDE switches, TCP 22 (SSH), allow. Comment: device management; Telnet disabled."
+
+failure_patterns:
+  - id: FP-RELATED-DOCS
+    name: Related-documents appendix outranks the document-control table
+    root_cause: retrieval_miss
+    symptoms: GEN-VERSION or GEN-DATE answered "insufficient"; the retrieved chunks include an appendix listing other documents ("each has its own owner, review cycle and approval record") but not the version/owner table.
+    how_to_confirm: The trace's retrieved chunks lack the document-control table; searching the review's documents for "version owner" finds it. The LLM's "insufficient" was correct for what it saw.
+    fix: Reword the precheck's retrieval_query to match control-table wording ("document control version owner effective date"), or use MMR retrieval, and add the case as a stage 2 training pair (the table is the positive, the appendix the hard negative).
+    fix_type: add_training_pair
+
+  - id: FP-DATE-REVISION-TABLE
+    name: Recent date only in the revision history
+    root_cause: retrieval_miss
+    symptoms: GEN-DATE answered "fail" or "insufficient" from an old issue date while the revision history has a recent entry.
+    how_to_confirm: The revision table chunk was not among the retrieved chunks, or was retrieved but the LLM used the cover page date.
+    fix: If not retrieved, add "revision history latest date" to the retrieval_query; if retrieved but misread, add a correction stating that the latest revision date counts.
+    fix_type: reword_retrieval_query
+
+  - id: FP-QUOTE-CHECK
+    name: Correct pass downgraded by the quote check
+    root_cause: quote_check
+    symptoms: Verdict "insufficient" with the reason "Evidence quote was not found in the document"; the LLM's own reason says the requirement is met.
+    how_to_confirm: The unverified quote is a paraphrase or merges two sentences; the original sentences are in the retrieved chunks.
+    fix: No change to the precheck. Note it as a quote-matching limitation (consider a lower match threshold or matching per sentence); the assessor's 👎 is justified.
+    fix_type: no_action
+
+  - id: FP-WRONG-JUDGEMENT
+    name: Right passage, wrong verdict
+    root_cause: wrong_judgement
+    symptoms: The correct passage is in the retrieved chunks, but the verdict contradicts the pass criteria (for example "insufficient" where missing content should be "fail").
+    how_to_confirm: Compare the retrieved passage with the pass criteria in the trace's prompt.
+    fix: Add a correction for the precheck explaining the rule (it is injected into future prompts), or clarify the pass criteria.
+    fix_type: add_correction
+
+  - id: FP-UNCLEAR-CRITERIA
+    name: Pass criteria open to interpretation
+    root_cause: unclear_precheck
+    symptoms: The agent and the assessor read the same passage differently and both readings are defensible.
+    how_to_confirm: The pass criteria don't say how to treat this case.
+    fix: Propose clearer pass_criteria wording in prechecks.yaml (a person edits the catalog).
+    fix_type: change_pass_criteria
+
+  - id: FP-EXTRACTION
+    name: Text extracted badly
+    root_cause: bad_text_extraction
+    symptoms: Garbled table text, OCR errors in a scanned page, or fields from a key-value table merged.
+    how_to_confirm: The chunk text in the trace differs from the document (missing words, broken table rows).
+    fix: Improve extraction (OCR settings, table handling) or ask the client for a text-based PDF.
+    fix_type: improve_extraction
+
+  - id: FP-ASSESSOR-MISREAD
+    name: The 👎 is not justified
+    root_cause: assessor_error
+    symptoms: The agent's verdict matches the documents and the pass criteria; the assessor's reason refers to text that isn't there, or to a different precheck.
+    how_to_confirm: Search the documents for the assessor's claim; check the agent's quote and location.
+    fix: No change to the agent. Report the case so the 👎 can be withdrawn; don't create a correction (it would teach the agent the wrong rule).
+    fix_type: no_action

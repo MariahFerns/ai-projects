@@ -1,0 +1,9 @@
+# The regression investigation crew's own venv (CrewAI needs mcp<2 and pydantic<2.13; the project runs FastMCP 4
+# on mcp 2.x and pydantic 2.14, so they can't share one). Versions tested together.
+#   py -3.12 -m venv regression_crew\.venv
+#   regression_crew\.venv\Scripts\python -m pip install -r regression_crew\requirements.txt
+crewai[litellm]==1.15.41      # agents, tasks, crews; litellm talks to Groq
+crewai-tools[mcp]==1.15.41    # MCPServerAdapter: MCP servers' tools as CrewAI tools
+python-dotenv==1.2.4
+# pip-audit is NOT installed here (it needs a newer tomli than CrewAI allows): the evidence collector runs it
+# in a throwaway environment with uv, which comes with this venv

@@ -1,0 +1,38 @@
+# Scheduled thumbs-down analysis: a small image that runs scripts/analyse_feedback.py every morning.
+# Built and started by docker-compose.yml (profile "scheduler"):  docker compose --profile scheduler up -d
+FROM python:3.12-slim
+
+# curl to fetch supercronic, tzdata so the schedule follows the local time zone (TZ in docker-compose.yml)
+RUN apt-get update && apt-get install -y --no-install-recommends curl tzdata ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+# supercronic: cron for containers (logs to stdout, passes the environment to jobs, stops cleanly).
+# Pinned version, checked against the SHA1 published with the release.
+ENV SUPERCRONIC_URL=https://github.com/aptible/supercronic/releases/download/v0.2.51/supercronic-linux-amd64 \
+    SUPERCRONIC_SHA1SUM=1692066e350a88ff4d7d6474fe3c7a6c41ec5e89
+RUN curl -fsSL -o /usr/local/bin/supercronic "$SUPERCRONIC_URL" \
+    && echo "${SUPERCRONIC_SHA1SUM}  /usr/local/bin/supercronic" | sha1sum -c - \
+    && chmod +x /usr/local/bin/supercronic
+
+WORKDIR /app
+COPY requirements-analyzer.txt .
+RUN pip install --no-cache-dir -r requirements-analyzer.txt
+
+# Only what the analysis needs (.dockerignore keeps out .venv, models, uploads, samples, ...)
+COPY config.py ./
+COPY agent/ agent/
+COPY components/ components/
+COPY storage/ storage/
+COPY scripts/analyse_feedback.py scripts/
+COPY templates/ templates/
+COPY data/prechecks.yaml data/remediation_playbook.yaml data/
+COPY docker/init.sql docker/
+COPY crontab /app/crontab
+
+# Run as a normal user, not root
+RUN useradd --create-home analyzer && mkdir -p /app/reports /cache && chown -R analyzer /app/reports /cache
+USER analyzer
+# fastembed keeps the Nomic model here (a volume, so it's downloaded only once)
+ENV FASTEMBED_CACHE_PATH=/cache/fastembed PYTHONUNBUFFERED=1
+
+CMD ["supercronic", "/app/crontab"]

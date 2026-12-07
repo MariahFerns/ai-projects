@@ -1,0 +1,54 @@
+# Stage 2: fine-tuning the embedding model
+
+Stage 1's baseline showed that most wrong answers came from the **wrong passage being retrieved**, not from the LLM's reasoning. This stage fine-tunes the embedding model (`nomic-ai/nomic-embed-text-v1.5`) with LoRA on a golden dataset that includes **hard negatives**, then measures retrieval before and after. Results: [results.md](results.md).
+
+## Pipeline
+
+```
+generate_corpus.py    Gemini writes 30 synthetic evidence documents (5 per document type, fictional
+                      companies, 5 writing styles, some checks deliberately broken, near-miss sections)
+        │             -> corpus/*.docx + manifest.json (24 train, 6 test)
+        ▼
+build_golden.py       chunks every document with the agent's Docling chunker, then
+                      - Gemini labels which chunks answer each precheck (positives) and, for training
+                        documents, writes a near-miss passage per precheck (one call per document)
+                      - Gemini writes 3 paraphrases of each precheck's search query (training only)
+                      - hard negatives: mined (base Nomic's top wrong chunks), generated (near-misses),
+                        feedback (assessor 👎 "wrong passages", 👍 rows where a wrong chunk ranked first, and 👎 whose
+                        thumbs-down analysis proposed a training pair that a person approved; never demo rows)
+        │             -> golden/train.jsonl, test.jsonl, review.csv
+        ▼
+train_lora.py         LoRA (r=16) on the attention layers, MultipleNegativesRankingLoss with hard
+                      negatives, Nomic prefixes kept, 2 epochs on CPU
+        │             -> models/nomic-pci-lora/adapter, merged/, training_log.json
+        ▼
+evaluate_retrieval.py recall@1, recall@3, MRR on unseen documents for MiniLM, base Nomic, + BM25,
+                      fine-tuned, fine-tuned + BM25; and the agent's hit@3 on the hand-made samples
+                      with fixed-size vs Docling chunks
+                      -> results.md
+```
+
+**Test set:** 6 generated documents the model never trained on, plus the hand-made samples. It is split by document, like a new client's evidence. Test queries are the agent's exact catalog queries; paraphrases are used only in training.
+
+**Using the fine-tuned model in the agent:** set `EMBED_BACKEND=st-lora` in `.env`, run `scripts\ingest_standard.py` (re-embeds the cached standard chunks into the PGVector collection `standard_st-lora`), then `scripts\run_samples.py`, and compare `reports\run_samples_st-lora.json` with the frozen `reports\stage1_baseline.json`. Remove the line to go back to base Nomic; stage 1's files are never overwritten.
+
+## Run
+
+From the project folder, after installing `requirements.txt` and `requirements-finetune.txt`:
+
+```powershell
+.venv\Scripts\python -m finetune.generate_corpus
+.venv\Scripts\python -m finetune.build_golden
+.venv\Scripts\python -m finetune.train_lora
+.venv\Scripts\python -m finetune.evaluate_retrieval
+```
+
+`.env` needs `GOOGLE_API_KEY`. Every Gemini response is cached in `golden/cache/`, so reruns are free and repeatable. Delete a cache file to regenerate that one item.
+
+## Notes
+
+- **Gemini quota:** the free tier allows 20 requests per model per day. `gemini.py` switches to the next model when one runs out (gemini-2.5-flash, 3.5-flash, 3.5-flash-lite, …), and each cached response records which model wrote it. A full build from scratch is about 70 requests. When this was built, gemini-3.8-flash was overloaded (one call took 14 minutes), so 2.5-flash is the default.
+- **Versions:** `transformers` is held below 5 because Nomic's own model code (`trust_remote_code`) breaks on 5.x, and `huggingface-hub` below 1 to match. Docling works with both, so stage 1 is unaffected.
+- **Confidentiality:** only synthetic documents and public PCI DSS concepts are sent to Gemini. With real client evidence you would label with a self-hosted model, or use the assessor feedback, which this pipeline already reads.
+- **What fine-tuning can't fix:** wrong judgements on the right passage (that's what assessor corrections are for), bad text extraction, and unclear prechecks. The 👎 *cause* field in the app tells these apart.
+- **Scale:** this is a small synthetic set (≈2,900 triplets) trained on a CPU. The aim is a measured, honest before/after, not a production model.

@@ -1,0 +1,18 @@
+# Grafana datasource, provisioned as code: Grafana creates it on start-up (no clicking in the UI).
+# It connects with the read-only user grafana_reader (scripts/setup_grafana_reader.py). The password comes from
+# the GRAFANA_READER_PASSWORD environment variable that docker-compose.yml passes in from .env.
+apiVersion: 1
+datasources:
+  - name: PCI Precheck Postgres
+    uid: pci_postgres
+    type: grafana-postgresql-datasource
+    url: postgres:5432          # the Postgres service on the Docker Compose network
+    user: grafana_reader
+    isDefault: true
+    jsonData:
+      database: pci_precheck
+      sslmode: disable          # inside the private Docker network; use TLS between hosts
+      postgresVersion: 1600
+      timescaledb: false
+    secureJsonData:
+      password: $GRAFANA_READER_PASSWORD

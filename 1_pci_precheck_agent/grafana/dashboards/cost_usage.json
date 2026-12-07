@@ -1,0 +1,592 @@
+{
+  "uid": "pci-cost-usage",
+  "title": "Cost & usage",
+  "description": "LLM tokens and cost per day, per model, per review and per graph node, from the llm_calls table (one row per LLM call). Plus failed worker attempts and requests per day. One review's full trail is in the app (🧾 Trail) or scripts/trace_review.py.",
+  "tags": [
+    "pci-precheck"
+  ],
+  "schemaVersion": 39,
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
+  "refresh": "5m",
+  "timezone": "browser",
+  "editable": false,
+  "links": [
+    {
+      "title": "Langfuse (prompts and outputs of each call)",
+      "type": "link",
+      "targetBlank": true,
+      "url": "https://us.cloud.langfuse.com"
+    }
+  ],
+  "panels": [
+    {
+      "type": "bargauge",
+      "title": "Last 24 h vs Groq's daily limit (200k per model)",
+      "description": "Input + output tokens per model over the last 24 hours. Groq's free tier allows 200,000 tokens a day per model; past it, calls fail with a 429 until the window moves on. Orange from 70%, red from 90%.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pci_postgres"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 8,
+        "h": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pci_postgres"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT model, sum(input_tokens + output_tokens) AS tokens FROM llm_calls WHERE created_at > now() - interval '24 hours' GROUP BY model ORDER BY 2 DESC"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "max": 200000,
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 140000
+              },
+              {
+                "color": "red",
+                "value": 180000
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        },
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true
+      },
+      "id": 1
+    },
+    {
+      "type": "stat",
+      "title": "$ per million tokens (effective)",
+      "description": "What a million tokens actually cost in the selected time range: total cost / total tokens x 1,000,000, input and output together. Not the list price: output costs more than input (Qwen: $0.80 in, $4.00 out. GPT-OSS: $0.33 in, $0.71 out), so this rises when answers get longer. Only models with a price in llm_prices count.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pci_postgres"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 4,
+        "h": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pci_postgres"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT sum(c.input_tokens * p.input_per_million + c.output_tokens * p.output_per_million) / NULLIF(sum(c.input_tokens + c.output_tokens), 0) AS usd_per_million FROM llm_calls c JOIN llm_prices p ON p.model = c.model WHERE $__timeFilter(c.created_at)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "decimals": 2,
+          "noValue": "no priced calls"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value"
+      },
+      "id": 11
+    },
+    {
+      "type": "stat",
+      "title": "Tokens (time range)",
+      "description": "Input + output tokens of every recorded LLM call in the selected time range",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pci_postgres"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 4,
+        "h": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pci_postgres"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT sum(input_tokens + output_tokens) AS tokens FROM llm_calls WHERE $__timeFilter(created_at)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value"
+      },
+      "id": 2
+    },
+    {
+      "type": "stat",
+      "title": "Cost (time range, priced models)",
+      "description": "Only models with a price in llm_prices count. On a free tier this is what the calls would cost on a paid one.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pci_postgres"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 4,
+        "h": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pci_postgres"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT coalesce(sum((c.input_tokens * p.input_per_million + c.output_tokens * p.output_per_million) / 1000000), 0) AS cost FROM llm_calls c JOIN llm_prices p ON p.model = c.model WHERE $__timeFilter(c.created_at)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value"
+      },
+      "id": 3
+    },
+    {
+      "type": "stat",
+      "title": "Failed LLM calls (time range)",
+      "description": "Calls that raised an error (rate limits after retries, bad requests). Each one is in llm_calls with its error and request id.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pci_postgres"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 0,
+        "w": 4,
+        "h": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pci_postgres"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT count(*) AS failed FROM llm_calls WHERE outcome <> 'ok' AND $__timeFilter(created_at)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value"
+      },
+      "id": 4
+    },
+    {
+      "type": "timeseries",
+      "title": "Tokens per day, by model (input and output)",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pci_postgres"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 6,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pci_postgres"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "time_series",
+          "rawSql": "SELECT date_trunc('day', created_at) AS time, model || ' in' AS metric, sum(input_tokens) AS value FROM llm_calls WHERE $__timeFilter(created_at) GROUP BY 1, 2 UNION ALL SELECT date_trunc('day', created_at), model || ' out', sum(output_tokens) FROM llm_calls WHERE $__timeFilter(created_at) GROUP BY 1, 2 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 60,
+            "stacking": {
+              "mode": "normal"
+            }
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {},
+      "id": 5
+    },
+    {
+      "type": "timeseries",
+      "title": "Cost per day, by model (priced models)",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pci_postgres"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 6,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pci_postgres"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "time_series",
+          "rawSql": "SELECT date_trunc('day', c.created_at) AS time, c.model AS metric, sum((c.input_tokens * p.input_per_million + c.output_tokens * p.output_per_million) / 1000000) AS value FROM llm_calls c JOIN llm_prices p ON p.model = c.model WHERE $__timeFilter(c.created_at) GROUP BY 1, 2 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 60,
+            "stacking": {
+              "mode": "normal"
+            }
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {},
+      "id": 6
+    },
+    {
+      "type": "table",
+      "title": "Reviews that used the most tokens",
+      "description": "Per review (its chat included). Copy a review id into scripts\\trace_review.py, or open it in the app's 🧾 Trail, to see every call.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pci_postgres"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 14,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pci_postgres"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT u.thread_id AS review, r.file_name AS files, r.source, sum(u.calls) AS calls, sum(u.input_tokens) AS \"input tokens\", sum(u.output_tokens) AS \"output tokens\", sum(u.cost_usd) AS \"cost USD\", max(u.last_call) AS \"last call\" FROM review_usage u LEFT JOIN runs r ON r.thread_id = u.thread_id WHERE $__timeFilter(u.last_call) GROUP BY u.thread_id, r.file_name, r.source ORDER BY sum(u.input_tokens + u.output_tokens) DESC LIMIT 20"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {},
+      "id": 7
+    },
+    {
+      "type": "table",
+      "title": "Where the tokens go (by graph node)",
+      "description": "Which step of the review spends the tokens: run_precheck (one call per check), classify_document, the report loop, the vision step (load_document), the chat...",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pci_postgres"
+      },
+      "gridPos": {
+        "x": 14,
+        "y": 14,
+        "w": 10,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pci_postgres"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT coalesce(node, source, '-') AS step, model, count(*) AS calls, round(avg(input_tokens)) AS \"avg in\", round(avg(output_tokens)) AS \"avg out\", sum(input_tokens + output_tokens) AS tokens FROM llm_calls WHERE $__timeFilter(created_at) GROUP BY 1, 2 ORDER BY tokens DESC"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {},
+      "id": 8
+    },
+    {
+      "type": "timeseries",
+      "title": "Worker attempts per day, by outcome",
+      "description": "From job_attempts: ok, error (retried), permanent_error (not retried). A failed attempt's error and request id are in the review's trail.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pci_postgres"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pci_postgres"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "time_series",
+          "rawSql": "SELECT date_trunc('day', started_at) AS time, outcome AS metric, count(*) AS value FROM job_attempts WHERE $__timeFilter(started_at) GROUP BY 1, 2 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 60,
+            "stacking": {
+              "mode": "normal"
+            }
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {},
+      "id": 9
+    },
+    {
+      "type": "timeseries",
+      "title": "Requests per day, by kind",
+      "description": "Requests that change something (start, review, resume, retry, chat, assistant...), from the API and the app. Reads aren't recorded.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pci_postgres"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pci_postgres"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "time_series",
+          "rawSql": "SELECT date_trunc('day', created_at) AS time, kind AS metric, count(*) AS value FROM requests WHERE $__timeFilter(created_at) GROUP BY 1, 2 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 60,
+            "stacking": {
+              "mode": "normal"
+            }
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {},
+      "id": 10
+    },
+    {
+      "type": "table",
+      "title": "$ per million tokens, by model: list prices vs effective",
+      "description": "List prices from llm_prices, and the effective price from the calls in the time range (depends on the input / output mix). Output share = how much of the tokens are output, the expensive part. A model without a price shows no figures.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pci_postgres"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 24,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pci_postgres"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT c.model, p.input_per_million AS \"list $/M in\", p.output_per_million AS \"list $/M out\", round(sum(c.input_tokens * p.input_per_million + c.output_tokens * p.output_per_million) / NULLIF(sum(c.input_tokens + c.output_tokens), 0), 3) AS \"effective $/M\", round(100.0 * sum(c.output_tokens) / NULLIF(sum(c.input_tokens + c.output_tokens), 0), 1) AS \"output share %\", sum(c.input_tokens + c.output_tokens) AS tokens, round(sum(c.input_tokens * p.input_per_million + c.output_tokens * p.output_per_million) / 1000000, 4) AS \"cost USD\" FROM llm_calls c LEFT JOIN llm_prices p ON p.model = c.model WHERE $__timeFilter(c.created_at) GROUP BY c.model, p.input_per_million, p.output_per_million ORDER BY tokens DESC"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "list $/M in"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 3
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "list $/M out"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 3
+              }
+            ]
+          }
+        ]
+      },
+      "options": {},
+      "id": 12
+    }
+  ]
+}

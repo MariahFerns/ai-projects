@@ -1,0 +1,3 @@
+# Schedule for the analyzer container (run by supercronic, a cron made for containers).
+# Every day at 07:00 (container time zone TZ, set in docker-compose.yml): analyse yesterday's thumbs-down.
+0 7 * * * cd /app && python scripts/analyse_feedback.py

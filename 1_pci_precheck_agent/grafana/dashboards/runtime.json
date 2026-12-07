@@ -1,0 +1,486 @@
+{
+  "uid": "pci-runtime",
+  "title": "Runtime",
+  "description": "Runtime metrics from Prometheus: API, queue, workers, LLM calls, guardrails.",
+  "tags": [
+    "pci-precheck"
+  ],
+  "schemaVersion": 39,
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "refresh": "30s",
+  "timezone": "browser",
+  "editable": false,
+  "panels": [
+    {
+      "type": "stat",
+      "title": "Review steps waiting",
+      "description": "Steps in the Redis queue (sampled by the API)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "pci_prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "pci_prometheus"
+          },
+          "expr": "review_queue_depth"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Steps failed (1 h)",
+      "description": "Review steps that failed in the last hour (retried automatically unless permanent)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "pci_prometheus"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "pci_prometheus"
+          },
+          "expr": "sum(increase(review_jobs_total{outcome!=\"ok\"}[1h]))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "LLM tokens (1 h)",
+      "description": "Prompt + completion tokens of all LLM calls in the last hour",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "pci_prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "pci_prometheus"
+          },
+          "expr": "sum(increase(llm_tokens_total[1h]))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Guardrail decisions (1 h)",
+      "description": "Injections flagged, uploads quarantined, data masked, messages refused",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "pci_prometheus"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "pci_prometheus"
+          },
+          "expr": "sum(increase(guardrail_events_total[1h]))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "API requests per second",
+      "description": "By route and status",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "pci_prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "pci_prometheus"
+          },
+          "expr": "sum by (route, status) (rate(api_requests_total[5m]))",
+          "legendFormat": "{{route}} {{status}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "API latency (p95)",
+      "description": "95% of requests are faster than this",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "pci_prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "pci_prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le, route) (rate(api_request_seconds_bucket[5m])))",
+          "legendFormat": "{{route}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Review steps by outcome",
+      "description": "Finished steps per hour: ok, error (retried), permanent_error",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "pci_prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "pci_prometheus"
+          },
+          "expr": "sum by (kind, outcome) (increase(review_jobs_total[1h]))",
+          "legendFormat": "{{kind}} {{outcome}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Review step duration (p95)",
+      "description": "A start step includes Docling, embeddings and every precheck",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "pci_prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "pci_prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le, kind) (rate(review_job_seconds_bucket[30m])))",
+          "legendFormat": "{{kind}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "LLM call latency (p95)",
+      "description": "Per model, from the LangChain callback in every run config",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "pci_prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "pci_prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le, model) (rate(llm_call_seconds_bucket[10m])))",
+          "legendFormat": "{{model}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "LLM tokens per minute",
+      "description": "Groq's limits are per minute: this shows how close a busy hour gets",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "pci_prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 20,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "pci_prometheus"
+          },
+          "expr": "sum by (model, kind) (rate(llm_tokens_total[5m])) * 60",
+          "legendFormat": "{{model}} {{kind}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Guardrail decisions",
+      "description": "Per kind and action, per hour",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "pci_prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "pci_prometheus"
+          },
+          "expr": "sum by (kind, action) (increase(guardrail_events_total[1h]))",
+          "legendFormat": "{{kind}} {{action}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Assistant routing",
+      "description": "Which specialist the supervisor chose, and whether the trained router or the LLM decided",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "pci_prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 28,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "pci_prometheus"
+          },
+          "expr": "sum by (intent, router) (increase(assistant_routes_total[1h]))",
+          "legendFormat": "{{intent}} ({{router}})"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+<!doctype html>
+{# Daily thumbs-down analysis report. Rendered by components/html_reports.py; values are auto-escaped. #}
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thumbs-down analysis {{ day }}</title>
+<style>
+  :root { --ink:#1f2933; --muted:#616e7c; --line:#e4e7eb; --bg:#f7f8fa; --ok:#1f7a4d; --warn:#b26b00; --bad:#b42318; --accent:#2f5bb7; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color:var(--ink); background:var(--bg); }
+  main { max-width: 980px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 24px; margin: 0 0 4px; } h2 { font-size: 18px; margin: 28px 0 10px; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .tiles { display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:12px; margin:16px 0; }
+  .tile { background:#fff; border:1px solid var(--line); border-radius:8px; padding:12px 14px; }
+  .tile .n { font-size:26px; font-weight:600; } .tile .l { color:var(--muted); font-size:13px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:16px; margin:12px 0; }
+  .card h3 { margin:0 0 8px; font-size:16px; }
+  .pill { display:inline-block; padding:1px 8px; border-radius:999px; font-size:12px; font-weight:600; margin-right:6px; }
+  .yes { background:#fde8e7; color:var(--bad); } .no { background:#e3f4ea; color:var(--ok); } .partly { background:#fff4de; color:var(--warn); }
+  .cause { background:#eaf0fb; color:var(--accent); } .status { background:#eef0f3; color:var(--muted); }
+  table { width:100%; border-collapse:collapse; background:#fff; border:1px solid var(--line); border-radius:8px; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; font-size:14px; }
+  th { background:#f1f3f6; font-weight:600; }
+  dl { display:grid; grid-template-columns: 170px 1fr; gap:6px 12px; margin:10px 0 0; }
+  dt { color:var(--muted); } dd { margin:0; }
+  blockquote { margin:0; padding:6px 10px; border-left:3px solid var(--line); background:#fafbfc; }
+  a { color: var(--accent); }
+  @media (max-width: 600px) { dl { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Thumbs-down analysis: {{ day }}</h1>
+  <div class="muted">Automated analysis of every 👎 given on {{ day }} · generated {{ generated_at }}
+    {% if analysis_url %} · <a href="{{ analysis_url }}">analysis traces in Langfuse</a>{% endif %}</div>
+
+  <div class="tiles">
+    <div class="tile"><div class="n">{{ summary.total }}</div><div class="l">thumbs-down analysed</div></div>
+    <div class="tile"><div class="n">{{ summary.justified.get('yes', 0) }}</div><div class="l">justified</div></div>
+    <div class="tile"><div class="n">{{ summary.justified.get('partly', 0) }}</div><div class="l">partly justified</div></div>
+    <div class="tile"><div class="n">{{ summary.justified.get('no', 0) }}</div><div class="l">not justified</div></div>
+  </div>
+
+  <h2>Overview</h2>
+  <p>{{ summary.overview }}</p>
+
+  {% if analyses %}
+  <h2>By root cause</h2>
+  <table>
+    <tr><th>Root cause</th><th>Count</th></tr>
+    {% for cause, n in summary.root_causes.items() %}<tr><td>{{ cause.replace('_', ' ') }}</td><td>{{ n }}</td></tr>{% endfor %}
+  </table>
+
+  <h2>Each thumbs-down</h2>
+  {% for a in analyses %}
+  <div class="card">
+    <h3>{{ a.precheck_id }} · {{ a.file_name }}</h3>
+    <span class="pill {{ a.justified }}">👎 justified: {{ a.justified }}</span>
+    <span class="pill cause">{{ a.root_cause.replace('_', ' ') }}</span>
+    <span class="pill status">fix {{ a.status }}</span>
+    {% if a.source == 'demo' %}<span class="pill status">demo data</span>{% endif %}
+    <dl>
+      <dt>Agent answered</dt><dd><b>{{ a.llm_verdict }}</b>: {{ a.llm_reason }}</dd>
+      <dt>Assessor said</dt><dd><b>{{ a.correct_verdict }}</b> ({{ a.assessor_cause }}): {{ a.assessor_reason }}</dd>
+      <dt>Why the LLM answered so</dt><dd>{{ a.why_llm_answered }}</dd>
+      <dt>Evidence</dt><dd><blockquote>{{ a.evidence }}</blockquote></dd>
+      <dt>Right passage</dt><dd>{{ a.right_passage or 'not found' }}{% if a.analysis and a.right_passage %} ({{ 'was' if a.analysis.right_passage_was_retrieved else 'was not' }} given to the LLM){% endif %}</dd>
+      <dt>Recommended fix</dt><dd><b>{{ a.fix_type.replace('_', ' ') }}</b>: {{ a.fix_details }}
+        {% if a.fix_proposed_text %}<blockquote>{{ a.fix_proposed_text }}</blockquote>{% endif %}</dd>
+      <dt>Confidence</dt><dd>{{ '%.0f' % ((a.confidence or 0) * 100) }}%</dd>
+      <dt>Review</dt><dd>{{ a.thread_id }}{% if a.langfuse_url %} · <a href="{{ a.langfuse_url }}">traces</a>{% endif %}</dd>
+    </dl>
+  </div>
+  {% endfor %}
+  {% endif %}
+</main>
+</body>
+</html>

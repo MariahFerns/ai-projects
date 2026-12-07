@@ -1,0 +1,30 @@
+# The review API (api/main.py): accepts uploads, queues review steps, serves a review's state, the chat and the
+# role rules. Workers (Dockerfile.worker) run the steps. Built and started by docker-compose.yml (profile "api"):
+#     docker compose --profile api --profile worker up -d --build
+FROM python:3.12-slim
+WORKDIR /app
+COPY requirements-analyzer.txt requirements-api.txt ./
+RUN pip install --no-cache-dir -r requirements-api.txt
+
+# Only what the API needs (.dockerignore keeps out .venv, uploads, samples, secrets, ...)
+COPY config.py ./
+COPY api/ api/
+COPY agent/ agent/
+COPY components/ components/
+COPY storage/ storage/
+COPY templates/ templates/
+COPY data/prechecks.yaml data/remediation_playbook.yaml data/router_examples.yaml data/
+COPY data/index/pci_graph.graphml data/index/
+COPY models/router.joblib models/
+COPY docker/init.sql docker/
+
+# The Nomic model is baked in: the review chat searches a review's documents (embeds the question)
+ENV FASTEMBED_CACHE_PATH=/opt/fastembed PYTHONUNBUFFERED=1
+RUN python -c "from fastembed import TextEmbedding; TextEmbedding('nomic-ai/nomic-embed-text-v1.5')"
+
+RUN useradd --create-home api && mkdir -p /app/uploads && chown api /app/uploads
+USER api
+EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=4)"
+CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]

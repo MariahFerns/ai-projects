@@ -1,0 +1,12 @@
+# Image for the review API (Dockerfile.api): the slim analyzer set (no Docling / torch: the API only queues
+# review steps and reads saved state; workers run them) + FastAPI. Versions pinned to the tested .venv.
+-r requirements-analyzer.txt
+fastapi==0.165.0
+uvicorn==0.54.0
+python-multipart==0.0.33  # file uploads (POST /reviews)
+rq==2.12.0
+redis==7.4.1
+PyJWT[crypto]==2.15.1  # sign-in tokens (components/auth.py)
+scikit-learn==1.9.1  # the assistant's trained intent router (agent/router.py)
+joblib==1.6.0
+networkx==3.7  # GraphRAG (components/graph_rag.py)

@@ -1,0 +1,318 @@
+[
+  {
+    "doc_id": "information_security_policy_0_quayside_parking",
+    "file": "information_security_policy_0_quayside_parking.docx",
+    "doc_type": "information_security_policy",
+    "company": "Quayside Parking",
+    "style": "concise corporate template with numbered sections",
+    "broken": [],
+    "split": "train"
+  },
+  {
+    "doc_id": "information_security_policy_1_northfield_card_services",
+    "file": "information_security_policy_1_northfield_card_services.docx",
+    "doc_type": "information_security_policy",
+    "company": "Northfield Card Services",
+    "style": "long, formal and detailed, written by a compliance consultant",
+    "broken": [
+      "ISP-02"
+    ],
+    "split": "train"
+  },
+  {
+    "doc_id": "information_security_policy_2_ashgrove_health_clinics",
+    "file": "information_security_policy_2_ashgrove_health_clinics.docx",
+    "doc_type": "information_security_policy",
+    "company": "Ashgrove Health Clinics",
+    "style": "plain English from a small business with little security staff",
+    "broken": [
+      "GEN-APPROVAL"
+    ],
+    "split": "train"
+  },
+  {
+    "doc_id": "information_security_policy_3_tidewater_grocers",
+    "file": "information_security_policy_3_tidewater_grocers.docx",
+    "doc_type": "information_security_policy",
+    "company": "Tidewater Grocers",
+    "style": "bank-style with many cross-references and defined terms",
+    "broken": [],
+    "split": "train"
+  },
+  {
+    "doc_id": "information_security_policy_4_lantern_coffee_co",
+    "file": "information_security_policy_4_lantern_coffee_co.docx",
+    "doc_type": "information_security_policy",
+    "company": "Lantern Coffee Co.",
+    "style": "outsourced IT provider template adapted for the client",
+    "broken": [
+      "GEN-VERSION",
+      "ISP-01"
+    ],
+    "split": "test"
+  },
+  {
+    "doc_id": "incident_response_plan_0_tidewater_grocers",
+    "file": "incident_response_plan_0_tidewater_grocers.docx",
+    "doc_type": "incident_response_plan",
+    "company": "Tidewater Grocers",
+    "style": "concise corporate template with numbered sections",
+    "broken": [
+      "IRP-02"
+    ],
+    "split": "train"
+  },
+  {
+    "doc_id": "incident_response_plan_1_silverbirch_insurance_brokers",
+    "file": "incident_response_plan_1_silverbirch_insurance_brokers.docx",
+    "doc_type": "incident_response_plan",
+    "company": "Silverbirch Insurance Brokers",
+    "style": "long, formal and detailed, written by a compliance consultant",
+    "broken": [],
+    "split": "train"
+  },
+  {
+    "doc_id": "incident_response_plan_2_silverbirch_insurance_brokers",
+    "file": "incident_response_plan_2_silverbirch_insurance_brokers.docx",
+    "doc_type": "incident_response_plan",
+    "company": "Silverbirch Insurance Brokers",
+    "style": "plain English from a small business with little security staff",
+    "broken": [
+      "GEN-APPROVAL"
+    ],
+    "split": "train"
+  },
+  {
+    "doc_id": "incident_response_plan_3_quayside_parking",
+    "file": "incident_response_plan_3_quayside_parking.docx",
+    "doc_type": "incident_response_plan",
+    "company": "Quayside Parking",
+    "style": "bank-style with many cross-references and defined terms",
+    "broken": [
+      "IRP-02",
+      "IRP-04"
+    ],
+    "split": "train"
+  },
+  {
+    "doc_id": "incident_response_plan_4_lantern_coffee_co",
+    "file": "incident_response_plan_4_lantern_coffee_co.docx",
+    "doc_type": "incident_response_plan",
+    "company": "Lantern Coffee Co.",
+    "style": "outsourced IT provider template adapted for the client",
+    "broken": [
+      "GEN-VERSION"
+    ],
+    "split": "test"
+  },
+  {
+    "doc_id": "security_awareness_training_0_granite_peak_outdoor",
+    "file": "security_awareness_training_0_granite_peak_outdoor.docx",
+    "doc_type": "security_awareness_training",
+    "company": "Granite Peak Outdoor",
+    "style": "concise corporate template with numbered sections",
+    "broken": [],
+    "split": "train"
+  },
+  {
+    "doc_id": "security_awareness_training_1_redwater_telecom",
+    "file": "security_awareness_training_1_redwater_telecom.docx",
+    "doc_type": "security_awareness_training",
+    "company": "Redwater Telecom",
+    "style": "long, formal and detailed, written by a compliance consultant",
+    "broken": [
+      "GEN-VERSION"
+    ],
+    "split": "train"
+  },
+  {
+    "doc_id": "security_awareness_training_2_meridian_ticketing",
+    "file": "security_awareness_training_2_meridian_ticketing.docx",
+    "doc_type": "security_awareness_training",
+    "company": "Meridian Ticketing",
+    "style": "plain English from a small business with little security staff",
+    "broken": [
+      "SAT-03"
+    ],
+    "split": "train"
+  },
+  {
+    "doc_id": "security_awareness_training_3_copperline_travel",
+    "file": "security_awareness_training_3_copperline_travel.docx",
+    "doc_type": "security_awareness_training",
+    "company": "Copperline Travel",
+    "style": "bank-style with many cross-references and defined terms",
+    "broken": [
+      "SAT-03"
+    ],
+    "split": "train"
+  },
+  {
+    "doc_id": "security_awareness_training_4_tidewater_grocers",
+    "file": "security_awareness_training_4_tidewater_grocers.docx",
+    "doc_type": "security_awareness_training",
+    "company": "Tidewater Grocers",
+    "style": "outsourced IT provider template adapted for the client",
+    "broken": [],
+    "split": "test"
+  },
+  {
+    "doc_id": "penetration_test_report_0_meridian_ticketing",
+    "file": "penetration_test_report_0_meridian_ticketing.docx",
+    "doc_type": "penetration_test_report",
+    "company": "Meridian Ticketing",
+    "style": "concise corporate template with numbered sections",
+    "broken": [],
+    "split": "train"
+  },
+  {
+    "doc_id": "penetration_test_report_1_kestrel_logistics",
+    "file": "penetration_test_report_1_kestrel_logistics.docx",
+    "doc_type": "penetration_test_report",
+    "company": "Kestrel Logistics",
+    "style": "long, formal and detailed, written by a compliance consultant",
+    "broken": [
+      "GEN-DATE"
+    ],
+    "split": "train"
+  },
+  {
+    "doc_id": "penetration_test_report_2_brightwell_utilities",
+    "file": "penetration_test_report_2_brightwell_utilities.docx",
+    "doc_type": "penetration_test_report",
+    "company": "Brightwell Utilities",
+    "style": "plain English from a small business with little security staff",
+    "broken": [],
+    "split": "train"
+  },
+  {
+    "doc_id": "penetration_test_report_3_fernhill_university_shop",
+    "file": "penetration_test_report_3_fernhill_university_shop.docx",
+    "doc_type": "penetration_test_report",
+    "company": "Fernhill University Shop",
+    "style": "bank-style with many cross-references and defined terms",
+    "broken": [
+      "GEN-DATE",
+      "PT-01"
+    ],
+    "split": "train"
+  },
+  {
+    "doc_id": "penetration_test_report_4_bluebell_florists_online",
+    "file": "penetration_test_report_4_bluebell_florists_online.docx",
+    "doc_type": "penetration_test_report",
+    "company": "Bluebell Florists Online",
+    "style": "outsourced IT provider template adapted for the client",
+    "broken": [
+      "GEN-DATE",
+      "PT-01"
+    ],
+    "split": "test"
+  },
+  {
+    "doc_id": "risk_assessment_0_brightwell_utilities",
+    "file": "risk_assessment_0_brightwell_utilities.docx",
+    "doc_type": "risk_assessment",
+    "company": "Brightwell Utilities",
+    "style": "concise corporate template with numbered sections",
+    "broken": [
+      "GEN-APPROVAL"
+    ],
+    "split": "train"
+  },
+  {
+    "doc_id": "risk_assessment_1_ashgrove_health_clinics",
+    "file": "risk_assessment_1_ashgrove_health_clinics.docx",
+    "doc_type": "risk_assessment",
+    "company": "Ashgrove Health Clinics",
+    "style": "long, formal and detailed, written by a compliance consultant",
+    "broken": [],
+    "split": "train"
+  },
+  {
+    "doc_id": "risk_assessment_2_northfield_card_services",
+    "file": "risk_assessment_2_northfield_card_services.docx",
+    "doc_type": "risk_assessment",
+    "company": "Northfield Card Services",
+    "style": "plain English from a small business with little security staff",
+    "broken": [
+      "RA-03"
+    ],
+    "split": "train"
+  },
+  {
+    "doc_id": "risk_assessment_3_tidewater_grocers",
+    "file": "risk_assessment_3_tidewater_grocers.docx",
+    "doc_type": "risk_assessment",
+    "company": "Tidewater Grocers",
+    "style": "bank-style with many cross-references and defined terms",
+    "broken": [
+      "RA-01"
+    ],
+    "split": "train"
+  },
+  {
+    "doc_id": "risk_assessment_4_meridian_ticketing",
+    "file": "risk_assessment_4_meridian_ticketing.docx",
+    "doc_type": "risk_assessment",
+    "company": "Meridian Ticketing",
+    "style": "outsourced IT provider template adapted for the client",
+    "broken": [
+      "GEN-DATE"
+    ],
+    "split": "test"
+  },
+  {
+    "doc_id": "network_security_controls_standard_0_quayside_parking",
+    "file": "network_security_controls_standard_0_quayside_parking.docx",
+    "doc_type": "network_security_controls_standard",
+    "company": "Quayside Parking",
+    "style": "concise corporate template with numbered sections",
+    "broken": [
+      "NSC-02"
+    ],
+    "split": "train"
+  },
+  {
+    "doc_id": "network_security_controls_standard_1_kestrel_logistics",
+    "file": "network_security_controls_standard_1_kestrel_logistics.docx",
+    "doc_type": "network_security_controls_standard",
+    "company": "Kestrel Logistics",
+    "style": "long, formal and detailed, written by a compliance consultant",
+    "broken": [
+      "NSC-02"
+    ],
+    "split": "train"
+  },
+  {
+    "doc_id": "network_security_controls_standard_2_quayside_parking",
+    "file": "network_security_controls_standard_2_quayside_parking.docx",
+    "doc_type": "network_security_controls_standard",
+    "company": "Quayside Parking",
+    "style": "plain English from a small business with little security staff",
+    "broken": [
+      "GEN-VERSION"
+    ],
+    "split": "train"
+  },
+  {
+    "doc_id": "network_security_controls_standard_3_bluebell_florists_online",
+    "file": "network_security_controls_standard_3_bluebell_florists_online.docx",
+    "doc_type": "network_security_controls_standard",
+    "company": "Bluebell Florists Online",
+    "style": "bank-style with many cross-references and defined terms",
+    "broken": [],
+    "split": "train"
+  },
+  {
+    "doc_id": "network_security_controls_standard_4_lantern_coffee_co",
+    "file": "network_security_controls_standard_4_lantern_coffee_co.docx",
+    "doc_type": "network_security_controls_standard",
+    "company": "Lantern Coffee Co.",
+    "style": "outsourced IT provider template adapted for the client",
+    "broken": [
+      "GEN-APPROVAL"
+    ],
+    "split": "test"
+  }
+]

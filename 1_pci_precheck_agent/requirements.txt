@@ -1,0 +1,41 @@
+langgraph
+langgraph-checkpoint-postgres
+psycopg[binary,pool]
+langchain-postgres  # PGVector vector store (brings pgvector, SQLAlchemy)
+langchain-groq
+langchain  # create_agent + middleware for the review chat
+langchain-classic  # SQLRecordManager for LangChain's indexing API (incremental re-embedding); EnsembleRetriever
+rank-bm25==0.2.2  # BM25 keyword scoring for the optional hybrid search (components/vector_store.py)
+langfuse  # tracing
+fastmcp==4.1.8  # MCP server (mcp_server/server.py): the project's lookups for any MCP client
+PyJWT[crypto]  # scripts/mcp_tokens.py: signs access tokens for the remote MCP server
+sqlglot==30.31.0  # agent/analytics.py: parses the LLM-written SQL to check it is one safe SELECT
+plotly==7.1.0  # pages/analytics.py: the charts
+openpyxl==3.1.5  # components/exports.py: Excel downloads (pandas' xlsx engine)
+Jinja2  # HTML report templates
+markdown-it-py  # markdown -> HTML for the client report export
+docling
+fastembed
+hf_xet
+numpy
+python-docx
+reportlab
+streamlit
+rq==2.12.0  # review queue: the app enqueues review steps, workers run them (agent/review_jobs.py)
+redis==7.4.1
+pyyaml
+python-dotenv
+# Guardrails (components/guardrails.py): personal data found by Presidio, with spaCy's small English model
+presidio-analyzer==2.2.366
+presidio-anonymizer==2.2.366
+en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
+# The assessor assistant (agent/supervisor.py): trained intent router, GraphRAG, the review API
+scikit-learn==1.9.1
+joblib==1.6.0
+networkx==3.7
+fastapi==0.165.0
+uvicorn==0.54.0
+python-multipart==0.0.33
+prometheus-client==0.26.0
+PyJWT[crypto]==2.15.1
+httpx==0.28.1

@@ -1,0 +1,13 @@
+# Prometheus: pulls the runtime metrics (components/metrics.py) every 15 s from each process's /metrics.
+# Grafana's "Runtime" dashboard reads them (grafana/provisioning/datasources/prometheus.yml).
+global:
+  scrape_interval: 15s
+scrape_configs:
+  - job_name: api                       # API requests, latency, queue depth, chat LLM calls
+    static_configs:
+      - targets: ["api:9100"]          # the API's internal metrics port (not the public 8000)
+  - job_name: worker                    # review steps (duration, outcome), LLM calls, guardrail decisions
+    dns_sd_configs:                     # every replica of the scaled "worker" service, found by its DNS name
+      - names: ["worker"]
+        type: A
+        port: 9108

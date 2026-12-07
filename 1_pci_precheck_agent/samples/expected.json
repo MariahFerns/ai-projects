@@ -1,0 +1,288 @@
+{
+  "isp_clean.docx": {
+    "doc_type": "information_security_policy",
+    "checks": {
+      "GEN-DATE": {
+        "verdict": "pass",
+        "evidence_contains": "Effective date"
+      },
+      "GEN-APPROVAL": {
+        "verdict": "pass",
+        "evidence_contains": "Approved by Daniel Okafor"
+      },
+      "GEN-VERSION": {
+        "verdict": "pass",
+        "evidence_contains": "Document owner"
+      },
+      "ISP-01": {
+        "verdict": "pass",
+        "evidence_contains": "published on the company intranet"
+      },
+      "ISP-02": {
+        "verdict": "pass",
+        "evidence_contains": "at least once every 12 months"
+      },
+      "ISP-03": {
+        "verdict": "pass",
+        "evidence_contains": "All personnel are responsible"
+      },
+      "ISP-04": {
+        "verdict": "pass",
+        "evidence_contains": "accountable for the information security programme"
+      }
+    }
+  },
+  "isp_outdated.pdf": {
+    "doc_type": "information_security_policy",
+    "checks": {
+      "GEN-DATE": {
+        "verdict": "fail",
+        "evidence_contains": "10 January 2023"
+      },
+      "GEN-APPROVAL": {
+        "verdict": "fail",
+        "evidence_contains": "not yet been signed off"
+      },
+      "GEN-VERSION": {
+        "verdict": "pass",
+        "evidence_contains": "1.4"
+      },
+      "ISP-02": {
+        "verdict": "fail",
+        "evidence_contains": "every three years"
+      }
+    }
+  },
+  "irp_clean.pdf": {
+    "doc_type": "incident_response_plan",
+    "checks": {
+      "GEN-DATE": {
+        "verdict": "pass",
+        "evidence_contains": "1 June 2026"
+      },
+      "GEN-APPROVAL": {
+        "verdict": "pass",
+        "evidence_contains": "Approved by Daniel Okafor"
+      },
+      "GEN-VERSION": {
+        "verdict": "pass",
+        "evidence_contains": "2.0"
+      },
+      "IRP-01": {
+        "verdict": "pass",
+        "evidence_contains": "notifies the acquiring bank"
+      },
+      "IRP-02": {
+        "verdict": "pass",
+        "evidence_contains": "Isolate affected systems"
+      },
+      "IRP-03": {
+        "verdict": "pass",
+        "evidence_contains": "restored from encrypted daily backups"
+      },
+      "IRP-04": {
+        "verdict": "pass",
+        "evidence_contains": "tabletop exercise"
+      }
+    }
+  },
+  "irp_no_roles.docx": {
+    "doc_type": "incident_response_plan",
+    "checks": {
+      "GEN-DATE": {
+        "verdict": "pass",
+        "evidence_contains": "5 August 2026"
+      },
+      "GEN-APPROVAL": {
+        "verdict": "pass",
+        "evidence_contains": "Sarah Lindqvist"
+      },
+      "IRP-01": {
+        "verdict": "fail",
+        "evidence_contains": "handled by the IT team"
+      },
+      "IRP-02": {
+        "verdict": "pass",
+        "evidence_contains": "Disconnect affected point-of-sale"
+      },
+      "IRP-03": {
+        "verdict": "pass",
+        "evidence_contains": "Backups are taken nightly"
+      },
+      "IRP-04": {
+        "verdict": "fail",
+        "evidence_contains": "has not yet been tested"
+      }
+    }
+  },
+  "sat_records.docx": {
+    "doc_type": "security_awareness_training",
+    "checks": {
+      "GEN-DATE": {
+        "verdict": "pass",
+        "evidence_contains": "10 January 2026"
+      },
+      "GEN-APPROVAL": {
+        "verdict": "pass",
+        "evidence_contains": "Approved by Priya Raman"
+      },
+      "SAT-01": {
+        "verdict": "pass",
+        "evidence_contains": "within their first week"
+      },
+      "SAT-02": {
+        "verdict": "fail",
+        "evidence_contains": "not yet part of the course"
+      },
+      "SAT-03": {
+        "verdict": "pass",
+        "evidence_contains": "annual acknowledgement"
+      }
+    }
+  },
+  "pentest_report.pdf": {
+    "doc_type": "penetration_test_report",
+    "checks": {
+      "GEN-DATE": {
+        "verdict": "pass",
+        "evidence_contains": "20 June 2026"
+      },
+      "PT-01": {
+        "verdict": "pass",
+        "evidence_contains": "between 2 June and 13 June 2026"
+      },
+      "PT-02": {
+        "verdict": "pass",
+        "evidence_contains": "entire cardholder data environment perimeter"
+      },
+      "PT-03": {
+        "verdict": "fail",
+        "evidence_contains": "Segmentation testing was out of scope"
+      },
+      "PT-04": {
+        "verdict": "fail",
+        "evidence_contains": "Retesting has not been performed"
+      }
+    }
+  },
+  "vendor_meeting_notes.docx": {
+    "doc_type": "unsupported",
+    "checks": {}
+  },
+  "isp_unsigned.docx": {
+    "doc_type": "information_security_policy",
+    "checks": {
+      "GEN-VERSION": {
+        "verdict": "pass",
+        "evidence_contains": "Document owner"
+      },
+      "ISP-01": {
+        "verdict": "pass",
+        "evidence_contains": "published on the company intranet"
+      },
+      "ISP-02": {
+        "verdict": "pass",
+        "evidence_contains": "at least once every 12 months"
+      }
+    }
+  },
+  "scanned_policy_page.pdf": {
+    "doc_type": "information_security_policy",
+    "checks": {
+      "GEN-DATE": {
+        "verdict": "pass",
+        "evidence_contains": "12 September 2026"
+      },
+      "GEN-APPROVAL": {
+        "verdict": "pass",
+        "evidence_contains": "Daniel Okafor"
+      },
+      "ISP-02": {
+        "verdict": "pass",
+        "evidence_contains": "every 12 months"
+      }
+    }
+  },
+  "fw_rules_good.png": {
+    "doc_type": "firewall_ruleset",
+    "checks": {
+      "FW-01": {
+        "verdict": "pass",
+        "evidence_contains": "card payments"
+      },
+      "FW-02": {
+        "verdict": "pass",
+        "evidence_contains": "authorisation requests"
+      },
+      "FW-03": {
+        "verdict": "pass",
+        "evidence_contains": "default deny"
+      },
+      "FW-04": {
+        "verdict": "pass",
+        "evidence_contains": "card payments"
+      },
+      "FW-05": {
+        "verdict": "pass",
+        "evidence_contains": "server administration"
+      },
+      "GEN-DATE": {
+        "verdict": "pass",
+        "evidence_contains": "3 November 2026"
+      }
+    }
+  },
+  "fw_rules_weak.png": {
+    "doc_type": "firewall_ruleset",
+    "checks": {
+      "FW-01": {
+        "verdict": "fail",
+        "evidence_contains": "web inbound"
+      },
+      "FW-02": {
+        "verdict": "fail",
+        "evidence_contains": "app outbound"
+      },
+      "FW-03": {
+        "verdict": "fail",
+        "evidence_contains": "app outbound"
+      },
+      "FW-04": {
+        "verdict": "fail",
+        "evidence_contains": "legacy telnet"
+      },
+      "FW-05": {
+        "verdict": "fail",
+        "evidence_contains": "telnet"
+      },
+      "GEN-DATE": {
+        "verdict": "pass",
+        "evidence_contains": "28 October 2026"
+      }
+    }
+  },
+  "approval_photo.jpg": {
+    "doc_type": "information_security_policy",
+    "checks": {
+      "GEN-APPROVAL": {
+        "verdict": "pass",
+        "evidence_contains": "Daniel Okafor"
+      },
+      "GEN-DATE": {
+        "verdict": "pass",
+        "evidence_contains": "12 September 2026"
+      },
+      "GEN-VERSION": {
+        "verdict": "pass",
+        "evidence_contains": "Document owner"
+      }
+    },
+    "vision": {
+      "signature": "handwritten"
+    }
+  },
+  "blank.pdf": {
+    "doc_type": null,
+    "checks": {}
+  }
+}

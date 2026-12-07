@@ -1,0 +1,277 @@
+# The project's services. Settings and secrets come from .env.
+#   docker compose up -d                        Postgres + Grafana (data survives restarts in volumes)
+#   docker compose --profile scheduler up -d    also the daily thumbs-down analysis (analyzer)
+#   docker compose --profile mcp up -d          also the remote MCP server (http://localhost:8765/mcp)
+#   docker compose --profile worker up -d       also the review worker + queue dashboard (http://localhost:9181)
+#   docker compose down                         stop  (add -v to delete all data)
+#
+# postgres  LangGraph checkpoints and memory store, the runs / feedback / corrections / analysis tables,
+#           and the pgvector vector store
+# grafana   dashboards over that data (http://localhost:3000), provisioned from ./grafana
+# analyzer  runs scripts/analyse_feedback.py every morning for the day before (profile "scheduler")
+# mcp       the MCP server over HTTP for remote clients, token required (profile "mcp")
+# redis     the review queue (agent/review_jobs.py); the app enqueues review steps here
+# worker    runs queued review steps (profile "worker"); scale with --scale worker=N
+# rq-dashboard  a web page for the queue (profile "worker")
+
+# Fixed project name: Docker Compose otherwise names the project (and the data volume) after the folder,
+# so renaming the folder would start a new, empty database instead of using the existing one.
+name: pci_precheck_agent
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16  # Postgres 16 with the pgvector extension
+    container_name: pci_precheck_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      retries: 10
+
+  grafana:
+    image: grafana/grafana:11.4.0  # pinned version
+    container_name: pci_precheck_grafana
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/precheck_operations.json
+      # Read by the datasource provisioning file ($GRAFANA_READER_PASSWORD)
+      GRAFANA_READER_PASSWORD: ${GRAFANA_READER_PASSWORD}
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro  # datasource + dashboard providers
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro  # dashboards as code
+
+  analyzer:
+    build:
+      context: .
+      dockerfile: Dockerfile.analyzer
+    image: pci_precheck_analyzer
+    container_name: pci_precheck_analyzer
+    profiles: ["scheduler"]  # only started with --profile scheduler
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file: .env  # Groq, Langfuse and Postgres settings
+    environment:
+      POSTGRES_HOST: postgres  # the Postgres service on this network (not localhost)
+      POSTGRES_PORT: "5432"
+      TZ: Asia/Kolkata  # the crontab's 07:00 and "yesterday" follow this time zone
+    volumes:
+      - ./reports:/app/reports  # the daily HTML reports land in the project's reports/ folder
+      - model_cache:/cache      # the Nomic embedding model, downloaded once
+
+  redis:
+    image: redis:7.4.1-alpine  # pinned version
+    container_name: pci_precheck_redis
+    restart: unless-stopped
+    # The review queue (agent/review_jobs.py). appendonly: every change is written to disk, so queued
+    # jobs survive a restart. Password required; published on this machine only.
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}"]
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD}  # lets the health check's redis-cli log in without a warning
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    image: pci_precheck_worker
+    # No container_name, so it can be scaled: docker compose --profile worker up -d --scale worker=2
+    profiles: ["worker"]  # only started with --profile worker
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    env_file: .env  # Groq, Langfuse and Postgres settings: a worker runs whole reviews, like the app did
+    # On `docker stop`, give a running review step time to finish before the container is killed
+    # (a killed step is retried automatically and continues from its last saved step)
+    stop_grace_period: 2m
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+      METRICS_PORT: "9108"  # /metrics for Prometheus (components/metrics.py); not published outside Docker
+    volumes:
+      - ./uploads:/app/uploads:ro  # the files the app saved; job paths are "uploads/..."
+      - worker_cache:/cache        # Docling, tokenizer and Nomic models, downloaded once
+
+  rq-dashboard:
+    # A web page for the queue: waiting, running, finished and failed jobs, workers, retry
+    # (http://localhost:9181). Built from an inline Dockerfile with pinned versions.
+    build:
+      context: .
+      dockerfile_inline: |
+        FROM python:3.12-slim
+        RUN pip install --no-cache-dir rq-dashboard==0.9.1 rq==2.12.0 redis==7.4.1
+        RUN useradd --create-home dash
+        USER dash
+    image: pci_precheck_rq_dashboard
+    container_name: pci_precheck_rq_dashboard
+    profiles: ["worker"]
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+    command: ["sh", "-c", "rq-dashboard --redis-url \"redis://:$$REDIS_PASSWORD@redis:6379/0\" --port 9181"]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    ports:
+      - "127.0.0.1:9181:9181"
+
+  mcp:
+    build:
+      context: .
+      dockerfile: Dockerfile.mcp
+    image: pci_precheck_mcp
+    container_name: pci_precheck_mcp
+    profiles: ["mcp"]  # only started with --profile mcp
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # Least privilege: only the settings this server needs. No env_file, so the Groq and Langfuse keys
+    # in .env never reach this container (it calls no LLM: for analytics the CLIENT's LLM writes the SQL).
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      EMBED_BACKEND: ${EMBED_BACKEND:-fastembed}  # must match the model the collections were built with
+      MCP_JWT_PUBLIC_KEY_FILE: /run/secrets/mcp_public_key  # tokens are verified with this key
+      MCP_BASE_URL: ${MCP_BASE_URL:-http://localhost:8765}  # the public URL (https://... behind the TLS proxy)
+      MCP_ALLOWED_HOSTS: ${MCP_ALLOWED_HOSTS:-localhost,127.0.0.1}
+      # Per-token rate limits (mcp_server/rate_limit.py): all requests, and the costly tools (analytics SQL, Jira)
+      MCP_RATE_LIMIT_PER_MIN: ${MCP_RATE_LIMIT_PER_MIN:-120}
+      MCP_RATE_BURST: ${MCP_RATE_BURST:-30}
+      MCP_COSTLY_RATE_LIMIT_PER_MIN: ${MCP_COSTLY_RATE_LIMIT_PER_MIN:-20}
+      MCP_COSTLY_RATE_BURST: ${MCP_COSTLY_RATE_BURST:-10}
+      # run_analytics_sql connects as the read-only analytics_reader (scripts/setup_analytics_reader.py)
+      ANALYTICS_READER_PASSWORD: ${ANALYTICS_READER_PASSWORD:-}
+      # create_jira_ticket: a Jira API token for one test project. Empty = dry run (returns the ticket it would create)
+      JIRA_URL: ${JIRA_URL:-}
+      JIRA_EMAIL: ${JIRA_EMAIL:-}
+      JIRA_API_TOKEN: ${JIRA_API_TOKEN:-}
+      JIRA_PROJECT_KEY: ${JIRA_PROJECT_KEY:-}
+    secrets:
+      - mcp_public_key
+    ports:
+      # Published on this machine only. In production nothing is published: the TLS proxy / load balancer
+      # reaches the container on the private network and is the only way in from outside.
+      - "127.0.0.1:8765:8765"
+    # No model volume: the Nomic model is baked into the image (Dockerfile.mcp)
+
+  api:
+    # The review API (api/main.py): uploads, review state, ratings and role rules, the chat. Workers run the steps.
+    #     docker compose --profile api --profile worker up -d --build     then http://localhost:8000/docs
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    image: pci_precheck_api
+    container_name: pci_precheck_api
+    profiles: ["api"]
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    env_file: .env  # Groq (the chat and the assistant), Langfuse and Postgres settings
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+      MCP_JWT_PUBLIC_KEY_FILE: /run/secrets/mcp_public_key  # sign-in tokens are verified with this key
+      METRICS_PORT: "9100"       # Prometheus reads the metrics here, on the internal network only
+      API_METRICS_ROUTE: "off"   # so /metrics isn't on port 8000, the one a tunnel exposes (deploy/hybrid/)
+    secrets:
+      - mcp_public_key
+    volumes:
+      - ./uploads:/app/uploads  # the API saves uploads here; the workers read the same folder
+    ports:
+      - "127.0.0.1:8000:8000"  # this machine only; a tunnel (deploy/hybrid/) is the way in from outside
+
+  app:
+    # The Streamlit UI as a thin client of the API (no database or models in this container)
+    build:
+      context: .
+      dockerfile: Dockerfile.app
+    image: pci_precheck_app
+    container_name: pci_precheck_app
+    profiles: ["api"]
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      API_URL: http://api:8000
+    ports:
+      - "127.0.0.1:8501:8501"
+
+  tunnel:
+    # Hybrid deployment (deploy/hybrid/README.md): a Cloudflare quick tunnel gives the API a public https address
+    # (printed in this container's log, *.trycloudflare.com) without opening a port or buying a domain. Only the
+    # API's port 8000 is reachable through it, and every route there needs a signed token.
+    #     docker compose --profile api --profile worker --profile hybrid up -d
+    #     docker logs pci_precheck_tunnel 2>&1 | findstr trycloudflare
+    image: cloudflare/cloudflared:2025.11.1  # pinned version
+    container_name: pci_precheck_tunnel
+    profiles: ["hybrid"]
+    restart: unless-stopped
+    depends_on:
+      - api
+    command: ["tunnel", "--no-autoupdate", "--url", "http://api:8000"]
+
+  prometheus:
+    # Runtime metrics: scrapes the API and every worker every 15 s (prometheus/prometheus.yml)
+    image: prom/prometheus:v3.5.0  # pinned version
+    container_name: pci_precheck_prometheus
+    profiles: ["api"]
+    restart: unless-stopped
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+
+# Docker secrets: mounted read-only at /run/secrets/<name>, not visible in `docker inspect` like env vars.
+# Only the PUBLIC key: the private signing key stays in secrets/mcp/ on the issuer's machine.
+secrets:
+  mcp_public_key:
+    file: ./secrets/mcp/public_key.pem
+
+volumes:
+  pgdata:
+  grafana_data:
+  model_cache:
+  redis_data:
+  worker_cache:
+  prometheus_data:

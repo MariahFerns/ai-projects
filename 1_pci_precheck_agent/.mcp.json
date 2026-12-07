@@ -1,0 +1,28 @@
+{
+  "mcpServers": {
+    "pci-precheck": {
+      "type": "http",
+      "url": "http://localhost:8765/mcp",
+      "headers": {
+        "Authorization": "Bearer ${PCI_MCP_TOKEN}"
+      }
+    },
+    "jira": {
+      "type": "stdio",
+      "command": "docker",
+      "args": [
+        "run", "-i", "--rm",
+        "-e", "JIRA_URL", "-e", "JIRA_USERNAME", "-e", "JIRA_API_TOKEN",
+        "ghcr.io/sooperset/mcp-atlassian:0.24.6",
+        "--read-only",
+        "--jira-projects-filter", "${JIRA_PROJECT_KEY}",
+        "--enabled-tools", "jira_search,jira_get_issue"
+      ],
+      "env": {
+        "JIRA_URL": "${JIRA_URL}",
+        "JIRA_USERNAME": "${JIRA_EMAIL}",
+        "JIRA_API_TOKEN": "${JIRA_API_TOKEN}"
+      }
+    }
+  }
+}

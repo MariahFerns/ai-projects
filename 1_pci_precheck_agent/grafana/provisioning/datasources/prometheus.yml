@@ -1,0 +1,11 @@
+# Prometheus datasource for the "Runtime" dashboard (runtime metrics from components/metrics.py).
+# Prometheus runs with the compose profile "api" (docker compose --profile api up -d).
+apiVersion: 1
+datasources:
+  - name: PCI Precheck Prometheus
+    uid: pci_prometheus
+    type: prometheus
+    url: http://prometheus:9090
+    isDefault: false
+    jsonData:
+      timeInterval: 15s

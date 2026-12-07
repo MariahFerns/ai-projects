@@ -1,0 +1,10 @@
+# Loads every dashboard JSON in /var/lib/grafana/dashboards (= ./grafana/dashboards) into the "PCI Precheck"
+# folder. The JSON files are the source of truth: edit them in git, not in the UI (UI edits aren't saved back).
+apiVersion: 1
+providers:
+  - name: pci-precheck
+    folder: PCI Precheck
+    type: file
+    allowUiUpdates: false
+    options:
+      path: /var/lib/grafana/dashboards

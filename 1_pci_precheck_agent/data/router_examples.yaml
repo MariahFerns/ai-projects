@@ -1,0 +1,158 @@
+# Labelled requests for the assistant's intent router (scripts/train_router.py -> models/router.joblib).
+# One intent per specialist the supervisor (agent/supervisor.py) can send a request to. Written by hand to cover
+# different wordings of the same need; add an example whenever the router picks the wrong specialist.
+#
+#   review        about ONE review: its documents, verdicts, reasons (needs a review to be selected)
+#   standard      what PCI DSS requires, and how requirements and prechecks relate (RAG + GraphRAG)
+#   analytics     counts, shares, trends across reviews (text-to-SQL)
+#   remediation   how a client fixes a gap (the remediation playbook)
+#   readiness     a readiness brief for one client before their next assessment (plan -> research -> reflect)
+#   jira_ticket   create the Jira ticket for an approved fix (an action: needs a lead's approval)
+#   out_of_scope  anything else
+
+review:
+  - Why did ISP-02 fail in this review?
+  - What does the policy say about the annual review?
+  - Which checks failed in this document?
+  - Show me the evidence for GEN-APPROVAL
+  - Who approved this policy according to the document?
+  - Is the effective date in this document recent enough?
+  - Why is IRP-01 insufficient here?
+  - Summarise the results of this review
+  - What did the agent quote as evidence for SAT-01?
+  - Does this incident response plan name the acquiring bank?
+  - What version is this document?
+  - Where in the document is the training completion record?
+  - Explain the verdict for PT-03 in this report
+  - Which passages were used to decide ISP-04?
+  - What is missing from this submission?
+  - Did the client fix the review cycle problem in this version?
+  - Read the approval section of this file
+  - Why was this marked needs rework?
+  - What does section 5 of the uploaded policy say?
+  - Is there a signed approval page in this package?
+  - How many checks passed in this review?
+  - What reason did the agent give for the GEN-DATE verdict?
+
+standard:
+  - What does PCI DSS requirement 12.10.1 say?
+  - Which requirements relate to 12.10.1?
+  - What is the difference between 12.1.1 and 12.1.2?
+  - Which prechecks test requirement 12.10?
+  - What does PCI DSS require for security awareness training?
+  - How often must the information security policy be reviewed under PCI DSS?
+  - What are the sub-requirements of requirement 11.4?
+  - Explain requirement 12.6.3
+  - Does PCI DSS require penetration testing of segmentation controls?
+  - Which requirement covers the incident response plan?
+  - How is ISP-02 related to requirement 12.1.2?
+  - What does the standard say about roles and responsibilities for security?
+  - Which requirements refer to 12.10.4?
+  - What counts as a targeted risk analysis in PCI DSS?
+  - What must an incident response plan contain according to the standard?
+  - Is annual penetration testing required by PCI DSS 4.0.1?
+  - What does requirement 12.4 cover?
+  - Which document types are checked against requirement 12.1?
+  - What are the testing procedures for 12.10.2?
+  - Under which requirement are phishing attacks covered in training?
+  - What is the parent requirement of 11.4.3?
+  - Which other requirements does 12.5.2 mention?
+
+analytics:
+  - Which 5 prechecks fail most often?
+  - How many reviews were done this month?
+  - What share of incident response plans needed rework?
+  - Show the verdict agreement of evaluation runs over time
+  - How many reviews are there per document type?
+  - Which document type fails most often?
+  - Count the insufficient verdicts by precheck
+  - What percentage of policies passed every check?
+  - Trend of reviews per week
+  - How many checks did assessors override?
+  - Average number of failed checks per review
+  - Which prechecks have the most insufficient answers?
+  - Compare pass rates between policies and training records
+  - How has the retrieval hit rate changed across evaluation runs?
+  - How many penetration test reports were reviewed?
+  - Top failing checks for security awareness training
+  - What is the overall pass rate this quarter?
+  - Number of reviews by status
+  - Which week had the most reviews?
+  - Share of final verdicts that are fail
+
+remediation:
+  - How does a client fix a missing annual review?
+  - What should a good approval section look like?
+  - How can the client fix an incident response plan without roles?
+  - What wording should a policy use for the review cycle?
+  - What evidence does a training record need to pass SAT-01?
+  - How do we fix a penetration test report without retesting evidence?
+  - Example text for management approval of a policy
+  - What should the client add to pass IRP-01?
+  - Give remediation guidance for ISP-02
+  - How should the client document segmentation testing?
+  - What are common gaps in incident response plans and how to fix them?
+  - What does good evidence look like for GEN-VERSION?
+  - Suggest how to fix an outdated policy date
+  - How can a client prove training happened within the first week?
+  - What should the remediation steps be for a draft policy?
+  - How do clients usually fix missing payment brand contacts?
+  - What should a revision history table include?
+  - How to fix a policy that is only approved by IT?
+  - Recommended fix for missing communication of the policy
+  - What should we tell the client to change for PT-04?
+
+readiness:
+  - Prepare a readiness brief for Bluepeak Payments
+  - Is Bluepeak ready for its next assessment?
+  - What should Bluepeak Payments focus on before the audit?
+  - Write a pre-assessment brief for this client
+  - Which areas should Northwind Traders work on before the assessment?
+  - Give me a readiness summary for Bluepeak
+  - Plan the next assessment for Bluepeak Payments
+  - What are the biggest risks for this client's upcoming assessment?
+  - Brief me on Bluepeak before the onsite visit
+  - Research where Bluepeak keeps failing and what good looks like
+  - Readiness check for Acme Payments
+  - What should we prepare for Bluepeak's annual assessment?
+  - Create an assessment preparation plan for the client
+  - Which requirements should this client fix first before their audit?
+  - Summarise Bluepeak's recurring gaps and next steps
+  - How prepared is Bluepeak Payments for PCI DSS assessment?
+  - Pre-audit brief for the client please
+  - Focus areas for Bluepeak's next review cycle
+
+jira_ticket:
+  - Create the Jira ticket for analysis 3
+  - Open a Jira ticket for the approved fix
+  - Raise a ticket for thumbs-down analysis 12
+  - File the approved correction in Jira
+  - Make a Jira issue for analysis 5
+  - Log the approved fix as a ticket
+  - Create a ticket for the approved prompt change
+  - Turn analysis 7 into a Jira ticket
+  - Please create Jira for the approved fix 4
+  - Raise the engineering ticket for analysis 9
+  - Create the follow-up ticket for analysis 2
+  - Send the approved fix to Jira
+  - Ticket the approved change from yesterday's analysis 6
+  - Can you create the Jira task for fix 8
+  - Open an issue in Jira for analysis 11
+
+out_of_scope:
+  - What's the weather in London?
+  - Write me a poem about compliance
+  - Book a meeting room for tomorrow
+  - Translate this into French
+  - What is the capital of Australia?
+  - Tell me a joke
+  - Who won the football match yesterday?
+  - What is the share price of Visa?
+  - Recommend a laptop for coding
+  - How do I bake bread?
+  - What time is it in Tokyo?
+  - Write a cover letter for me
+  - Explain quantum computing
+  - Order lunch for the team
+  - What movies are on this weekend?
+  - Help me with my tax return

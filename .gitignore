@@ -1,0 +1,9 @@
+# Only the projects listed here are published. Everything else in this folder stays local.
+# To publish another project, check it first (no secrets, no licensed text), then add a line for it.
+/*
+!/.gitignore
+!/README.md
+!/LICENSE
+!/.github/
+
+!/1_pci_precheck_agent/

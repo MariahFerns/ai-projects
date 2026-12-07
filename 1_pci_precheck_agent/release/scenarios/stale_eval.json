@@ -1,0 +1,132 @@
+{
+  "version": "stale_eval",
+  "collected_at": "2026-11-27T10:00:00+00:00",
+  "tests": {
+    "suites": [
+      {
+        "name": "test_mcp_server (stdio)",
+        "passed": 21,
+        "failed": 0,
+        "failed_checks": [],
+        "exit_code": 0
+      },
+      {
+        "name": "test_analytics",
+        "passed": 24,
+        "failed": 0,
+        "failed_checks": [],
+        "exit_code": 0
+      },
+      {
+        "name": "test_mcp_server (HTTP)",
+        "skipped": true,
+        "passed": 0,
+        "failed": 0,
+        "note": "mcp container not running"
+      }
+    ]
+  },
+  "eval": {
+    "latest": {
+      "run_at": "2026-11-20T09:00:00+00:00",
+      "embed_backend": "fastembed",
+      "search_type": "similarity",
+      "subset": true,
+      "documents": 4,
+      "checks": 17,
+      "doc_type_accuracy": 1.0,
+      "verdict_agreement": 0.9412,
+      "retrieval_hit_rate": 0.9412
+    },
+    "history": [
+      {
+        "run_at": "2026-11-20T09:00:00+00:00",
+        "checks": 17,
+        "verdict_agreement": 0.9412,
+        "retrieval_hit_rate": 0.9412,
+        "doc_type_accuracy": 1.0,
+        "subset": true
+      },
+      {
+        "run_at": "2026-11-06T18:36:44+00:00",
+        "checks": 45,
+        "verdict_agreement": 0.8889,
+        "retrieval_hit_rate": 0.9111,
+        "doc_type_accuracy": 1.0,
+        "subset": false
+      }
+    ],
+    "baseline": {
+      "run_at": "2026-11-06T18:36:44+00:00",
+      "checks": 45,
+      "documents": 11,
+      "verdict_agreement": 0.8889,
+      "retrieval_hit_rate": 0.9111,
+      "doc_type_accuracy": 1.0,
+      "source": "release 1.0.0"
+    },
+    "last_code_change": "2026-11-25T16:00:00+00:00",
+    "last_code_change_file": "agent/nodes.py"
+  },
+  "security": {
+    "pip_check": {
+      "ok": true,
+      "output": "No broken requirements found."
+    },
+    "pip_audit": {
+      "ran": true,
+      "packages": 212,
+      "vulnerabilities": []
+    },
+    "secrets": [],
+    "mcp_auth": {
+      "ran": false
+    }
+  },
+  "feedback": {
+    "proposed": 3,
+    "approved": 2,
+    "rejected": 1,
+    "approved_without_ticket": [
+      5
+    ],
+    "approved_with_ticket": [
+      {
+        "id": 2,
+        "jira_key": "PCI-1"
+      }
+    ],
+    "overdue_proposed": 2,
+    "overdue_after_days": 7
+  },
+  "docs": {
+    "files": {
+      "README.md": "2026-11-26T08:00:00+00:00",
+      "WALKTHROUGH.md": "2026-11-26T08:00:00+00:00",
+      "TESTING.md": "2026-11-20T08:00:00+00:00"
+    },
+    "last_code_change": "2026-11-25T16:00:00+00:00",
+    "last_code_change_file": "agent/nodes.py",
+    "stale": []
+  },
+  "previous_release": "1.0.0",
+  "changed_files": [
+    "agent/nodes.py",
+    "data/prechecks.yaml",
+    "README.md",
+    "WALKTHROUGH.md"
+  ],
+  "scenario": {
+    "about": "The last evaluation ran only 4 of the samples (subset) and before agent/nodes.py changed: its 94.1% can't be trusted. Also: the remote MCP server wasn't tested, 2 thumbs-down analyses are overdue and an approved fix has no ticket (warnings).",
+    "expected_verdict": "NO-GO",
+    "expected_failing": [
+      "eval_fresh"
+    ],
+    "expected_warnings": [
+      "eval_retrieval",
+      "mcp_auth",
+      "feedback_triaged",
+      "fixes_ticketed"
+    ]
+  }
+}

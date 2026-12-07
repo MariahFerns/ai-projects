@@ -1,0 +1,8 @@
+# The MCP-client agent: its OWN virtual environment (mcp_client_agent\.venv), separate from the project's.
+# Why separate: langchain-mcp-adapters needs the MCP SDK 1.x, while the project's server (FastMCP 4) runs on
+# SDK 2.x, so they can't share one environment. That's also realistic: an outside agent shares nothing with
+# the server but the protocol: a URL, a token and the MCP messages.
+langchain==1.4.9
+langchain-groq==1.1.3
+langchain-mcp-adapters==0.3.2  # MultiServerMCPClient: MCP tools -> LangChain tools
+python-dotenv

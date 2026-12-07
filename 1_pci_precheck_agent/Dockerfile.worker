@@ -1,0 +1,39 @@
+# Review worker: takes review steps off the Redis queue and runs them (agent/review_jobs.py).
+# Built and started by docker-compose.yml (profile "worker"):
+#     docker compose --profile worker up -d --build             one worker = one review at a time
+#     docker compose --profile worker up -d --scale worker=2    two at a time
+FROM python:3.12-slim
+
+# Libraries Docling's PDF and OCR models need on a slim image
+RUN apt-get update && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+# CPU-only torch first: the default Linux wheels bundle CUDA (gigabytes this worker never uses)
+RUN pip install --no-cache-dir --default-timeout=300 torch==2.15.0 torchvision==0.29.2 --index-url https://download.pytorch.org/whl/cpu
+COPY requirements-analyzer.txt requirements-worker.txt ./
+RUN pip install --no-cache-dir --default-timeout=300 -r requirements-worker.txt
+
+# Only what a review needs (.dockerignore keeps out .venv, uploads, samples, secrets, ...)
+COPY config.py ./
+COPY agent/ agent/
+COPY components/ components/
+COPY storage/ storage/
+COPY templates/ templates/
+COPY data/prechecks.yaml data/remediation_playbook.yaml data/
+COPY docker/init.sql docker/
+
+# Run as a normal user, not root. /cache is a volume: the Docling, tokenizer and Nomic models (and, only with
+# RERANK=on, the BAAI/bge-reranker-base reranker, ~1 GB) are downloaded once, not on every container start
+RUN useradd --create-home worker && mkdir -p /app/uploads /cache && chown -R worker /cache
+USER worker
+ENV HF_HOME=/cache/huggingface FASTEMBED_CACHE_PATH=/cache/fastembed PYTHONUNBUFFERED=1
+
+# SimpleWorker runs each job in this process instead of a forked child: the models and the Postgres
+# connection pool stay loaded between reviews (and a forked copy of an open pool isn't safe)
+# --with-scheduler: puts delayed automatic retries back on the queue when their time comes (RQ lets only one
+#   worker at a time do this; --maintenance-interval 30 makes a new worker take over within 30 s if the
+#   previous one is gone, instead of the default 10 minutes).
+# exec: rq becomes the main process, so `docker stop` reaches it: it finishes cleanly, releases the
+#   scheduler lock and unregisters itself (behind `sh`, it would just be killed).
+CMD ["sh", "-c", "exec rq worker reviews --worker-class agent.worker.MetricsWorker --with-scheduler --maintenance-interval 30 --url \"$REDIS_URL\""]

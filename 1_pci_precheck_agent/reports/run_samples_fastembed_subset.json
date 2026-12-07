@@ -1,0 +1,97 @@
+{
+  "run_at": "2026-11-09T14:04:05",
+  "totals": {
+    "embed_backend": "fastembed",
+    "search_type": "similarity",
+    "doc_top_k": 3,
+    "documents": 1,
+    "doc_type_accuracy": 1.0,
+    "checks": 7,
+    "verdict_agreement": 0.8571428571428571,
+    "retrieval_hit_rate": 1.0,
+    "single_files": {
+      "documents": 1,
+      "doc_type_accuracy": 1.0,
+      "checks": 7,
+      "verdict_agreement": 0.8571428571428571,
+      "retrieval_hit_rate": 1.0
+    },
+    "packages": {
+      "documents": 0,
+      "doc_type_accuracy": null,
+      "checks": 0,
+      "verdict_agreement": null,
+      "retrieval_hit_rate": null
+    }
+  },
+  "samples": {
+    "isp_clean.docx": {
+      "files": [
+        "isp_clean.docx"
+      ],
+      "thread_id": "sample-isp_clean-2e46d5",
+      "doc_type": "information_security_policy",
+      "doc_type_ok": true,
+      "asked_type": false,
+      "status": "needs rework",
+      "checks": {
+        "GEN-DATE": {
+          "expected": "pass",
+          "evidence_file": "isp_clean.docx",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The document\u2019s effective date of 15\u202fMarch\u202f2026 is within the 12\u2011month window preceding today (09\u202fNov\u202f2026), meeting the GEN\u2011DATE requirement."
+        },
+        "GEN-APPROVAL": {
+          "expected": "pass",
+          "evidence_file": "isp_clean.docx",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The excerpt includes a named management approver (CEO) and a specific approval date, meeting the GEN-APPROVAL requirement."
+        },
+        "GEN-VERSION": {
+          "expected": "pass",
+          "evidence_file": "isp_clean.docx",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The excerpt explicitly lists a version number (3.2) and names the document owner (Chief Information Security Officer (Priya Raman)), satisfying the requirement."
+        },
+        "ISP-01": {
+          "expected": "pass",
+          "evidence_file": "isp_clean.docx",
+          "got": "insufficient",
+          "verdict_ok": false,
+          "retrieval_hit": true,
+          "reason": "Evidence quote was not found in the document, so this needs a person to check. (The excerpt states the policy is published and communicated to all personnel and that relevant vendors and business partners receive a copy, satisfying the requirement that the policy be published and communicated to all relevant personnel and third parties.)"
+        },
+        "ISP-02": {
+          "expected": "pass",
+          "evidence_file": "isp_clean.docx",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The policy explicitly requires an annual review and additional review when significant business or technical changes occur, meeting the PCI DSS 12.1.2 requirement."
+        },
+        "ISP-03": {
+          "expected": "pass",
+          "evidence_file": "isp_clean.docx",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The policy explicitly assigns security responsibilities to all employees and contractors and requires them to read and acknowledge the policy upon joining and annually, meeting the requirement that roles and responsibilities are defined for all personnel and acknowledged."
+        },
+        "ISP-04": {
+          "expected": "pass",
+          "evidence_file": "isp_clean.docx",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The information security policy explicitly names the Chief Information Security Officer as accountable for the information security programme, fulfilling the requirement that a senior executive be formally assigned responsibility."
+        }
+      }
+    }
+  }
+}

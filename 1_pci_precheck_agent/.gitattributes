@@ -1,0 +1,17 @@
+# Text files: let git normalise line endings
+* text=auto
+
+# Run inside Linux containers: must keep LF even when checked out on Windows
+*.sh text eol=lf
+crontab text eol=lf
+Dockerfile* text eol=lf
+
+# Binary: never touch line endings (some generated PDFs look like text)
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.docx binary
+*.xlsx binary
+*.joblib binary
+*.gz binary

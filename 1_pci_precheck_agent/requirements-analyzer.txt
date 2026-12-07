@@ -1,0 +1,23 @@
+# Slim image for the scheduled thumbs-down analysis (Dockerfile.analyzer): no Docling / torch, because the
+# analysis only reads stored data. Versions pinned to the ones tested in the project's .venv.
+langchain==1.4.9
+langchain-core==1.7.6
+langchain-groq==1.1.3
+langchain-postgres==0.0.19
+langchain-classic==1.0.8  # SQLRecordManager: components/vector_store.py imports it (incremental indexing); EnsembleRetriever
+rank-bm25==0.2.2  # BM25 keyword scoring for the optional hybrid search (RETRIEVAL_SEARCH_TYPE=hybrid)
+langgraph==1.2.19
+langgraph-checkpoint-postgres==3.2.0
+langfuse==5.2.0
+fastembed==0.9.1
+groq==0.37.1
+psycopg[binary,pool]==3.3.8
+pgvector==0.3.6
+SQLAlchemy==2.1.8
+pydantic==2.14.2
+numpy==2.4.6  # spaCy (Presidio, the guardrails) needs numpy below 2.5
+Jinja2==3.1.6
+markdown-it-py==4.2.0
+python-dotenv==1.2.4
+PyYAML==6.0.3
+prometheus-client==0.26.0  # runtime metrics (components/metrics.py), imported by components/tracing.py

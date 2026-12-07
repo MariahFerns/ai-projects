@@ -1,0 +1,352 @@
+{
+  "run_at": "2026-11-05T13:58:14",
+  "totals": {
+    "embed_backend": "fastembed",
+    "doc_top_k": 3,
+    "documents": 9,
+    "doc_type_accuracy": 1.0,
+    "checks": 37,
+    "verdict_agreement": 0.918918918918919,
+    "retrieval_hit_rate": 0.8918918918918919
+  },
+  "samples": {
+    "isp_clean.docx": {
+      "thread_id": "sample-isp_clean-c4fe7c",
+      "doc_type": "information_security_policy",
+      "doc_type_ok": true,
+      "asked_type": false,
+      "status": "ready for assessor",
+      "checks": {
+        "GEN-DATE": {
+          "expected": "pass",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The document lists an effective date of 15 March 2026, which is within the 12\u2011month window preceding today (5 November 2026)."
+        },
+        "GEN-APPROVAL": {
+          "expected": "pass",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The excerpt shows a named management approver (CEO) and an approval date, meeting the GEN-APPROVAL requirement."
+        },
+        "GEN-VERSION": {
+          "expected": "pass",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The excerpt explicitly lists a version identifier (3.2) and a named document owner (Chief Information Security Officer (Priya Raman)), satisfying the GEN-VERSION requirement."
+        },
+        "ISP-01": {
+          "expected": "pass",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The excerpt states the policy is published and communicated to all personnel, and the same section notes that relevant vendors and business partners receive a copy, satisfying the requirement."
+        },
+        "ISP-02": {
+          "expected": "pass",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The excerpt explicitly states a review frequency of at least once every 12 months and mandates review when significant business or technical changes occur, satisfying PCI DSS 12.1.2."
+        },
+        "ISP-03": {
+          "expected": "pass",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The policy explicitly defines security responsibilities for all personnel and requires them to acknowledge these responsibilities, satisfying PCI DSS 12.1.3."
+        },
+        "ISP-04": {
+          "expected": "pass",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The excerpt explicitly assigns accountability for the information security programme to the Chief Information Security Officer, satisfying the requirement for a designated executive."
+        }
+      }
+    },
+    "isp_outdated.pdf": {
+      "thread_id": "sample-isp_outdated-466ee4",
+      "doc_type": "information_security_policy",
+      "doc_type_ok": true,
+      "asked_type": false,
+      "status": "needs rework",
+      "checks": {
+        "GEN-DATE": {
+          "expected": "fail",
+          "got": "fail",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The document's issue date is 10 January 2023, which is more than 12 months older than the current date (2026-11-05), so it is not dated within the required timeframe."
+        },
+        "GEN-APPROVAL": {
+          "expected": "fail",
+          "got": "fail",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The document is still a draft with pending approval and does not list a named management approver or approval date, which is required for the GEN-APPROVAL precheck."
+        },
+        "GEN-VERSION": {
+          "expected": "pass",
+          "got": "insufficient",
+          "verdict_ok": false,
+          "retrieval_hit": false,
+          "reason": "The provided excerpts do not contain any statement of a version identifier or a named owner for this document. Therefore there is insufficient evidence to determine if the document states a version number and owner."
+        },
+        "ISP-02": {
+          "expected": "fail",
+          "got": "fail",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The excerpt states a review interval of three years, which does not meet the required minimum of once every 12 months, so the policy fails the precheck."
+        }
+      }
+    },
+    "irp_clean.pdf": {
+      "thread_id": "sample-irp_clean-890d5d",
+      "doc_type": "incident_response_plan",
+      "doc_type_ok": true,
+      "asked_type": false,
+      "status": "needs rework",
+      "checks": {
+        "GEN-DATE": {
+          "expected": "pass",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The document shows an approval date of 1 June 2026, which is within the last 12 months from today (2026-11-05), satisfying the GEN-DATE requirement."
+        },
+        "GEN-APPROVAL": {
+          "expected": "pass",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The excerpt includes a named management approver (the CEO) and a specific approval date, meeting the GEN-APPROVAL requirement."
+        },
+        "GEN-VERSION": {
+          "expected": "pass",
+          "got": "insufficient",
+          "verdict_ok": false,
+          "retrieval_hit": false,
+          "reason": "The provided excerpts do not contain any statement of a version identifier or a named owner for this document. Therefore there is insufficient evidence to determine compliance."
+        },
+        "IRP-01": {
+          "expected": "pass",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The excerpt lists named roles with defined responsibilities and specifies that the Communications Lead handles communication with payment brands and the acquiring bank, satisfying the requirement for role definition and brand/acquirer notification."
+        },
+        "IRP-02": {
+          "expected": "pass",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The excerpt lists concrete containment actions (isolating systems, preserving memory evidence) which are step\u2011by\u2011step procedures for mitigating incidents, satisfying 12.10.1 requirement."
+        },
+        "IRP-03": {
+          "expected": "pass",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The excerpt explicitly describes business recovery via daily encrypted backups and references a business continuity plan (BCP-01), satisfying the requirement for recovery, continuity, and backup processes."
+        },
+        "IRP-04": {
+          "expected": "pass",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The excerpt confirms that the incident response plan is both tested and reviewed at least annually, meeting PCI DSS 12.10.2 requirements."
+        }
+      }
+    },
+    "irp_no_roles.docx": {
+      "thread_id": "sample-irp_no_roles-83fed7",
+      "doc_type": "incident_response_plan",
+      "doc_type_ok": true,
+      "asked_type": false,
+      "status": "needs rework",
+      "checks": {
+        "GEN-DATE": {
+          "expected": "pass",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The incident response plan includes a date of 5 August 2026, which is within the last 12 months from today (2026-11-05)."
+        },
+        "GEN-APPROVAL": {
+          "expected": "pass",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The excerpt shows a formal approval by a named management member (COO) with a specific approval date, meeting the GEN-APPROVAL requirement."
+        },
+        "IRP-01": {
+          "expected": "fail",
+          "got": "fail",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The excerpt only mentions the IT team handling incidents and informing customers, without naming specific incident response roles, defining responsibilities, or describing communication procedures with payment brands or acquirers, which are required for a pass."
+        },
+        "IRP-02": {
+          "expected": "pass",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The excerpt lists concrete, step\u2011by\u2011step actions (disconnecting devices, changing passwords, removing malware) that constitute specific containment and mitigation procedures for incidents affecting POS terminals or servers."
+        },
+        "IRP-03": {
+          "expected": "pass",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The excerpt explicitly describes nightly backups with a 30\u2011day retention period and states that recovery follows the business continuity plan, thereby covering both data backup processes and business recovery/continuity procedures required by 12.10.1."
+        },
+        "IRP-04": {
+          "expected": "fail",
+          "got": "fail",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The excerpt explicitly states the incident response plan has not been tested, indicating the required annual testing has not been performed, so the requirement is not met."
+        }
+      }
+    },
+    "sat_records.docx": {
+      "thread_id": "sample-sat_records-af3030",
+      "doc_type": "security_awareness_training",
+      "doc_type_ok": true,
+      "asked_type": false,
+      "status": "needs rework",
+      "checks": {
+        "GEN-DATE": {
+          "expected": "pass",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": false,
+          "reason": "The document header shows the year 2026, which is within the last 12 months from today (2026\u201111\u201105)."
+        },
+        "GEN-APPROVAL": {
+          "expected": "pass",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The excerpt shows a named management approver (CISO) and an approval date, satisfying the GEN-APPROVAL requirement."
+        },
+        "SAT-01": {
+          "expected": "pass",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The programme states training is required upon hire and annually, and the completion records show recent training dates (e.g., 15 May 2026) within the last 12 months for personnel."
+        },
+        "SAT-02": {
+          "expected": "fail",
+          "got": "fail",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The course content list does not include phishing or social engineering, and explicitly states phishing awareness is not yet part of the course."
+        },
+        "SAT-03": {
+          "expected": "pass",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The document states that an annual acknowledgement is signed by each employee after training, satisfying the requirement for yearly acknowledgment of the security policy."
+        }
+      }
+    },
+    "pentest_report.pdf": {
+      "thread_id": "sample-pentest_report-b7d5b0",
+      "doc_type": "penetration_test_report",
+      "doc_type_ok": true,
+      "asked_type": false,
+      "status": "needs rework",
+      "checks": {
+        "GEN-DATE": {
+          "expected": "pass",
+          "got": "insufficient",
+          "verdict_ok": false,
+          "retrieval_hit": false,
+          "reason": "The excerpts do not contain a document creation or review date within the last 12 months; only testing dates are shown, which do not satisfy the GEN-DATE requirement."
+        },
+        "PT-01": {
+          "expected": "pass",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The report shows testing dates in June 2026, which is within the last 12 months from the current date (2026-11-05), and explicitly states that both external and internal testing were performed."
+        },
+        "PT-02": {
+          "expected": "pass",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The excerpt explicitly states that the scope includes the entire CDE perimeter and lists critical systems such as the payment API, database servers, and jump hosts, meeting the requirement."
+        },
+        "PT-03": {
+          "expected": "fail",
+          "got": "fail",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The report states that segmentation is used but the testing of segmentation controls was out of scope, meaning the required penetration testing of segmentation controls was not performed."
+        },
+        "PT-04": {
+          "expected": "fail",
+          "got": "fail",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The report explicitly states that retesting was not performed and remediation is only being tracked, indicating that exploitable vulnerabilities have not been verified as corrected."
+        }
+      }
+    },
+    "vendor_meeting_notes.docx": {
+      "thread_id": "sample-vendor_meeting_notes-f3314d",
+      "doc_type": "unsupported",
+      "doc_type_ok": true,
+      "asked_type": true,
+      "status": "unsupported",
+      "checks": {}
+    },
+    "scanned_policy_page.pdf": {
+      "thread_id": "sample-scanned_policy_page-327db2",
+      "doc_type": "information_security_policy",
+      "doc_type_ok": true,
+      "asked_type": false,
+      "status": "needs rework",
+      "checks": {
+        "GEN-DATE": {
+          "expected": "pass",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The document\u2019s effective date is 12 September 2026, which is within the last 12 months from today (2026-11-05)."
+        },
+        "GEN-APPROVAL": {
+          "expected": "pass",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The excerpt shows a formal approval by a named manager (CEO) with a date and signature, meeting the GEN-APPROVAL requirement."
+        },
+        "ISP-02": {
+          "expected": "pass",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The excerpt explicitly states the policy is reviewed at least annually and also when business or environment changes, meeting the requirement."
+        }
+      }
+    },
+    "blank.pdf": {
+      "thread_id": "sample-blank-3a7dbf",
+      "doc_type": null,
+      "doc_type_ok": true,
+      "asked_type": false,
+      "status": "unreadable",
+      "checks": {}
+    }
+  }
+}

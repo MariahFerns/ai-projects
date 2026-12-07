@@ -1,0 +1,17 @@
+.venv/
+**/__pycache__/
+.env
+models/
+uploads/
+reports/
+samples/
+finetune/
+data/standard/
+data/index/
+grafana/
+*.db
+secrets/
+deploy/
+# Small artifacts the API image needs (the assistant): the trained router and the requirement graph
+!models/router.joblib
+!data/index/pci_graph.graphml

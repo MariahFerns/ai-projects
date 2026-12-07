@@ -1,0 +1,38 @@
+# Secrets
+.env
+
+# Environment and caches
+.venv/
+__pycache__/
+*.py[cod]
+
+# Local state and data
+uploads/
+data/standard/*.pdf
+data/index/*
+# The requirement graph holds only requirement numbers and labels, not the standard's (licensed) text
+!data/index/pci_graph.graphml
+
+# Stage 2: the corpus, golden dataset and results are committed (all synthetic);
+# the API cache, regenerable chunks and model weights are not
+finetune/golden/cache/
+finetune/golden/chunks/
+models/*
+# The assistant's trained router (44 KB): CI checks its accuracy
+!models/router.joblib
+
+# MCP signing keys (scripts/mcp_tokens.py): the private key must never be committed
+secrets/
+
+# Azure deploy: database snapshot made by deploy/azure/deploy.ps1
+deploy/azure/snapshot.sql.gz
+
+# Release readiness: evidence, crew decisions and release notes are generated per run
+reports/release/
+
+# Regression crew scenarios quote the standard's (licensed) text; rebuild them
+# locally with scripts/make_regression_scenarios.py
+regression_crew/scenarios/*.json
+
+# RAGAS (ragas_eval/): its own venv is covered by .venv/; the dataset and scores are regenerated
+reports/ragas_*.json

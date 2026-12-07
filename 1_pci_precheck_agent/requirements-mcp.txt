@@ -1,0 +1,6 @@
+# Remote MCP server image (Dockerfile.mcp): the slim analyzer set (no Docling / torch) + the MCP server.
+# Versions pinned to the ones tested in the project's .venv.
+-r requirements-analyzer.txt
+fastmcp==4.1.8
+uvicorn==0.54.0  # the ASGI server that runs the HTTP app (mcp_server/http_app.py)
+sqlglot==30.31.0  # run_analytics_sql: checks client-written SQL before it runs

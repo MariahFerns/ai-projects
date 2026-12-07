@@ -1,0 +1,55 @@
+"""The precheck catalog: reads data/prechecks.yaml and answers "which checks apply to this document?".
+
+The checks are kept as data (YAML), not code, so adding or rewording a check never needs a code change.
+The YAML has two parts:
+    common_checks    checks run on EVERY document (GEN-DATE, GEN-APPROVAL, GEN-VERSION)
+    document_types   one entry per supported document type (id, name, description, its own checks)
+
+Who uses it:
+    classify_document / confirm_doc_type   document_types(), to list the types the LLM / uploader can choose
+    route_after_classify                   document_type(), to tell a known type from "unknown"
+    load_prechecks, load_corrections       checks_for(), the checks to run for the classified type
+    summarize                              document_type(), to spot unsupported documents
+"""
+
+from functools import lru_cache
+
+import yaml
+
+from config import PRECHECKS_FILE
+
+
+# lru_cache(maxsize=1): the file is read and parsed only once per process; every later call returns the
+# same dict from memory. Fine because the catalog doesn't change while the app runs (restart to reload).
+@lru_cache(maxsize=1)
+def load_catalog() -> dict:
+    # safe_load builds plain dicts/lists/strings only (never runs code hidden in the YAML)
+    return yaml.safe_load(PRECHECKS_FILE.read_text(encoding="utf-8"))
+
+
+def document_types() -> list[dict]:
+    """All supported document types, e.g. [{"id": "incident_response_plan", "name": ..., "checks": [...]}, ...]."""
+    return load_catalog()["document_types"]
+
+
+def document_type(type_id: str) -> dict | None:
+    """The document type with this id, or None if it isn't one we support (e.g. "unknown", "unsupported")."""
+    # next(generator, None): the first matching type, or None when nothing matches (instead of an error)
+    return next((t for t in document_types() if t["id"] == type_id), None)
+
+
+def checks_for(type_id: str) -> list[dict]:
+    """The checks to run on a document of this type: its own checks first, then the common checks.
+
+    A type can list which common checks apply to it (`common_checks: [GEN-DATE]`): a firewall rule export
+    has a date but no approver or version, so those two would always fail. Without the list, all apply.
+    An unsupported type gets an empty list, so no prechecks are run for it.
+    Each check is a dict with id, requirement, title, question, pass_criteria and retrieval_query.
+    """
+    doc_type = document_type(type_id)
+    if not doc_type:
+        return []
+    common = load_catalog()["common_checks"]
+    if "common_checks" in doc_type:
+        common = [c for c in common if c["id"] in doc_type["common_checks"]]
+    return doc_type["checks"] + common

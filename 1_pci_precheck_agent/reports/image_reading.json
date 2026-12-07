@@ -1,0 +1,64 @@
+{
+  "vision_model": "qwen/qwen3.8-27b",
+  "images": {
+    "fw_rules_good.png": {
+      "ocr": {
+        "words": 0.986,
+        "values": 0.952,
+        "values_missed": [
+          "999"
+        ],
+        "key": 1.0,
+        "seconds": 38.3
+      },
+      "vision": {
+        "words": 1.0,
+        "values": 1.0,
+        "values_missed": [],
+        "key": 1.0,
+        "seconds": 8.1,
+        "signature": "not_applicable",
+        "signature_expected": null,
+        "visual_facts": []
+      }
+    },
+    "fw_rules_weak.png": {
+      "ocr": {
+        "words": 0.989,
+        "values": 1.0,
+        "values_missed": [],
+        "key": 1.0,
+        "seconds": 28.3
+      },
+      "vision": {
+        "words": 1.0,
+        "values": 1.0,
+        "values_missed": [],
+        "key": 1.0,
+        "seconds": 4.9,
+        "signature": "not_applicable",
+        "signature_expected": null,
+        "visual_facts": []
+      }
+    },
+    "approval_photo.jpg": {
+      "ocr": {
+        "words": 1.0,
+        "values": 1.0,
+        "values_missed": [],
+        "key": 1.0,
+        "seconds": 30.2
+      },
+      "vision": {
+        "words": 1.0,
+        "values": 1.0,
+        "values_missed": [],
+        "key": 1.0,
+        "seconds": 3.9,
+        "signature": "handwritten",
+        "signature_expected": "handwritten",
+        "visual_facts": []
+      }
+    }
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "bluepeak_policy_package": {
+    "files": [
+      "isp_unsigned.docx",
+      "scanned_policy_page.pdf"
+    ],
+    "doc_type": "information_security_policy",
+    "checks": {
+      "GEN-APPROVAL": {
+        "verdict": "pass",
+        "evidence_contains": "Daniel Okafor"
+      },
+      "GEN-DATE": {
+        "verdict": "pass",
+        "evidence_contains": "12 September 2026"
+      },
+      "GEN-VERSION": {
+        "verdict": "pass",
+        "evidence_contains": "Document owner"
+      },
+      "ISP-01": {
+        "verdict": "pass",
+        "evidence_contains": "published on the company intranet"
+      },
+      "ISP-02": {
+        "verdict": "pass",
+        "evidence_contains": "every 12 months"
+      }
+    }
+  },
+  "bluepeak_policy_photo_package": {
+    "files": [
+      "isp_unsigned.docx",
+      "approval_photo.jpg"
+    ],
+    "doc_type": "information_security_policy",
+    "checks": {
+      "GEN-APPROVAL": {
+        "verdict": "pass",
+        "evidence_contains": "Daniel Okafor"
+      },
+      "GEN-DATE": {
+        "verdict": "pass",
+        "evidence_contains": "12 September 2026"
+      },
+      "GEN-VERSION": {
+        "verdict": "pass",
+        "evidence_contains": "Document owner"
+      },
+      "ISP-01": {
+        "verdict": "pass",
+        "evidence_contains": "published on the company intranet"
+      },
+      "ISP-02": {
+        "verdict": "pass",
+        "evidence_contains": "every 12 months"
+      }
+    }
+  }
+}

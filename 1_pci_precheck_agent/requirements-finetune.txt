@@ -1,0 +1,13 @@
+# Stage 2 (finetune/). Install after requirements.txt:
+#   .venv\Scripts\pip install -r requirements-finetune.txt
+# transformers is held below 5: Nomic's model code (loaded with trust_remote_code) breaks on 5.x.
+# Docling accepts 4.42+, so stage 1 keeps working.
+transformers<5
+sentence-transformers<6
+huggingface-hub<1  # transformers 4.x, fastembed and Docling need hub < 1
+datasets<5  # datasets 5 pulls hub 2.x
+peft
+accelerate
+einops
+google-genai
+rank-bm25

@@ -1,0 +1,118 @@
+<!doctype html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thumbs-down analysis 2026-11-08</title>
+<style>
+  :root { --ink:#1f2933; --muted:#616e7c; --line:#e4e7eb; --bg:#f7f8fa; --ok:#1f7a4d; --warn:#b26b00; --bad:#b42318; --accent:#2f5bb7; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color:var(--ink); background:var(--bg); }
+  main { max-width: 980px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 24px; margin: 0 0 4px; } h2 { font-size: 18px; margin: 28px 0 10px; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .tiles { display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:12px; margin:16px 0; }
+  .tile { background:#fff; border:1px solid var(--line); border-radius:8px; padding:12px 14px; }
+  .tile .n { font-size:26px; font-weight:600; } .tile .l { color:var(--muted); font-size:13px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:16px; margin:12px 0; }
+  .card h3 { margin:0 0 8px; font-size:16px; }
+  .pill { display:inline-block; padding:1px 8px; border-radius:999px; font-size:12px; font-weight:600; margin-right:6px; }
+  .yes { background:#fde8e7; color:var(--bad); } .no { background:#e3f4ea; color:var(--ok); } .partly { background:#fff4de; color:var(--warn); }
+  .cause { background:#eaf0fb; color:var(--accent); } .status { background:#eef0f3; color:var(--muted); }
+  table { width:100%; border-collapse:collapse; background:#fff; border:1px solid var(--line); border-radius:8px; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; font-size:14px; }
+  th { background:#f1f3f6; font-weight:600; }
+  dl { display:grid; grid-template-columns: 170px 1fr; gap:6px 12px; margin:10px 0 0; }
+  dt { color:var(--muted); } dd { margin:0; }
+  blockquote { margin:0; padding:6px 10px; border-left:3px solid var(--line); background:#fafbfc; }
+  a { color: var(--accent); }
+  @media (max-width: 600px) { dl { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Thumbs-down analysis: 2026-11-08</h1>
+  <div class="muted">Automated analysis of every 👎 given on 2026-11-08 · generated 2026-11-09 16:27
+     · <a href="https://us.cloud.langfuse.com/project/cmw8yxa0b03q5ad0nbb5iky8n/sessions/thumbs-down-analysis-2026-11-08">analysis traces in Langfuse</a></div>
+
+  <div class="tiles">
+    <div class="tile"><div class="n">3</div><div class="l">thumbs-down analysed</div></div>
+    <div class="tile"><div class="n">2</div><div class="l">justified</div></div>
+    <div class="tile"><div class="n">0</div><div class="l">partly justified</div></div>
+    <div class="tile"><div class="n">1</div><div class="l">not justified</div></div>
+  </div>
+
+  <h2>Overview</h2>
+  <p>Yesterday’s thumbs‑down review produced two justified rejections out of three total. The first was caused by a retrieval miss that prevented the agent from pulling the document control table, so the retrieval query needs to be reworded; the second stemmed from an overly strict quote‑check that required an exact match, prompting a relaxation of the extraction logic to accept substrings or minor lexical variations. The remaining thumbs‑down was deemed unjustified because the assessor incorrectly claimed the policy met the annual review requirement, so no corrective action is needed. Going forward, the team should prioritize the query adjustment and extraction improvement while continuing to flag any analysis_failed cases for manual review.</p>
+
+  
+  <h2>By root cause</h2>
+  <table>
+    <tr><th>Root cause</th><th>Count</th></tr>
+    <tr><td>assessor error</td><td>1</td></tr><tr><td>quote check</td><td>1</td></tr><tr><td>retrieval miss</td><td>1</td></tr>
+  </table>
+
+  <h2>Each thumbs-down</h2>
+  
+  <div class="card">
+    <h3>GEN-VERSION · irp_clean.pdf</h3>
+    <span class="pill yes">👎 justified: yes</span>
+    <span class="pill cause">retrieval miss</span>
+    <span class="pill status">fix proposed</span>
+    <span class="pill status">demo data</span>
+    <dl>
+      <dt>Agent answered</dt><dd><b>insufficient</b>: The provided excerpts do not contain any statement of a version identifier or a named document owner; therefore there is insufficient evidence to confirm the presence of both.</dd>
+      <dt>Assessor said</dt><dd><b>pass</b> (wrong_chunks): The document control table on page 1 gives the version and the owner.</dd>
+      <dt>Why the LLM answered so</dt><dd>The LLM only saw the three provided excerpts (pages 2) which did not mention a version number or owner; it therefore correctly concluded there was insufficient evidence based on the visible text.</dd>
+      <dt>Evidence</dt><dd><blockquote>d1-c000, irp_clean.pdf, page 1: &#34;Version, 1 = 2.0. Document owner, 1 = Chief Information Security Officer.&#34;</blockquote></dd>
+      <dt>Right passage</dt><dd>d1-c000 (was not given to the LLM)</dd>
+      <dt>Recommended fix</dt><dd><b>reword retrieval query</b>: Adjust the retrieval query so that chunks containing the document control table (e.g., &#34;Version&#34; and &#34;Document owner&#34;) are retrieved.
+        <blockquote>Include terms &#34;Version&#34; and &#34;Document owner&#34; in the retrieval query for GEN-VERSION precheck.</blockquote></dd>
+      <dt>Confidence</dt><dd>97%</dd>
+      <dt>Review</dt><dd>sample-irp_clean-c5365c · <a href="https://us.cloud.langfuse.com/project/cmw8yxa0b03q5ad0nbb5iky8n/sessions/sample-irp_clean-c5365c">traces</a></dd>
+    </dl>
+  </div>
+  
+  <div class="card">
+    <h3>ISP-01 · isp_clean.docx</h3>
+    <span class="pill yes">👎 justified: yes</span>
+    <span class="pill cause">quote check</span>
+    <span class="pill status">fix proposed</span>
+    <span class="pill status">demo data</span>
+    <dl>
+      <dt>Agent answered</dt><dd><b>insufficient</b>: Evidence quote was not found in the document, so this needs a person to check. (The excerpt states the policy is published and communicated to all personnel and that relevant vendors and business partners receive a copy, satisfying the requirement that the policy be published and communicated to all relevant personnel and third parties.)</dd>
+      <dt>Assessor said</dt><dd><b>pass</b> (wrong_judgement): Section 4 says the policy is published on the intranet and communicated to all personnel and vendors.</dd>
+      <dt>Why the LLM answered so</dt><dd>The LLM correctly identified the relevant excerpt but produced a slightly altered quote (omitting &#34;company&#34;, &#34;every&#34;, and &#34;during contract onboarding&#34;), likely due to truncation or paraphrasing, which caused the strict quote‑check to reject the evidence.</dd>
+      <dt>Evidence</dt><dd><blockquote>d1-c004, isp_clean.docx, section &#39;4. Communication of this policy&#39;: &#34;This policy is published on the company intranet and communicated to all personnel at induction and after every update. Relevant vendors and business partners receive a copy during contract onboarding.&#34;</blockquote></dd>
+      <dt>Right passage</dt><dd>d1-c004 (was given to the LLM)</dd>
+      <dt>Recommended fix</dt><dd><b>improve extraction</b>: Modify the quote‑verification step so that the evidence_quote only needs to be a substring of the source excerpt (or allow minor lexical variations) instead of requiring an exact word‑for‑word match.
+        <blockquote>In the quote‑check routine, replace the strict equality test with a case‑insensitive substring search (or fuzzy match) against the retrieved chunk text.</blockquote></dd>
+      <dt>Confidence</dt><dd>97%</dd>
+      <dt>Review</dt><dd>sample-isp_clean-2e46d5 · <a href="https://us.cloud.langfuse.com/project/cmw8yxa0b03q5ad0nbb5iky8n/sessions/sample-isp_clean-2e46d5">traces</a></dd>
+    </dl>
+  </div>
+  
+  <div class="card">
+    <h3>ISP-02 · isp_outdated.pdf</h3>
+    <span class="pill no">👎 justified: no</span>
+    <span class="pill cause">assessor error</span>
+    <span class="pill status">fix proposed</span>
+    <span class="pill status">demo data</span>
+    <dl>
+      <dt>Agent answered</dt><dd><b>fail</b>: The policy states a review interval of three years, which is longer than the required at least once every 12 months, and does not mention updates when business or environment changes.</dd>
+      <dt>Assessor said</dt><dd><b>pass</b> (wrong_judgement): The policy says it is reviewed annually, so this should pass.</dd>
+      <dt>Why the LLM answered so</dt><dd>The LLM was provided with the policy excerpt stating a three‑year review interval. Since PCI DSS 12.1.2 requires a review at least once every 12 months, the LLM correctly concluded the policy fails the requirement.</dd>
+      <dt>Evidence</dt><dd><blockquote>d1-c005, isp_outdated.pdf, page 1: &#34;5. Review\nThis policy will be reviewed every three years by the IT Manager.&#34;</blockquote></dd>
+      <dt>Right passage</dt><dd>d1-c005 (was given to the LLM)</dd>
+      <dt>Recommended fix</dt><dd><b>no action</b>: No correction needed; the assessor&#39;s claim is incorrect. The policy does not meet the annual review requirement.
+        </dd>
+      <dt>Confidence</dt><dd>97%</dd>
+      <dt>Review</dt><dd>sample-isp_outdated-38d88b · <a href="https://us.cloud.langfuse.com/project/cmw8yxa0b03q5ad0nbb5iky8n/sessions/sample-isp_outdated-38d88b">traces</a></dd>
+    </dl>
+  </div>
+  
+  
+</main>
+</body>
+</html>
