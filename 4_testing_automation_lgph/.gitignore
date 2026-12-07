@@ -1,0 +1,6 @@
+.env
+__pycache__/
+.pytest_cache/
+.venv/
+# Generated on every run (and it includes a screenshot of the site you tested)
+reports/

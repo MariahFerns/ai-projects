@@ -1,0 +1,9 @@
+langgraph
+langchain
+streamlit
+python-dotenv
+reportlab               # to generate html/ pdf reports
+playwright
+langchain-google-genai
+
+# after install, run python -m playwright install chromium to install Playwright's browsers
