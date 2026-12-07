@@ -43,6 +43,14 @@ From the project folder, after installing `requirements.txt` and `requirements-f
 .venv\Scripts\python -m finetune.evaluate_retrieval
 ```
 
+**Training takes hours on a CPU** (338 steps, about a minute each), so `train_lora` saves a checkpoint every 10 steps in `models/nomic-pci-lora/checkpoints/` (the last two are kept, about 15 MB each). If it stops, run the same command again: it resumes from the newest complete checkpoint, with the optimizer, learning-rate schedule and data order where they were. `--fresh` starts over; `--max-steps 2 --save-steps 1` is a quick smoke test in a separate folder. To run it in its own window with a log (`models/nomic-pci-lora/train.log`), so closing the editor doesn't stop it:
+
+```powershell
+Start-Process powershell -ArgumentList '-NoExit','-ExecutionPolicy','Bypass','-File','finetune\run_training.ps1'
+```
+
+**Faster: train on a free Kaggle GPU** (about 3 minutes of training on a T4). `train_lora` uses a GPU with mixed precision when there is one. Import [kaggle_train.ipynb](kaggle_train.ipynb) into Kaggle (*Create → New notebook → File → Import notebook*), set *Accelerator* to a GPU and turn *Internet* on, then *Run all*. It clones this repository (the golden data is in it), installs the pinned versions, trains, and leaves `nomic-pci-lora.zip` (~485 MB: the adapter, the merged model and the training log) with a download link. Unzip it into `models/` here and run `evaluate_retrieval`.
+
 `.env` needs `GOOGLE_API_KEY`. Every Gemini response is cached in `golden/cache/`, so reruns are free and repeatable. Delete a cache file to regenerate that one item.
 
 ## Notes
