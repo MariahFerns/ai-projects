@@ -1,6 +1,6 @@
 # Stage 2: fine-tuning the embedding model
 
-Stage 1's baseline showed that most wrong answers came from the **wrong passage being retrieved**, not from the LLM's reasoning. This stage fine-tunes the embedding model (`nomic-ai/nomic-embed-text-v1.5`) with LoRA on a golden dataset that includes **hard negatives**, then measures retrieval before and after. Results: [results.md](results.md).
+Stage 1's baseline showed that most wrong answers came from the **wrong passage being retrieved**, not from the LLM's reasoning. This stage fine-tunes the embedding model (`nomic-ai/nomic-embed-text-v1.5`) with LoRA on a golden dataset that includes **hard negatives**, then measures retrieval before and after. Results: [results.md](results.md). In short (2026-12-07): on 13 unseen documents, the answering passage comes first 92% of the time with the fine-tuned model, against 67% for base Nomic and 77% for base Nomic + BM25 (the agent's current default); in the top 3, 100% against 90% and 98%.
 
 ## Pipeline
 
@@ -59,4 +59,4 @@ Start-Process powershell -ArgumentList '-NoExit','-ExecutionPolicy','Bypass','-F
 - **Versions:** `transformers` is held below 5 because Nomic's own model code (`trust_remote_code`) breaks on 5.x, and `huggingface-hub` below 1 to match. Docling works with both, so stage 1 is unaffected.
 - **Confidentiality:** only synthetic documents and public PCI DSS concepts are sent to Gemini. With real client evidence you would label with a self-hosted model, or use the assessor feedback, which this pipeline already reads.
 - **What fine-tuning can't fix:** wrong judgements on the right passage (that's what assessor corrections are for), bad text extraction, and unclear prechecks. The 👎 *cause* field in the app tells these apart.
-- **Scale:** this is a small synthetic set (≈2,900 triplets) trained on a CPU. The aim is a measured, honest before/after, not a production model.
+- **Scale:** this is a small synthetic set (≈2,900 triplets), trained in 3 minutes on a free GPU (or hours on a CPU). The aim is a measured, honest before/after, not a production model.

@@ -909,7 +909,39 @@ samples/                   synthetic evidence documents (PDF, DOCX, firewall scr
 
 ## Stage 2: fine-tuning the embedding model
 
-See [finetune/README.md](finetune/README.md): a Gemini-built golden dataset with hard negatives (mined, generated and from assessor 👎 feedback), a LoRA fine-tune of `nomic-embed-text-v1.5`, and an evaluation against all-MiniLM-L6-v2, base Nomic and hybrid BM25. The corpus and golden dataset are built; training is paused while stage 1 was upgraded, and results will be added here.
+Stage 1 showed that most wrong answers came from the **wrong passage being retrieved**, not from the LLM's reasoning. So stage 2 teaches the embedding model what a PCI evidence passage that answers a precheck looks like. Details in [finetune/README.md](finetune/README.md):
+
+- **Data:** 30 synthetic documents written by Gemini (24 to train, 6 to test), chunked with the agent's own Docling chunker, and a golden dataset of 2,700 training triplets: a query, the passage that answers it, and a **hard negative** (a passage that looks right but isn't). Hard negatives come from three places: chunks base Nomic wrongly ranks high, near-miss passages Gemini writes, and assessor 👎 feedback.
+- **Training:** LoRA (r=16) on Nomic's attention layers, so only 0.64% of the weights change. 2 epochs, 338 steps: **3 minutes on a free Kaggle T4 GPU** ([finetune/kaggle_train.ipynb](finetune/kaggle_train.ipynb)). Training loss went from 2.30 to 0.87; validation loss on held-out documents from 1.70 at the start of training to 0.73.
+
+**Results (2026-12-07, [finetune/results.md](finetune/results.md)).** 84 queries on 13 documents the model never saw (the 6 test documents and 7 hand-made samples), using the agent's exact catalog queries. *recall@1* = the answering passage is ranked first; *recall@3* = it is in the top 3, which is what the agent reads; *MRR* = 1 / the rank of the first right passage, averaged.
+
+| Model | recall@1 | recall@3 | MRR |
+|---|---|---|---|
+| all-MiniLM-L6-v2 (a common default) | 52% | 76% | 0.683 |
+| Nomic base | 67% | 90% | 0.795 |
+| Nomic base + BM25 (the agent's current default) | 77% | 98% | 0.871 |
+| **Nomic fine-tuned** | **92%** | **100%** | **0.958** |
+| **Nomic fine-tuned + BM25** | **96%** | **100%** | **0.982** |
+
+On the agent's real task with the hand-made samples (is the phrase that proves the answer, from `samples/expected.json`, in the top 3 chunks?):
+
+| Chunking | Model | hit@3 |
+|---|---|---|
+| fixed-size, 400 characters | Nomic base | 85% (47/55) |
+| Docling | all-MiniLM-L6-v2 | 82% (45/55) |
+| Docling | Nomic base | 93% (51/55) |
+| Docling | **Nomic fine-tuned** | **100% (55/55)** |
+
+**What this shows:**
+- The fine-tuned model alone puts the right passage first 92% of the time, against 77% for today's default (base + BM25). With BM25 added it is 96%.
+- It is not just memorising: on training documents it gets 98% recall@1, on unseen ones 92%. A big gap there would mean overfitting.
+- Docling's structure-aware chunks already beat fixed-size chunks with the same model (93% against 85%); fine-tuning closes the rest.
+
+**What it does not show yet:**
+- The test documents were written by the same Gemini prompts as the training ones, so they share a style. The hand-made samples were not, and they reach 100% too, but real client evidence is messier.
+- The answering passages in table 1 were labelled by Gemini. Table 2 does not depend on those labels: its phrases were written by hand.
+- These are retrieval numbers. The full agent run with the fine-tuned model (`EMBED_BACKEND=st-lora`, about 150k LLM tokens) is the next step, to see if better retrieval turns into better verdicts.
 
 ## Licence
 
