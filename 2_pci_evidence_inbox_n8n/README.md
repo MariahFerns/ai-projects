@@ -1,4 +1,5 @@
 # PCI DSS Evidence Inbox (n8n + Gmail push via ngrok)
+[![CI](https://github.com/MariahFerns/ai-projects/actions/workflows/pci-evidence-inbox.yml/badge.svg)](https://github.com/MariahFerns/ai-projects/actions/workflows/pci-evidence-inbox.yml)
 
 An automated front door for a PCI DSS assessment team's shared evidence inbox. Clients email evidence and questions; n8n:
 
