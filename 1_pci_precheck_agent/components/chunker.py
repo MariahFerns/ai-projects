@@ -46,10 +46,11 @@ def _chunker() -> HybridChunker:
 
 
 def _tail(text: str, tokens: int) -> str:
-    """The last whole words of text that make up about `tokens` tokens (counted with the embedding tokenizer)."""
-    count = _chunker().tokenizer.count_tokens
+    """returns the last ~40 tokens of the previous chunk, cut at whole words.
+      That text is put at the start of the next chunk when one long item has been split across both."""
+    count = _chunker().tokenizer.count_tokens  # the Nomic embedding tokenizer
     words = text.split()
-    for start in range(len(words) - 1, -1, -1):
+    for start in range(len(words) - 1, -1, -1): # walk backwards from the last word
         if count(" ".join(words[start:])) >= tokens:
             return " ".join(words[start:])
     return text

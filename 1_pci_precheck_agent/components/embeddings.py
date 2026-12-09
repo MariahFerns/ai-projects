@@ -1,5 +1,4 @@
-"""Nomic embeddings (adapted from ADVANCED/rag_langchain/components/embeddings.py).
-
+"""
 An embedding turns a text into a vector (here 768 numbers) so that texts with similar meaning get
 vectors pointing in similar directions. Retrieval = embed the query, find the closest chunk vectors.
 

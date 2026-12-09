@@ -42,6 +42,8 @@ Compared with Chroma (the usual local vector store), and why pgvector:
       not remove one. LangChain's retriever interface is the same for both, so the choice stays swappable.
 """
 
+import hashlib
+import json
 import re
 from functools import lru_cache
 
@@ -99,16 +101,39 @@ def _sync_collection(kind: str, docs: list[Document], source_id_key: str) -> Ind
     isn't in this run, so entries removed from the source disappear from the index too.
     source_id_key: the metadata field that names where a document came from (one playbook entry, one chunk).
     Returns counts: num_added (embedded), num_skipped (unchanged: not embedded), num_deleted. Each document's id
-    is a hash of its content and metadata, so a changed document is added as new and its old version deleted
+    is the backend plus a hash of its content and metadata (_document_key), so a changed document is added as new and its old version deleted
     (it shows as added + deleted, not as "updated")."""
     manager = _record_manager(kind)
-    if not manager.list_keys(limit=1):
-        # One-time migration: this collection was filled before the indexing API was used, with our own ids
-        # and no records. index() doesn't know those rows, so it would add every document again next to them.
-        # Start the collection empty once; from then on the record manager tracks everything.
+    keys = manager.list_keys()
+    if len(keys) != _collection_rows(kind):
+        # The records and the stored vectors disagree, and index() trusts the records. Start both empty:
+        # - rows without records (a collection filled before the indexing API was used, with our own ids):
+        #   index() would add every document again next to them;
+        # - records without rows (the collection was dropped but its records were kept, seen on 2026-12-07 with
+        #   standard_st-lora): index() would skip those documents as "unchanged" and never embed them again.
         _store(kind).delete_collection()
         _store(kind).create_collection()
-    return index(docs, manager, _store(kind), cleanup="full", source_id_key=source_id_key)
+        manager.delete_keys(keys)
+    return index(docs, manager, _store(kind), cleanup="full", source_id_key=source_id_key,
+                 key_encoder=_document_key)
+
+
+def _document_key(doc: Document) -> str:
+    """The id index() gives a document: a hash of its text and metadata, as by default, but prefixed with the
+    embedding backend. PGVector's id is unique across ALL collections, and on a clash its upsert replaces the
+    vector while keeping the old collection. With the default key the same chunk had the same id in
+    standard_fastembed and standard_st-lora, so indexing the fine-tuned model overwrote the base model's vectors
+    (2026-12-07). Like the evidence ids (add_documents), these now name the backend."""
+    payload = doc.page_content + "\x00" + json.dumps(doc.metadata, sort_keys=True, default=str)
+    return f"{EMBED_BACKEND}:{hashlib.sha256(payload.encode('utf-8')).hexdigest()}"
+
+
+def _collection_rows(kind: str) -> int:
+    """How many vectors the collection holds (0 if it doesn't exist)."""
+    rows = _execute("SELECT count(*) AS n FROM langchain_pg_embedding e "
+                    "JOIN langchain_pg_collection c ON c.uuid = e.collection_id WHERE c.name = %s",
+                    (f"{kind}_{EMBED_BACKEND}",))
+    return rows[0]["n"]
 
 
 def _bm25_tokens(text: str) -> list[str]:

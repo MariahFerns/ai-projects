@@ -76,6 +76,13 @@ def main() -> None:
         result = vector_store.sync_corrections(records.all_corrections())
         check("the corrections are embedded (LangChain indexing API)", result is not None
               and result["num_added"] + result["num_skipped"] >= 7, str(result))
+        # Vector ids are unique across ALL collections, so they must name the backend: with plain content hashes,
+        # indexing the fine-tuned model overwrote the base model's vectors (2026-12-07)
+        keys = vector_store._record_manager("corrections").list_keys()
+        check("indexed ids name the embedding backend, and every record has its vector",
+              bool(keys) and all(k.startswith(f"{vector_store.EMBED_BACKEND}:") for k in keys)
+              and len(keys) == vector_store._collection_rows("corrections"),
+              f"{len(keys)} records, {vector_store._collection_rows('corrections')} vectors")
         ranked = vector_store.search_corrections(CHECK, DATE_EXCERPT[0]["text"], 3)
         check("the similarity search ranks the date correction first for a date excerpt",
               bool(ranked) and ranked[0]["assessor_reason"] == DATE_REASON,
