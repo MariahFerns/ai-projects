@@ -1,0 +1,268 @@
+{
+  "run_at": "2026-12-07T19:27:54",
+  "totals": {
+    "embed_backend": "fastembed",
+    "search_type": "hybrid",
+    "hybrid_vector": "similarity",
+    "bm25_weight": 0.5,
+    "doc_top_k": 3,
+    "documents": 4,
+    "doc_type_accuracy": 1.0,
+    "checks": 20,
+    "verdict_agreement": 1.0,
+    "retrieval_hit_rate": 1.0,
+    "single_files": {
+      "documents": 3,
+      "doc_type_accuracy": 1.0,
+      "checks": 15,
+      "verdict_agreement": 1.0,
+      "retrieval_hit_rate": 1.0
+    },
+    "packages": {
+      "documents": 1,
+      "doc_type_accuracy": 1.0,
+      "checks": 5,
+      "verdict_agreement": 1.0,
+      "retrieval_hit_rate": 1.0
+    },
+    "images": {
+      "documents": 4,
+      "doc_type_accuracy": 1.0,
+      "checks": 20,
+      "verdict_agreement": 1.0,
+      "retrieval_hit_rate": 1.0
+    },
+    "firewall": {
+      "documents": 2,
+      "doc_type_accuracy": 1.0,
+      "checks": 12,
+      "verdict_agreement": 1.0,
+      "retrieval_hit_rate": 1.0
+    },
+    "run": {
+      "llm_model": "qwen/qwen3.8-27b",
+      "input_tokens": 51575,
+      "output_tokens": 5267,
+      "llm_calls": 35,
+      "llm_call_seconds": 342.1,
+      "retries": {
+        "rate_limit": 9,
+        "tool_use_failed": 10
+      },
+      "rate_limit_wait_s": 104.1,
+      "wall_s": 588.3,
+      "wall_minus_waits_s": 484.2
+    }
+  },
+  "samples": {
+    "fw_rules_good.png": {
+      "files": [
+        "fw_rules_good.png"
+      ],
+      "thread_id": "sample-fw_rules_good-a065f5",
+      "doc_type": "firewall_ruleset",
+      "doc_type_ok": true,
+      "asked_type": false,
+      "status": "ready for assessor",
+      "checks": {
+        "FW-01": {
+          "expected": "pass",
+          "evidence_file": "fw_rules_good.png",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "All allow rules into the CDE (rules 10, 30, 40) specify concrete source, destination, and port/service; the only rule using \"any\" is the default deny (666), which is not an allow rule."
+        },
+        "FW-02": {
+          "expected": "pass",
+          "evidence_file": "fw_rules_good.png",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "All outbound allow rules from the CDE (CDE-APP 10.20.5.0/24) name specific destinations and ports: rule 20 to ACQUIRER 203.0.113.50 TCP 443, and rule 30 to DNS 10.30.0.53 UDP 53. No outbound \"any to any\" allow exists; the only \"any\" rule is the default deny (rule 666)."
+        },
+        "FW-03": {
+          "expected": "pass",
+          "evidence_file": "fw_rules_good.png",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The ruleset ends with a final rule (sequence 666) that denies all traffic from any source, any destination, and any service, satisfying the deny-all requirement."
+        },
+        "FW-04": {
+          "expected": "pass",
+          "evidence_file": "fw_rules_good.png",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "Every allow rule (10, 20, 30, 40) has a non-empty comment naming the business need (e.g., card payments, authorisation requests, name resolution, SSH administration). The only rule without a business justification is the default deny, which is not an allow rule."
+        },
+        "FW-05": {
+          "expected": "pass",
+          "evidence_file": "fw_rules_good.png",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The ruleset only allows TCP 443, UDP 53, and TCP 22 (SSH), with a default deny rule. No rules allow Telnet (TCP 23), FTP (TCP 21), plain HTTP (TCP 80), or SNMP v1/v2."
+        },
+        "GEN-DATE": {
+          "expected": "pass",
+          "evidence_file": "fw_rules_good.png",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The document is dated \"Exported 3 November 2026\", which is within 12 months of today (2026-12-07)."
+        }
+      }
+    },
+    "fw_rules_weak.png": {
+      "files": [
+        "fw_rules_weak.png"
+      ],
+      "thread_id": "sample-fw_rules_weak-e5400f",
+      "doc_type": "firewall_ruleset",
+      "doc_type_ok": true,
+      "asked_type": false,
+      "status": "needs rework",
+      "checks": {
+        "FW-01": {
+          "expected": "fail",
+          "evidence_file": "fw_rules_weak.png",
+          "got": "fail",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "Rule 10 \"Web inbound\" allows traffic into the CDE with Source = any and Service = any, which does not name specific sources or ports."
+        },
+        "FW-02": {
+          "expected": "fail",
+          "evidence_file": "fw_rules_weak.png",
+          "got": "fail",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The outbound rule from the CDE (rule 30, \"App outbound\") allows traffic from CDE-NET 10.20.0.0/16 to Destination = any with Service = any, which is an \"any to any\" outbound allow that does not name specific destinations or ports."
+        },
+        "FW-03": {
+          "expected": "fail",
+          "evidence_file": "fw_rules_weak.png",
+          "got": "fail",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The ruleset's final rule (rule 40, \"Payments in\") is an allow rule, not a deny-all. There is no final rule denying all traffic not matched by earlier rules."
+        },
+        "FW-04": {
+          "expected": "fail",
+          "evidence_file": "fw_rules_weak.png",
+          "got": "fail",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "Several allow rules have empty comments (rules 10, 20, 30), so not every allow rule has a business justification."
+        },
+        "FW-05": {
+          "expected": "fail",
+          "evidence_file": "fw_rules_weak.png",
+          "got": "fail",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "Rule 20 allows Telnet (TCP 23) from CORP into the CDE with an empty comment, so no security controls are documented for this insecure service."
+        },
+        "GEN-DATE": {
+          "expected": "pass",
+          "evidence_file": "fw_rules_weak.png",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The document is dated \"Exported 28 October 2026\", which is within 12 months of today (2026-12-07)."
+        }
+      }
+    },
+    "approval_photo.jpg": {
+      "files": [
+        "approval_photo.jpg"
+      ],
+      "thread_id": "sample-approval_photo-fa388d",
+      "doc_type": "information_security_policy",
+      "doc_type_ok": true,
+      "asked_type": false,
+      "status": "needs rework",
+      "checks": {
+        "GEN-APPROVAL": {
+          "expected": "pass",
+          "evidence_file": "approval_photo.jpg",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The document is approved by a named management member (Daniel Okafor, Chief Executive Officer) with an explicit approval date and signature."
+        },
+        "GEN-DATE": {
+          "expected": "pass",
+          "evidence_file": "approval_photo.jpg",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The document states an effective date of 12 September 2026, which is within 12 months of today (2026-12-07)."
+        },
+        "GEN-VERSION": {
+          "expected": "pass",
+          "evidence_file": "approval_photo.jpg",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The document states version 3.3 and names the document owner as Chief Information Security Officer."
+        }
+      }
+    },
+    "bluepeak_policy_photo_package": {
+      "files": [
+        "isp_unsigned.docx",
+        "approval_photo.jpg"
+      ],
+      "thread_id": "sample-bluepeak_policy_photo_package-735186",
+      "doc_type": "information_security_policy",
+      "doc_type_ok": true,
+      "asked_type": false,
+      "status": "needs rework",
+      "checks": {
+        "GEN-APPROVAL": {
+          "expected": "pass",
+          "evidence_file": "approval_photo.jpg",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The approval page names Daniel Okafor, Chief Executive Officer (a management role), with an approval date of 12 September 2026 and a signature."
+        },
+        "GEN-DATE": {
+          "expected": "pass",
+          "evidence_file": "isp_unsigned.docx",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The document states an effective date of 12 September 2026, which is within 12 months of today (2026-12-07)."
+        },
+        "GEN-VERSION": {
+          "expected": "pass",
+          "evidence_file": "isp_unsigned.docx",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The document states version 3.3 and names the owner as Chief Information Security Officer (Priya Raman), satisfying both requirements."
+        },
+        "ISP-01": {
+          "expected": "pass",
+          "evidence_file": "isp_unsigned.docx",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The policy explicitly states it is published on the intranet, communicated to all personnel at induction and after updates, and that relevant vendors and business partners receive a copy during onboarding, satisfying the publication and communication requirement."
+        },
+        "ISP-02": {
+          "expected": "pass",
+          "evidence_file": "isp_unsigned.docx",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "Section 4 states the policy is reviewed at least once every 12 months and updated whenever there are significant changes to the business or technical environment, satisfying both parts of 12.1.2."
+        }
+      }
+    }
+  }
+}

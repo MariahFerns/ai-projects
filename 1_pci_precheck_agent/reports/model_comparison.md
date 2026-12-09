@@ -65,16 +65,23 @@ The reasons are in README *Images*.
 
   About 2.3k GPT-OSS tokens per check, as before.
 
+## Qwen's half: pictures and firewall checks (2026-12-07)
+
+The 4 samples Qwen didn't reach on 2026-12-03 (`fw_rules_good.png`, `fw_rules_weak.png`, `approval_photo.jpg`, the photo package: 20 checks). They ran with today's setup (hybrid search, all the picture fixes), so the comparison is with GPT-OSS's run on 2026-12-06 under the same setup, not with the MMR numbers above.
+
+| | GPT-OSS 120B (2026-12-06) | Qwen 3.8 27B (2026-12-07) |
+|---|---|---|
+| Verdicts right | **20 / 20** | **20 / 20** (no verdict differs) |
+| Retrieval hit | 100% | 100% |
+| Tokens | about 2.3k per check | 56.8k for 20 checks (51.6k in, 5.3k out), about **2.8k per check**; this includes the 4 vision calls, which Qwen makes in both setups |
+| `tool_use_failed` retries | 0 (whole run) | **10** in 35 calls |
+| Rate-limit waits | — | 9 (104 s); 10 min wall-clock |
+
+`reports/run_samples_fastembed_qwen-qwen3.8-27b_subset.json`.
+
 ## Conclusion
 
 - **Keep GPT-OSS 120B as the default.** On the shared 40 checks it was at least as accurate (98% vs 95%) for about half the tokens. On this key that also means about twice as many reviews a day before the 200k daily limit.
 - **Use Qwen for what only it does:** reading pictures (the vision step). Its tokens are spent where they add something GPT-OSS can't.
-- **Caveats:** 40 checks is a small sample, so one verdict is 2.5 points. Qwen's IRP-02 call is defensible, not plainly wrong. Its firewall and picture checks weren't reached.
-- **To finish the comparison** after the daily limit resets (about 100k tokens):
-
-  ```
-  set LLM_MODEL=qwen/qwen3.8-27b
-  .venv\Scripts\python scripts\run_samples.py fw_rules_good.png fw_rules_weak.png approval_photo.jpg bluepeak_policy_photo_package
-  ```
-
-  It writes `run_samples_fastembed_qwen-qwen3.8-27b_subset.json`, with its own token count.
+- **The pictures and firewall checks don't change this** (2026-12-07): Qwen matches GPT-OSS on all 20, but with 10 `tool_use_failed` retries where GPT-OSS had none, and more tokens per check. Accuracy is a tie there; reliability and cost still favour GPT-OSS.
+- **Caveats:** 40 + 20 checks is a small sample, so one verdict is 2.5 to 5 points. Qwen's IRP-02 call is defensible, not plainly wrong. The two halves ran under different retrieval setups (MMR, then hybrid), so they aren't one combined score.
