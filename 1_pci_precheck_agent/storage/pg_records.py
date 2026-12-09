@@ -375,15 +375,15 @@ def decide_thumbs_down_analysis(analysis_id: int, approve: bool, decided_by: str
 
 # ---------- evaluation runs (scripts/run_samples.py) ----------
 
-def record_eval_run(totals: dict, subset: bool) -> None:
-    """One row per run_samples.py run, for the Grafana evaluation dashboard."""
+def record_eval_run(totals: dict, subset: bool, sample_set: str = "main", llm_model: str | None = None) -> None:
+    """One row per run_samples.py run, for the Grafana evaluation dashboard and the release gate."""
     _execute(
         """INSERT INTO eval_runs (embed_backend, search_type, subset, documents, checks, doc_type_accuracy,
-                                  verdict_agreement, retrieval_hit_rate, totals)
-           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+                                  verdict_agreement, retrieval_hit_rate, totals, sample_set, llm_model)
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
         (totals.get("embed_backend"), totals.get("search_type"), subset, totals.get("documents"), totals.get("checks"),
          totals.get("doc_type_accuracy"), totals.get("verdict_agreement"), totals.get("retrieval_hit_rate"),
-         Jsonb(totals, dumps=_dumps)),
+         Jsonb(totals, dumps=_dumps), sample_set, llm_model),
     )
 
 

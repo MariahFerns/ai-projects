@@ -46,7 +46,7 @@
           "rawQuery": true,
           "editorMode": "code",
           "format": "time_series",
-          "rawSql": "SELECT run_at AS time, embed_backend || ' / ' || search_type || ' verdicts' AS metric, verdict_agreement AS value FROM eval_runs WHERE NOT subset AND $__timeFilter(run_at) UNION ALL SELECT run_at, embed_backend || ' / ' || search_type || ' retrieval', retrieval_hit_rate FROM eval_runs WHERE NOT subset AND $__timeFilter(run_at) ORDER BY 1"
+          "rawSql": "SELECT run_at AS time, sample_set || ' / ' || embed_backend || ' / ' || search_type || ' verdicts' AS metric, verdict_agreement AS value FROM eval_runs WHERE NOT subset AND $__timeFilter(run_at) UNION ALL SELECT run_at, sample_set || ' / ' || embed_backend || ' / ' || search_type || ' retrieval', retrieval_hit_rate FROM eval_runs WHERE NOT subset AND $__timeFilter(run_at) ORDER BY 1"
         }
       ],
       "fieldConfig": {
@@ -89,7 +89,7 @@
           "rawQuery": true,
           "editorMode": "code",
           "format": "table",
-          "rawSql": "SELECT verdict_agreement FROM eval_runs WHERE NOT subset ORDER BY run_at DESC LIMIT 1"
+          "rawSql": "SELECT verdict_agreement FROM eval_runs WHERE NOT subset AND sample_set = 'main' ORDER BY run_at DESC LIMIT 1"
         }
       ],
       "fieldConfig": {
@@ -134,7 +134,7 @@
           "rawQuery": true,
           "editorMode": "code",
           "format": "table",
-          "rawSql": "SELECT retrieval_hit_rate FROM eval_runs WHERE NOT subset ORDER BY run_at DESC LIMIT 1"
+          "rawSql": "SELECT retrieval_hit_rate FROM eval_runs WHERE NOT subset AND sample_set = 'main' ORDER BY run_at DESC LIMIT 1"
         }
       ],
       "fieldConfig": {
@@ -179,7 +179,7 @@
           "rawQuery": true,
           "editorMode": "code",
           "format": "table",
-          "rawSql": "SELECT run_at, embed_backend, search_type, subset, documents, checks, round(verdict_agreement::numeric, 3) AS verdicts, round(retrieval_hit_rate::numeric, 3) AS retrieval FROM eval_runs WHERE $__timeFilter(run_at) ORDER BY run_at DESC"
+          "rawSql": "SELECT run_at, sample_set, embed_backend, search_type, COALESCE(llm_model, totals->'run'->>'llm_model') AS llm_model, subset, documents, checks, round(verdict_agreement::numeric, 3) AS verdicts, round(retrieval_hit_rate::numeric, 3) AS retrieval FROM eval_runs WHERE $__timeFilter(run_at) ORDER BY run_at DESC"
         }
       ],
       "fieldConfig": {

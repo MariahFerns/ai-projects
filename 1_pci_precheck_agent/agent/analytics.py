@@ -63,7 +63,8 @@ analytics.check_results: one row per precheck of a review
 
 analytics.eval_runs: one row per evaluation run
   id BIGINT, run_at TIMESTAMPTZ, embed_backend TEXT, search_type TEXT, subset BOOLEAN, documents INT,
-  checks INT, doc_type_accuracy REAL (0-1), verdict_agreement REAL (0-1), retrieval_hit_rate REAL (0-1)
+  checks INT, doc_type_accuracy REAL (0-1), verdict_agreement REAL (0-1), retrieval_hit_rate REAL (0-1),
+  sample_set TEXT ('main' = the standard samples, 'hard' = the harder realistic set), llm_model TEXT
 
 Rules: one SELECT statement (CTEs allowed). No other schemas or tables. A LIMIT is added if missing."""
 

@@ -174,6 +174,10 @@ CREATE TABLE IF NOT EXISTS eval_runs (
     retrieval_hit_rate REAL,
     totals             JSONB
 );
+-- Which sample set (main, or hard: samples/hard/) and which reviewer LLM. The release gate reads only full
+-- main-set runs with the default backend, search type and model
+ALTER TABLE eval_runs ADD COLUMN IF NOT EXISTS sample_set TEXT NOT NULL DEFAULT 'main';
+ALTER TABLE eval_runs ADD COLUMN IF NOT EXISTS llm_model TEXT;
 
 -- ---------- The request trail and token usage (components/request_context.py, components/metrics.py) ----------
 -- One request id follows a request through every hop: the API or the app, the queue, each worker attempt,

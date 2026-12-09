@@ -1,0 +1,93 @@
+{
+  "isp_email_approval_package": {
+    "files": [
+      "isp_v5.docx",
+      "approval_email.pdf"
+    ],
+    "doc_type": "information_security_policy",
+    "checks": {
+      "GEN-APPROVAL": {
+        "verdict": "pass",
+        "evidence_contains": "Approved - please go ahead and publish",
+        "note": "The approval is only in the CFO's reply in the email thread"
+      },
+      "GEN-DATE": {
+        "verdict": "pass",
+        "evidence_contains": "19 October 2026"
+      },
+      "GEN-VERSION": {
+        "verdict": "pass",
+        "evidence_contains": "Head of Information Security (Siobhan Kearney)"
+      },
+      "ISP-01": {
+        "verdict": "pass",
+        "evidence_contains": "has been published on the intranet",
+        "note": "Only the all-staff email shows publication and the supplier copy"
+      },
+      "ISP-02": {
+        "verdict": "pass",
+        "evidence_contains": "look at this policy again each year"
+      },
+      "ISP-04": {
+        "verdict": "pass",
+        "evidence_contains": "accountable executive for information security"
+      }
+    }
+  },
+  "irp_tabletop_package": {
+    "files": [
+      "irp_runbook.docx",
+      "tabletop_report_nov2026.pdf"
+    ],
+    "doc_type": "incident_response_plan",
+    "checks": {
+      "IRP-04": {
+        "verdict": "pass",
+        "evidence_contains": "12 November 2026",
+        "note": "The runbook says it was never exercised, but the later tabletop report shows a test and review in November 2026: the newer evidence wins"
+      },
+      "IRP-01": {
+        "verdict": "pass",
+        "evidence_contains": "card schemes"
+      },
+      "IRP-02": {
+        "verdict": "pass",
+        "evidence_contains": "Isolate the affected web hosts"
+      },
+      "GEN-APPROVAL": {
+        "verdict": "pass",
+        "evidence_contains": "Rohan Mehta"
+      }
+    }
+  },
+  "pentest_retest_package": {
+    "files": [
+      "pentest_payment_zone.pdf",
+      "retest_letter.pdf"
+    ],
+    "doc_type": "penetration_test_report",
+    "checks": {
+      "GEN-DATE": {
+        "verdict": "pass",
+        "evidence_contains": "26 June 2026"
+      },
+      "PT-01": {
+        "verdict": "pass",
+        "evidence_contains": "1 to 12 June 2026"
+      },
+      "PT-02": {
+        "verdict": "pass",
+        "evidence_contains": "every network entry point into the payment zone"
+      },
+      "PT-03": {
+        "verdict": "pass",
+        "evidence_contains": "out-of-scope VLANs"
+      },
+      "PT-04": {
+        "verdict": "pass",
+        "evidence_contains": "confirm both are remediated",
+        "note": "Open in the report; fixed and retested only in the letter"
+      }
+    }
+  }
+}

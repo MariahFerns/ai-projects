@@ -139,12 +139,28 @@ def previous_go_release(version: str) -> dict | None:
     return best
 
 
+def evaluates_shipped_setup(row: dict) -> bool:
+    """Is this eval_runs row an evaluation of what ships: a full run of the main sample set with the default
+    embedding backend, search type and LLM? Runs of other setups, of the hard set or of a few samples are
+    experiments: they stay in the history but never count as the release's evaluation.
+    (Rows from before llm_model was recorded have no model: they were made with the default.)"""
+    from config import DEFAULT_EMBED_BACKEND, DEFAULT_LLM_MODEL, DEFAULT_RETRIEVAL_SEARCH_TYPE
+    return ((row.get("sample_set") or "main") == "main" and not row.get("subset")
+            and row.get("embed_backend") == DEFAULT_EMBED_BACKEND
+            and row.get("search_type") == DEFAULT_RETRIEVAL_SEARCH_TYPE
+            and (row.get("llm_model") or DEFAULT_LLM_MODEL) == DEFAULT_LLM_MODEL)
+
+
 def collect_eval(version: str) -> dict:
     from storage import pg_records as records
-    rows = records._execute("""SELECT run_at, embed_backend, search_type, subset, documents, checks,
-                                      doc_type_accuracy, verdict_agreement, retrieval_hit_rate
-                               FROM eval_runs ORDER BY run_at DESC LIMIT 5""")
-    history = [{**r, "run_at": r["run_at"].isoformat(timespec="seconds")} for r in rows]
+    # The model is a column since the hard set came in; before that it was only in totals.run
+    rows = records._execute("""SELECT run_at, embed_backend, search_type, subset, sample_set,
+                                      COALESCE(llm_model, totals->'run'->>'llm_model') AS llm_model, documents,
+                                      checks, doc_type_accuracy, verdict_agreement, retrieval_hit_rate
+                               FROM eval_runs ORDER BY run_at DESC LIMIT 50""")
+    rows = [{**r, "run_at": r["run_at"].isoformat(timespec="seconds")} for r in rows]
+    history = rows[:5]
+    latest = next((r for r in rows if evaluates_shipped_setup(r)), None)
     prev = previous_go_release(version)
     if prev and prev["eval"].get("latest"):
         baseline = {**prev["eval"]["latest"], "source": f"release {prev['version']}"}
@@ -155,7 +171,7 @@ def collect_eval(version: str) -> dict:
                     "verdict_agreement": tot["verdict_agreement"], "retrieval_hit_rate": tot["retrieval_hit_rate"],
                     "doc_type_accuracy": tot["doc_type_accuracy"], "source": "reports/stage1_baseline.json"}
     when, which = last_change(EVAL_SENSITIVE)
-    return {"latest": history[0] if history else None, "history": history, "baseline": baseline,
+    return {"latest": latest, "history": history, "baseline": baseline,
             "last_code_change": when, "last_code_change_file": which}
 
 

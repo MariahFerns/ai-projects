@@ -44,5 +44,6 @@ WHERE jsonb_typeof(r.results) = 'array';
 -- One row per evaluation run (scripts/run_samples.py)
 CREATE OR REPLACE VIEW analytics.eval_runs AS
 SELECT id, run_at, embed_backend, search_type, subset, documents, checks,
-       doc_type_accuracy, verdict_agreement, retrieval_hit_rate
+       doc_type_accuracy, verdict_agreement, retrieval_hit_rate,
+       sample_set, COALESCE(llm_model, totals->'run'->>'llm_model') AS llm_model
 FROM eval_runs;

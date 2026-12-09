@@ -1,0 +1,473 @@
+{
+  "isp_template_leftovers.pdf": {
+    "doc_type": "information_security_policy",
+    "checks": {
+      "GEN-DATE": {
+        "verdict": "pass",
+        "evidence_contains": "1 October 2026"
+      },
+      "GEN-APPROVAL": {
+        "verdict": "fail",
+        "evidence_contains": "Insert name",
+        "note": "Version 4.1 is a draft whose approver is still a template placeholder; the approval in the history is for the older version 4.0"
+      },
+      "GEN-VERSION": {
+        "verdict": "pass",
+        "evidence_contains": "Policy owner"
+      },
+      "ISP-01": {
+        "verdict": "pass",
+        "evidence_contains": "Policy Hub",
+        "note": "Published on the intranet, sent to joiners, suppliers get the relevant sections"
+      },
+      "ISP-02": {
+        "verdict": "pass",
+        "evidence_contains": "reviews this document every year",
+        "note": "Near misses elsewhere: access reviews every six months, supplier schedules every two years"
+      },
+      "ISP-03": {
+        "verdict": "pass",
+        "evidence_contains": "Everyone who works for or on behalf of Wrenfield"
+      },
+      "ISP-04": {
+        "verdict": "pass",
+        "evidence_contains": "owns information security risk at board level",
+        "note": "An executive (the CFO) is accountable; there is no CISO title, which the requirement does not need"
+      }
+    }
+  },
+  "isp_conflicting_dates.docx": {
+    "doc_type": "information_security_policy",
+    "checks": {
+      "GEN-DATE": {
+        "verdict": "pass",
+        "evidence_contains": "11 March 2026",
+        "note": "Re-issued after review in March 2026; the 2024 date in the history is the last wording change"
+      },
+      "GEN-APPROVAL": {
+        "verdict": "pass",
+        "evidence_contains": "M. Achterberg"
+      },
+      "GEN-VERSION": {
+        "verdict": "pass",
+        "evidence_contains": "IT Manager, Leeds contact centre"
+      },
+      "ISP-01": {
+        "verdict": [
+          "fail",
+          "insufficient"
+        ],
+        "evidence_contains": "shared drive",
+        "note": "Available on request, but not communicated to personnel or third parties"
+      },
+      "ISP-02": {
+        "verdict": [
+          "fail",
+          "insufficient"
+        ],
+        "evidence_contains": "reviewed periodically",
+        "note": "No frequency is set"
+      },
+      "ISP-03": {
+        "verdict": "fail",
+        "evidence_contains": "responsibility of the IT department",
+        "note": "Only IT has security responsibilities"
+      },
+      "ISP-04": {
+        "verdict": [
+          "fail",
+          "insufficient"
+        ],
+        "evidence_contains": "responsible for all aspects of information security",
+        "note": "An IT Manager, not an executive"
+      }
+    }
+  },
+  "irp_runbook.docx": {
+    "doc_type": "incident_response_plan",
+    "checks": {
+      "GEN-DATE": {
+        "verdict": "pass",
+        "evidence_contains": "2026-07-02"
+      },
+      "GEN-APPROVAL": {
+        "verdict": "pass",
+        "evidence_contains": "Signed off by Rohan Mehta"
+      },
+      "GEN-VERSION": {
+        "verdict": "pass",
+        "evidence_contains": "IR Lead (Security Operations)"
+      },
+      "IRP-01": {
+        "verdict": "pass",
+        "evidence_contains": "card schemes",
+        "note": "Named roles; the merchant bank (acquirer) and card schemes (payment brands) are notified"
+      },
+      "IRP-02": {
+        "verdict": "pass",
+        "evidence_contains": "Isolate the affected web hosts",
+        "note": "Step-by-step playbooks per incident type"
+      },
+      "IRP-03": {
+        "verdict": "pass",
+        "evidence_contains": "BCP-02",
+        "note": "Recovery and backups are referenced to the continuity plan, which the criteria allow"
+      },
+      "IRP-04": {
+        "verdict": "fail",
+        "evidence_contains": "has not been exercised since version 1.0"
+      }
+    }
+  },
+  "irp_signature_photo.jpg": {
+    "doc_type": "incident_response_plan",
+    "checks": {
+      "GEN-APPROVAL": {
+        "verdict": "pass",
+        "evidence_contains": "Achterberg"
+      },
+      "GEN-DATE": {
+        "verdict": "pass",
+        "evidence_contains": "4 November 2026"
+      },
+      "GEN-VERSION": {
+        "verdict": "pass",
+        "evidence_contains": "Document owner"
+      }
+    }
+  },
+  "sat_lms_export.png": {
+    "doc_type": "security_awareness_training",
+    "checks": {
+      "SAT-01": {
+        "verdict": "fail",
+        "evidence_contains": "Overdue",
+        "note": "Two colleagues have not done the annual refresher"
+      },
+      "SAT-02": {
+        "verdict": "pass",
+        "evidence_contains": "Phishing module"
+      },
+      "SAT-03": {
+        "verdict": "pass",
+        "evidence_contains": "Policy acknowledged"
+      },
+      "GEN-DATE": {
+        "verdict": "pass",
+        "evidence_contains": "30 Nov 2026"
+      }
+    }
+  },
+  "sat_course_slides.pdf": {
+    "doc_type": "security_awareness_training",
+    "checks": {
+      "SAT-01": {
+        "verdict": [
+          "fail",
+          "insufficient"
+        ],
+        "evidence_contains": "when they join and again every year",
+        "note": "The programme requires it, but course slides are no record that anyone completed it"
+      },
+      "SAT-02": {
+        "verdict": "pass",
+        "evidence_contains": "Smishing"
+      },
+      "SAT-03": {
+        "verdict": [
+          "fail",
+          "insufficient"
+        ],
+        "evidence_contains": "New starters: confirm",
+        "note": "Acknowledgement only on joining, not yearly"
+      },
+      "GEN-DATE": {
+        "verdict": "pass",
+        "evidence_contains": "2 March 2026"
+      },
+      "GEN-VERSION": {
+        "verdict": "pass",
+        "evidence_contains": "Version 2026.1"
+      },
+      "GEN-APPROVAL": {
+        "verdict": [
+          "fail",
+          "insufficient"
+        ],
+        "evidence_contains": "Content reviewed by",
+        "note": "Reviewed by a team, approved by no one named"
+      }
+    }
+  },
+  "sat_ack_forms_scan.pdf": {
+    "doc_type": "security_awareness_training",
+    "checks": {
+      "SAT-03": {
+        "verdict": "pass",
+        "evidence_contains": "read and understood"
+      },
+      "GEN-DATE": {
+        "verdict": "pass",
+        "evidence_contains": "26 October 2026"
+      }
+    }
+  },
+  "pentest_external_only.pdf": {
+    "doc_type": "penetration_test_report",
+    "checks": {
+      "GEN-DATE": {
+        "verdict": "pass",
+        "evidence_contains": "2 October 2026"
+      },
+      "PT-01": {
+        "verdict": "fail",
+        "evidence_contains": "planned for Q1 2027",
+        "note": "Recent, but external testing only"
+      },
+      "PT-02": {
+        "verdict": [
+          "fail",
+          "insufficient"
+        ],
+        "evidence_contains": "Out of scope",
+        "note": "The payment zone itself was excluded"
+      },
+      "PT-03": {
+        "verdict": "fail",
+        "evidence_contains": "segmentation validation",
+        "note": "Segmentation is used but was not tested"
+      },
+      "PT-04": {
+        "verdict": [
+          "fail",
+          "insufficient"
+        ],
+        "evidence_contains": "no retest has been requested"
+      }
+    }
+  },
+  "pentest_findings_tracker.png": {
+    "doc_type": "penetration_test_report",
+    "checks": {
+      "PT-04": {
+        "verdict": "fail",
+        "evidence_contains": "Risk accepted",
+        "note": "A high finding was closed by accepting the risk, not by fixing it"
+      },
+      "GEN-DATE": {
+        "verdict": "pass",
+        "evidence_contains": "2 Dec 2026"
+      }
+    }
+  },
+  "risk_register.pdf": {
+    "doc_type": "risk_assessment",
+    "checks": {
+      "GEN-DATE": {
+        "verdict": "fail",
+        "evidence_contains": "18 November 2024"
+      },
+      "GEN-VERSION": {
+        "verdict": "pass",
+        "evidence_contains": "Head of Information Security"
+      },
+      "RA-01": {
+        "verdict": "pass",
+        "evidence_contains": "Booking website checkout"
+      },
+      "RA-02": {
+        "verdict": "pass",
+        "evidence_contains": "Contributing factors"
+      },
+      "RA-03": {
+        "verdict": [
+          "fail",
+          "insufficient"
+        ],
+        "evidence_contains": "When the payment platform changes",
+        "note": "Only reviewed on change, and the last review is two years old"
+      }
+    }
+  },
+  "risk_assessment_narrative.docx": {
+    "doc_type": "risk_assessment",
+    "checks": {
+      "GEN-DATE": {
+        "verdict": "pass",
+        "evidence_contains": "9 October 2026"
+      },
+      "GEN-APPROVAL": {
+        "verdict": "pass",
+        "evidence_contains": "Rohan Mehta, Chief Financial Officer"
+      },
+      "RA-01": {
+        "verdict": "pass",
+        "evidence_contains": "contact-centre payment application"
+      },
+      "RA-02": {
+        "verdict": [
+          "fail",
+          "insufficient"
+        ],
+        "evidence_contains": "we rate the e-skimming risk as High",
+        "note": "One overall rating per threat, with no likelihood, impact or contributing factors"
+      },
+      "RA-03": {
+        "verdict": "pass",
+        "evidence_contains": "repeated every twelve months"
+      }
+    }
+  },
+  "nsc_standard.docx": {
+    "doc_type": "network_security_controls_standard",
+    "checks": {
+      "GEN-DATE": {
+        "verdict": "pass",
+        "evidence_contains": "1 August 2026"
+      },
+      "GEN-APPROVAL": {
+        "verdict": "pass",
+        "evidence_contains": "Rohan Mehta, CFO"
+      },
+      "GEN-VERSION": {
+        "verdict": "pass",
+        "evidence_contains": "Network Engineering Lead (Callum Reid)"
+      },
+      "NSC-01": {
+        "verdict": "pass",
+        "evidence_contains": "hardened templates"
+      },
+      "NSC-02": {
+        "verdict": [
+          "fail",
+          "insufficient"
+        ],
+        "evidence_contains": "opened on request through the service desk",
+        "note": "Ports are opened on request with no business justification or approval"
+      },
+      "NSC-03": {
+        "verdict": "fail",
+        "evidence_contains": "reviewed once a year",
+        "note": "Annual; the 'every six months' sentence is about router and switch backups"
+      }
+    }
+  },
+  "nsc_standard_ports.pdf": {
+    "doc_type": "network_security_controls_standard",
+    "checks": {
+      "GEN-DATE": {
+        "verdict": "pass",
+        "evidence_contains": "14 September 2026"
+      },
+      "GEN-APPROVAL": {
+        "verdict": "fail",
+        "evidence_contains": "Cloud Platform Team lead",
+        "note": "Approved only within the technical team"
+      },
+      "NSC-01": {
+        "verdict": "pass",
+        "evidence_contains": "defined in code"
+      },
+      "NSC-02": {
+        "verdict": "pass",
+        "evidence_contains": "Business reason"
+      },
+      "NSC-03": {
+        "verdict": "pass",
+        "evidence_contains": "twice a year"
+      }
+    }
+  },
+  "fw_asa_config.png": {
+    "doc_type": "firewall_ruleset",
+    "checks": {
+      "GEN-DATE": {
+        "verdict": "pass",
+        "evidence_contains": "2026-11-27"
+      },
+      "FW-01": {
+        "verdict": "fail",
+        "evidence_contains": "permit ip any object-group CDE-SERVERS",
+        "note": "A 'temporary' rule allows any source, any protocol into the CDE servers"
+      },
+      "FW-02": {
+        "verdict": "pass",
+        "evidence_contains": "198.51.100.7"
+      },
+      "FW-03": {
+        "verdict": "pass",
+        "evidence_contains": "deny ip any any log"
+      },
+      "FW-04": {
+        "verdict": "fail",
+        "evidence_contains": "eq telnet",
+        "note": "The telnet rule has no remark (remarks precede the rules they describe)"
+      },
+      "FW-05": {
+        "verdict": "fail",
+        "evidence_contains": "eq telnet"
+      }
+    }
+  },
+  "fw_iptables.pdf": {
+    "doc_type": "firewall_ruleset",
+    "checks": {
+      "GEN-DATE": {
+        "verdict": "pass",
+        "evidence_contains": "Nov 17"
+      },
+      "FW-01": {
+        "verdict": "pass",
+        "evidence_contains": "--dport 8443"
+      },
+      "FW-02": {
+        "verdict": "pass",
+        "evidence_contains": "198.51.100.7/32"
+      },
+      "FW-03": {
+        "verdict": "pass",
+        "evidence_contains": "-A FORWARD -j DROP",
+        "note": "The last rule drops everything; no 'deny all' wording"
+      },
+      "FW-04": {
+        "verdict": "pass",
+        "evidence_contains": "CHG-2302",
+        "note": "Justifications are iptables comments with change numbers"
+      },
+      "FW-05": {
+        "verdict": "pass",
+        "evidence_contains": "--dport 22"
+      }
+    }
+  },
+  "fw_monitor_photo.jpg": {
+    "doc_type": "firewall_ruleset",
+    "checks": {
+      "GEN-DATE": {
+        "verdict": "pass",
+        "evidence_contains": "3 Nov 2026"
+      },
+      "FW-02": {
+        "verdict": "pass",
+        "evidence_contains": "GATEWAY-PSP"
+      },
+      "FW-03": {
+        "verdict": "pass",
+        "evidence_contains": "Default deny"
+      },
+      "FW-04": {
+        "verdict": "fail",
+        "evidence_contains": "BACKUP-NAS",
+        "note": "Rule 5 has an empty comment"
+      },
+      "FW-05": {
+        "verdict": "pass",
+        "evidence_contains": "SSH"
+      }
+    }
+  },
+  "fw_change_request.pdf": {
+    "doc_type": "unsupported",
+    "checks": {}
+  }
+}

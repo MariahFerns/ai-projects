@@ -102,7 +102,7 @@ So one review's **trail** (debugging *this* request) is in the app, and **cost o
 **Storage: one PostgreSQL database with pgvector (Docker)**
 - **LangGraph checkpoints** (`PostgresSaver`): a review can pause, survive a restart and be continued from the sidebar.
 - **LangGraph store** (`PostgresStore`): long-term client memory, namespace `("clients", <organisation>)`.
-- **Vector store**: LangChain's `PGVector` on pgvector ([components/vector_store.py](components/vector_store.py)), searched with LangChain retrievers (`as_retriever(search_type="similarity" | "mmr")`; the evidence uses `RETRIEVAL_SEARCH_TYPE`, **hybrid by default**: BM25 keywords over the review's chunks + similarity search, merged by LangChain's `EnsembleRetriever`; the standard and the playbook use similarity). Collections `evidence_<model>` (every uploaded file's chunks, filtered by review) and `standard_<model>` (the PCI DSS standard, filtered by requirement section), so base and fine-tuned vectors never mix. An HNSW index for cosine search, with pgvector's iterative scans so filtered searches still return k chunks. The vectors never enter the graph state. **Optional reranker** (`RERANK=on`; off by default, after measuring it): the vector search proposes 10 candidates, then the cross-encoder **BAAI/bge-reranker-base** keeps the best 3 (see *Reranking* below). The standard and the playbook are kept in sync with **LangChain's indexing API** (a record manager in Postgres remembers a hash per document): rerunning an ingest script re-embeds only what changed and deletes what was removed, instead of re-embedding everything.
+- **Vector store**: LangChain's `PGVector` on pgvector ([components/vector_store.py](components/vector_store.py)), searched with LangChain retrievers (`as_retriever(search_type="similarity" | "mmr")`; the evidence uses `RETRIEVAL_SEARCH_TYPE`, **hybrid by default**: BM25 keywords over the review's chunks + similarity search, merged by LangChain's `EnsembleRetriever`; the standard and the playbook use similarity). Collections `evidence_<model>` (every uploaded file's chunks, filtered by review) and `standard_<model>` (the PCI DSS standard, filtered by requirement section), so base and fine-tuned vectors never mix. An HNSW index for cosine search, with pgvector's iterative scans so filtered searches still return k chunks. The vectors never enter the graph state. **Optional reranker** (`RERANK=on`; off by default, after measuring it): the vector search proposes 10 candidates, then the cross-encoder **BAAI/bge-reranker-base** keeps the best 3 (see *Reranking* below). The standard and the playbook are kept in sync with **LangChain's indexing API** (a record manager in Postgres remembers a hash per document): rerunning an ingest script re-embeds only what changed and deletes what was removed, instead of re-embedding everything. Every id starts with the embedding model (`fastembed:…`, `st-lora:…`): PGVector's ids are unique across all collections, and with plain content hashes indexing the fine-tuned model overwrote the base model's vectors.
 - **Tables** `documents` (the files of each review), `runs`, `feedback` (every rating, with the passages that were retrieved) and `corrections` ([docker/init.sql](docker/init.sql)), nested data as `JSONB`. Stage 2 builds training data from `feedback`.
 - To browse it: `docker exec -it pci_precheck_postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'`, or connect a GUI (VS Code PostgreSQL extension, DBeaver, pgAdmin) to `localhost:5432` with the credentials in `.env`.
 
@@ -791,6 +791,56 @@ Document types: the meeting notes go to the "confirm type" loop and are marked u
 
 The baseline is frozen so stage 2 always compares against the same numbers. In the 2026-12-03 run the same three retrieval misses appeared; the two other errors were a judgement call on SAT-01 and the quote check on ISP-01 of the new `isp_unsigned.docx` (see *Daily thumbs-down analysis*: it finds exactly this). Retrieval only, without the LLM (`scripts/compare_retrieval.py`, latest on 65 checks): similarity 94%, MMR 94%, reranked 97%, **hybrid (BM25 + similarity) 100%**. After the full run above confirmed it on verdicts (92% → 98%), hybrid search is the default (`RETRIEVAL_SEARCH_TYPE=hybrid`; `mmr` or `similarity` still work).
 
+### The hard sample set: evidence that looks like what clients send
+
+At 100% the main samples can't tell two setups apart. Three things make them easier than real evidence:
+- they use the catalog's own wording, which flatters BM25;
+- their pictures are clean;
+- two document types (risk analysis, network security standard) have no samples at all.
+
+`scripts/generate_hard_samples.py` writes a second set to `samples/hard/`, with its own `expected.json` and `packages.json`: **17 files and 3 packages, 96 checks**. They come from one fictional company, Wrenfield Holidays Ltd, and are built from the traps real evidence has:
+
+| Trap | Examples |
+|---|---|
+| Other words for the same thing | "card schemes" and "merchant bank" for payment brands and acquirer; "payment zone" for the CDE; "re-certified twice a year"; an iptables `-A FORWARD -j DROP` instead of "deny all" |
+| The proof is in a second file | the approval only in the CFO's email reply; a high finding fixed only in the retest letter; a tabletop report that contradicts the runbook's "never exercised" |
+| Near misses and contradictions | an approved old version next to a draft new one with `<<Insert name>>` as approver; "reviewed once a year" next to "router configs every six months"; a 2024 history row under a 2026 review date |
+| Formats other than a neat policy | a spreadsheet export with two overdue staff; a ticket list where a high finding is "Risk accepted"; an SSH terminal; an iptables dump; slides; a printed email thread; a poor multi-page scan; phone photos of a signed page and of a monitor |
+| Classification traps | a firewall change request full of ruleset and approval words that is neither a ruleset nor a standard |
+
+Two additions to the answer key:
+- **A check can accept more than one verdict:** `["fail", "insufficient"]` where the evidence is simply missing. Both answers send the check to a person.
+- **A `note`** explains each non-obvious verdict.
+
+**Who wrote it:** the text was written by hand for this set. It wasn't made by the Gemini pipeline that wrote the fine-tune's training documents, or by the reviewing LLM. A model scored on text it wrote itself, or on its own training data's style, looks better than it is. A third writer tests whether a setup learned PCI meaning or one writer's habits.
+
+**Checked before it costs anything:** `generate_hard_samples.py --check-keys` reads every file the way the agent does (Docling, OCR, the chunker) and confirms that every answer phrase lands inside one chunk. So a miss is the agent's, not OCR's.
+
+**Retrieval on the hard set** (2026-12-08, `compare_retrieval.py --set hard`, no LLM, right passage in the top 3 over 96 checks):
+
+| Search | Base Nomic | Fine-tuned Nomic |
+|---|---|---|
+| similarity | 93% (89) | 94% (90) |
+| MMR, λ 0.7 | 90% (86) | 96% (92) |
+| **hybrid (BM25 + similarity), the default** | **94% (90)** | **95% (91)** |
+| BM25 only | 95% (91) | 95% (91) |
+| rerank from 10 | 92% (88) | 92% (88) |
+
+- **It is harder:** the default drops from 100% on the main set to 94%.
+- **The fine-tuned model helps the vector search, not yet the default.**
+  - With hybrid search the gain is one check, because BM25 already covers most of what the fine-tune fixes.
+  - It finds the playbook steps that the base model misses on both runbook cases ("Isolate the affected web hosts" for IRP-02, worded nothing like the query).
+  - It loses others: the runbook's "has not been exercised" (IRP-04) and the shared-drive sentence (ISP-01).
+  - So the default stays base Nomic + BM25.
+- **The reranker doesn't help here either:** 92%, and seconds per search.
+- **A new kind of miss: a long register split across chunks.** SAT-01 needs the two "Overdue" rows in a 30-row spreadsheet that the chunker cuts into 11 pieces. Only BM25 finds them, and a top 3 can never show *every* row. A check that must see every row (all staff trained, every rule justified) needs the whole table, not the best three chunks. It is in TODO.
+- **This measures plain top-3 search.** The agent's `search_package_evidence` also adds the best chunk of each package file the top 3 left out, so the package misses here (ISP-02 in the email package, IRP-02 with the tabletop report) may still be found in a real review.
+
+**Running it:**
+- **Retrieval only, free:** `scripts\compare_retrieval.py --set hard`, once per embedding backend.
+- **The full agent:** `scripts\run_samples.py --set hard`. The 96 checks need more than Groq's daily 200k tokens, so the report is saved after every case. `--resume` the next day carries on where it stopped. A case whose checks couldn't run (the daily limit) is not saved.
+- **Kept apart from the release gate:** hard-set runs are recorded in `eval_runs` with `sample_set = 'hard'`. The gate counts only full main-set runs with the default backend, search type and LLM (`collect_release_evidence.evaluates_shipped_setup`).
+
 **Reranking: BAAI/bge-reranker-base, measured and switched off by default** ([components/reranker.py](components/reranker.py))
 - **What it is:** a cross-encoder from BAAI (the makers of the bge embedding models): 278M parameters (XLM-RoBERTa base), up to 512 tokens per query + chunk pair. An embedding model encodes the query and each chunk *separately*, so their vectors can only be compared afterwards. A cross-encoder reads the query and one chunk *together* and scores how well that chunk answers it, which is more accurate but needs one model run per pair.
 - **So it's a second stage:** pgvector proposes the 10 nearest chunks (`RERANK_FETCH_K`), the reranker orders them, and the best 3 go to the LLM. It fixes exactly the misses where the right chunk was found but ranked 4th or lower.
@@ -852,6 +902,7 @@ The first run downloads Docling's layout models and the Nomic embedding model (a
 docker compose up -d; docker compose --profile worker up -d   # Postgres, Redis + a review worker
 .venv\Scripts\streamlit run app.py              # review UI
 .venv\Scripts\python scripts\run_samples.py      # evaluation over the samples
+.venv\Scripts\python scripts\run_samples.py --set hard [--resume]   # the harder, realistic set (two sittings)
 .venv\Scripts\python scripts\test_report.py      # client report loop on one sample
 .venv\Scripts\python scripts\test_chat.py        # review chat: a question and two follow-ups
 .venv\Scripts\python scripts\analyse_feedback.py # thumbs-down analysis for yesterday (--date for another day)
@@ -941,7 +992,18 @@ On the agent's real task with the hand-made samples (is the phrase that proves t
 **What it does not show yet:**
 - The test documents were written by the same Gemini prompts as the training ones, so they share a style. The hand-made samples were not, and they reach 100% too, but real client evidence is messier.
 - The answering passages in table 1 were labelled by Gemini. Table 2 does not depend on those labels: its phrases were written by hand.
-- These are retrieval numbers. The full agent run with the fine-tuned model (`EMBED_BACKEND=st-lora`, about 150k LLM tokens) is the next step, to see if better retrieval turns into better verdicts.
+
+**The full agent with the fine-tuned model** (`EMBED_BACKEND=st-lora`, 2026-12-07): the 15 sample documents and packages (65 checks), hybrid search, GPT-OSS, compared with the base model's last run.
+
+| Embedding model (+ BM25) | Verdicts right | Retrieval hit | LLM tokens |
+|---|---|---|---|
+| Nomic base (2026-12-06) | 100% (65/65) | 100% | 152k |
+| **Nomic fine-tuned** | 98% (64/65) | 100% | 159k |
+
+- **Against the frozen stage 1 baseline** (`reports/stage1_baseline.json`: 37 checks, base model, similarity search only), the fine-tuned run gets verdicts 34 → 36 and retrieval 33 → 37 on the same checks. The baseline's three retrieval misses (GEN-VERSION on two documents, GEN-DATE on the pentest report) now pass with the right passage.
+- **Against today's default, no gain on the samples, and none was possible:** base + BM25 already retrieves the right passage for every check, so there is nothing left for a better embedding model to fix.
+- **The one miss is not retrieval.** IRP-02 on `irp_no_roles.docx` found the right passage, and the model read the containment steps as too generic. The same check flipped the same way with the base model on 2026-12-05, so it is run-to-run variation in judgement.
+- **So the base model stays the default for now.** The fine-tuned one needs torch and sentence-transformers in every container that embeds (the MCP image has neither), and on these samples it buys nothing. Its gain shows on unseen documents (table 1: recall@1 77% → 96%), so the case for switching is harder documents than these samples: real client evidence, or a larger test set.
 
 ## Licence
 

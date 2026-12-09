@@ -91,7 +91,8 @@ RERANK_FETCH_K = 10  # candidates the reranker orders (it's too slow to score ev
 # "fastembed" = base Nomic (stage 1); "st-lora" = the stage 2 fine-tuned Nomic.
 # Set EMBED_BACKEND=st-lora in .env to switch the whole agent to the fine-tuned model.
 EMBED_MODEL = "nomic-ai/nomic-embed-text-v1.5"
-EMBED_BACKEND = os.getenv("EMBED_BACKEND", "fastembed")
+DEFAULT_EMBED_BACKEND = "fastembed"  # the release gate reads evaluations made with the defaults
+EMBED_BACKEND = os.getenv("EMBED_BACKEND", DEFAULT_EMBED_BACKEND)
 EMBED_DIM = 768  # length of a Nomic vector (the PGVector embedding column is vector(768))
 # Vectors are stored in Postgres (pgvector) in one collection per EMBED_BACKEND (e.g. evidence_fastembed),
 # so stage 2 never overwrites stage 1's. (Vectors from one model can't be compared with another's queries.)

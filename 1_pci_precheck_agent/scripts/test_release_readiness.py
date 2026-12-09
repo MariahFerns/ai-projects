@@ -80,6 +80,21 @@ def main() -> None:
         s["skipped"] = True
     check("no test suite ran: fails", status(evaluate(e), "tests_pass") == "fail")
 
+    # Which eval_runs row is the release's evaluation (scripts/collect_release_evidence.py): only a full main-set
+    # run of the default setup. A newer hard-set, subset, other-model or other-backend run must not replace it.
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from collect_release_evidence import evaluates_shipped_setup
+    from config import DEFAULT_LLM_MODEL
+    shipped = {"sample_set": "main", "subset": False, "embed_backend": "fastembed", "search_type": "hybrid",
+               "llm_model": DEFAULT_LLM_MODEL}
+    experiments = {"hard set": {"sample_set": "hard"}, "subset": {"subset": True},
+                   "other model": {"llm_model": "qwen/qwen3.8-27b"}, "other backend": {"embed_backend": "st-lora"},
+                   "other search": {"search_type": "mmr"}}
+    check("the default setup's full main-set run is the release's evaluation (also an old row with no model)",
+          evaluates_shipped_setup(shipped) and evaluates_shipped_setup({**shipped, "llm_model": None, "sample_set": None}))
+    check("hard-set, subset, other-model, -backend and -search runs are not",
+          not any(evaluates_shipped_setup({**shipped, **change}) for change in experiments.values()))
+
     print(f"\n{'All checks passed' if not failures else f'{len(failures)} failed: {failures}'}")
     sys.exit(1 if failures else 0)
 

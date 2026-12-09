@@ -6,10 +6,12 @@ vector store, then each expected check's retrieval_query is run through the Lang
 each search type. A hit = one of the k retrieved chunks contains the answer key's proving phrase
 (the same "retrieval hit" scripts/run_samples.py reports). The test chunks are deleted afterwards.
 
-Writes reports/retrieval_search_types.json. Run from the project folder:
-    .venv\\Scripts\\python scripts\\compare_retrieval.py
+Writes reports/retrieval_search_types.json (another embedding backend or the hard set get a suffix,
+e.g. retrieval_search_types_st-lora_hard.json). Run from the project folder:
+    .venv\\Scripts\\python scripts\\compare_retrieval.py [--set hard]
 """
 
+import argparse
 import json
 import sys
 import time
@@ -24,8 +26,10 @@ from components import vector_store  # noqa: E402
 from components.catalog import checks_for  # noqa: E402
 from components.chunker import chunk_document  # noqa: E402
 from components.document_loader import convert  # noqa: E402
-from config import (BASE_DIR, DOC_TOP_K, EMBED_BACKEND, MMR_FETCH_K, RERANK_FETCH_K, RERANKER_MODEL,  # noqa: E402
-                    SAMPLES_DIR)
+from config import (BASE_DIR, DEFAULT_EMBED_BACKEND, DOC_TOP_K, EMBED_BACKEND, MMR_FETCH_K,  # noqa: E402
+                    RERANK_FETCH_K, RERANKER_MODEL, SAMPLES_DIR)
+
+SAMPLE_SETS = {"main": SAMPLES_DIR, "hard": SAMPLES_DIR / "hard"}  # the hard set: scripts/generate_hard_samples.py
 
 # The variants to compare: name -> retriever options. "rerank from n": the vector search proposes n candidates,
 # then the BAAI/bge-reranker-base cross-encoder keeps the best k (the agent's default: from RERANK_FETCH_K = 10)
@@ -44,21 +48,21 @@ VARIANTS = {
 }
 
 
-def load_cases() -> dict:
+def load_cases(sample_dir: Path) -> dict:
     """name -> (files, answer key), for every sample and package that has checks to score."""
-    expected = json.loads((SAMPLES_DIR / "expected.json").read_text(encoding="utf-8"))
-    packages = json.loads((SAMPLES_DIR / "packages.json").read_text(encoding="utf-8"))
+    expected = json.loads((sample_dir / "expected.json").read_text(encoding="utf-8"))
+    packages = json.loads((sample_dir / "packages.json").read_text(encoding="utf-8"))
     cases = {name: ([name], exp) for name, exp in expected.items() if exp["checks"]}
     cases |= {name: (pkg["files"], pkg) for name, pkg in packages.items()}
     return cases
 
 
-def index_case(thread_id: str, files: list[str]) -> list[str]:
+def index_case(thread_id: str, files: list[str], sample_dir: Path) -> list[str]:
     """Chunks the files like load_document does and stores them; returns the chunk ids (for clean-up)."""
     documents, chunks = [], []
     for position, name in enumerate(files, start=1):
         doc_id = f"{thread_id}:d{position}"
-        for c in chunk_document(convert(SAMPLES_DIR / name)):
+        for c in chunk_document(convert(sample_dir / name)):
             chunks.append({**c, "doc_id": doc_id, "file_name": name, "chunk_id": f"d{position}-{c['chunk_id']}",
                            "location": f"{name}, {c['location']}"})
         documents.append({"doc_id": doc_id, "position": position, "file_name": name})
@@ -67,7 +71,11 @@ def index_case(thread_id: str, files: list[str]) -> list[str]:
 
 
 def main() -> None:
-    cases = load_cases()
+    parser = argparse.ArgumentParser(description="Compare retriever search types on the samples (no LLM).")
+    parser.add_argument("--set", dest="sample_set", choices=sorted(SAMPLE_SETS), default="main")
+    args = parser.parse_args()
+    sample_dir = SAMPLE_SETS[args.sample_set]
+    cases = load_cases(sample_dir)
     hits = {v: 0 for v in VARIANTS}  # hit counts per variant
     seconds = {v: 0.0 for v in VARIANTS}  # search time per variant (reranking runs a model per candidate)
     vector_store.search_evidence("warm-up", "warm-up", 1, rerank=True)  # load both models before timing
@@ -75,7 +83,7 @@ def main() -> None:
     for name, (files, exp) in cases.items():
         # A throw-away review id, so these test chunks are kept apart from real reviews (and deleted below)
         thread_id = f"compare-{uuid.uuid4().hex[:8]}"
-        chunk_ids = index_case(thread_id, files)
+        chunk_ids = index_case(thread_id, files, sample_dir)
         # The query each check searches with, exactly as the agent does (from the catalog)
         queries = {c["id"]: c["retrieval_query"] for c in checks_for(exp["doc_type"])}
         details[name] = {}
@@ -102,8 +110,11 @@ def main() -> None:
           f"reranker {RERANKER_MODEL}; the agent reranks from {RERANK_FETCH_K}):")
     for variant, n in hits.items():
         print(f"  {variant:20} {n}/{total} = {n / total:.0%}   {seconds[variant] / total * 1000:6.0f} ms per search")
-    out = BASE_DIR / "reports" / "retrieval_search_types.json"
+    suffix = ("" if EMBED_BACKEND == DEFAULT_EMBED_BACKEND else f"_{EMBED_BACKEND}") + \
+             ("" if args.sample_set == "main" else f"_{args.sample_set}")
+    out = BASE_DIR / "reports" / f"retrieval_search_types{suffix}.json"
     out.write_text(json.dumps({"run_at": datetime.now().isoformat(timespec="seconds"), "embed_backend": EMBED_BACKEND,
+                               "sample_set": args.sample_set,
                                "k": DOC_TOP_K, "fetch_k": MMR_FETCH_K, "reranker": RERANKER_MODEL,
                                "rerank_fetch_k": RERANK_FETCH_K, "checks": total,
                                "hit_rate": {v: n / total for v, n in hits.items()},
