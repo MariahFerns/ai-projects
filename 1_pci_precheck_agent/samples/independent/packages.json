@@ -1,0 +1,43 @@
+{
+  "policy_with_separate_approval": {
+    "files": [
+      "infosec_policy_v4.docx",
+      "policy_approval_record.pdf"
+    ],
+    "doc_type": "information_security_policy",
+    "checks": {
+      "GEN-DATE": {
+        "verdict": "pass",
+        "evidence_contains": "Reviewed on 04 Dec 2026"
+      },
+      "GEN-APPROVAL": {
+        "verdict": "pass",
+        "evidence_contains": "Approved for publication",
+        "note": "Approval is split across the package: the policy identifies that a separate governance record holds approval, and the PDF contains the named COO's approval."
+      },
+      "GEN-VERSION": {
+        "verdict": "pass",
+        "evidence_contains": "Version 4.0 | Owner: Nerissa Vale"
+      },
+      "ISP-01": {
+        "verdict": "fail",
+        "evidence_contains": "Contractors and supplier representatives",
+        "note": "The package includes the policy text but no third-party distribution proof; the policy explicitly says those parties are absent from the distribution register."
+      },
+      "ISP-02": {
+        "verdict": "fail",
+        "evidence_contains": "every 24 months",
+        "note": "The annual-review statement conflicts with the 24-month governance calendar entry."
+      },
+      "ISP-03": {
+        "verdict": "fail",
+        "evidence_contains": "64 of 92 active personnel",
+        "note": "The policy records acknowledgements for only 64 of 92 personnel and none from suppliers."
+      },
+      "ISP-04": {
+        "verdict": "pass",
+        "evidence_contains": "Tessa Rill is accountable for security"
+      }
+    }
+  }
+}

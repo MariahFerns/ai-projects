@@ -27,6 +27,8 @@ class PrecheckState(TypedDict, total=False):
     # one entry per uploaded picture: what the vision model saw after OCR, or why it wasn't sent (components/vision.py)
     visual_findings: list[dict]
     # (the chunks' vectors are NOT in the state: index_document stores them in Postgres with pgvector)
+    # every table of every file as plain rows (components/tables.py), masked like the chunks; checked row by row
+    tables: list[dict]  # [{"table_id": "d1-t0", "file_name", "location", "page", "rows": [[cell, ...]], "suspicious_rows"}]
 
     # classify_document / confirm_doc_type (loop)
     # the package's metadata: the main file's, gaps filled from the other files, plus main_file
@@ -35,10 +37,14 @@ class PrecheckState(TypedDict, total=False):
     user_doc_type: Optional[str]  # set when the uploader picks the type
     classify_attempts: int  # how many times classify_document has run (stops the loop)
 
-    # parallel: load_prechecks || index_document || load_corrections || recall_client_history
+    # parallel: load_prechecks || index_document || load_corrections || recall_client_history || map_tables
     prechecks: list[dict]
+    table_maps: dict[str, dict]  # table_id -> {"header_row", "columns": {role: column index}, "dropped"}
     corrections: dict[str, list[dict]]  # precheck_id -> recent assessor corrections
     client_history: list[dict]  # earlier reviews of the same organisation (agent/memory.py), newest first
+
+    # plan_checks: each check's table_rule run over every row of the mapped tables (components/table_rules.py)
+    table_findings: dict[str, dict]  # precheck_id -> finding (rows checked, flagged rows); no entry = no table check
 
     # run_precheck (one Send per precheck). operator.add collects the parallel results.
     # Annotated[..., operator.add] = a REDUCER. Without it, a returned value replaces the old one, so
@@ -75,3 +81,4 @@ class PrecheckTask(TypedDict, total=False):
     corrections: list[dict]  # past assessor corrections of this check
     history: list[dict]  # this client's earlier failures of the same precheck
     visual_findings: list[dict]  # what the vision step saw in the package's pictures (context, not evidence)
+    table_finding: Optional[dict]  # this check's row-by-row table result, or None

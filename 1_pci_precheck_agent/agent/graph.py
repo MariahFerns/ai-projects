@@ -1,8 +1,9 @@
 """Wires the nodes together.
 
 load_document -> classify_document -(unsure)-> confirm_doc_type -> classify_document   (loop, max 2)
-              -> [load_prechecks || index_document || load_corrections || recall_client_history]   (fan out)
-              -> plan_checks (join)
+              -> [load_prechecks || index_document || load_corrections || recall_client_history || map_tables]
+                 (fan out)
+              -> plan_checks (join; runs each check's table rule over every mapped table row)
               -> run_precheck x N (Send, map) -> verify_evidence (reduce)
               -> assessor_review (interrupt) -> save_feedback -> summarize -> remember_client
               -> request_report (interrupt) -> generate_report -> evaluate_report <-> revise_report   (loop, max 2)
@@ -38,6 +39,7 @@ from agent.nodes import (
     load_corrections,
     load_document,
     load_prechecks,
+    map_tables,
     plan_checks,
     route_after_classify,
     route_after_load,
@@ -70,7 +72,7 @@ def build_graph(checkpointer=None, store=None):
         ("load_document", load_document), ("classify_document", classify_document),
         ("confirm_doc_type", confirm_doc_type), ("load_prechecks", load_prechecks),
         ("index_document", index_document), ("load_corrections", load_corrections),
-        ("recall_client_history", recall_client_history),
+        ("recall_client_history", recall_client_history), ("map_tables", map_tables),
         ("plan_checks", plan_checks), ("run_precheck", run_precheck), ("verify_evidence", verify_evidence),
         ("assessor_review", assessor_review), ("save_feedback", save_feedback), ("summarize", summarize),
         ("remember_client", remember_client), ("request_report", request_report),
@@ -89,7 +91,7 @@ def build_graph(checkpointer=None, store=None):
     builder.add_edge("confirm_doc_type", "classify_document")  # an edge BACK = the loop
 
     # Join, then map: one run_precheck per check, all in parallel
-    builder.add_edge(PARALLEL, "plan_checks")  # join: plan_checks waits for all 4 parallel nodes
+    builder.add_edge(PARALLEL, "plan_checks")  # join: plan_checks waits for all the parallel nodes
     # dispatch_checks returns Send objects (one per check) instead of a node name: the map step
     builder.add_conditional_edges("plan_checks", dispatch_checks, ["run_precheck"])
 

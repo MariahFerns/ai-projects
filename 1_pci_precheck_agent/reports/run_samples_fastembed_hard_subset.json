@@ -1,0 +1,734 @@
+{
+  "run_at": "2026-12-09T18:35:01",
+  "sample_set": "hard",
+  "complete": true,
+  "totals": {
+    "embed_backend": "fastembed",
+    "search_type": "hybrid",
+    "hybrid_vector": "similarity",
+    "bm25_weight": 0.5,
+    "doc_top_k": 3,
+    "documents": 12,
+    "doc_type_accuracy": 1.0,
+    "checks": 38,
+    "verdict_agreement": 0.8947368421052632,
+    "retrieval_hit_rate": 0.7368421052631579,
+    "single_files": {
+      "documents": 12,
+      "doc_type_accuracy": 1.0,
+      "checks": 38,
+      "verdict_agreement": 0.8947368421052632,
+      "retrieval_hit_rate": 0.7368421052631579
+    },
+    "packages": {
+      "documents": 0,
+      "doc_type_accuracy": null,
+      "checks": 0,
+      "verdict_agreement": null,
+      "retrieval_hit_rate": null
+    },
+    "images": {
+      "documents": 2,
+      "doc_type_accuracy": 1.0,
+      "checks": 9,
+      "verdict_agreement": 0.7777777777777778,
+      "retrieval_hit_rate": 0.8888888888888888
+    },
+    "firewall": {
+      "documents": 2,
+      "doc_type_accuracy": 1.0,
+      "checks": 10,
+      "verdict_agreement": 0.9,
+      "retrieval_hit_rate": 0.7
+    },
+    "spreadsheets": {
+      "documents": 10,
+      "doc_type_accuracy": 1.0,
+      "checks": 29,
+      "verdict_agreement": 0.9310344827586207,
+      "retrieval_hit_rate": 0.6896551724137931
+    },
+    "by_doc_type": {
+      "asset_inventory": {
+        "documents": 2,
+        "doc_type_accuracy": 1.0,
+        "checks": 5,
+        "verdict_agreement": 1.0,
+        "retrieval_hit_rate": 0.6
+      },
+      "firewall_ruleset": {
+        "documents": 2,
+        "doc_type_accuracy": 1.0,
+        "checks": 10,
+        "verdict_agreement": 0.9,
+        "retrieval_hit_rate": 0.7
+      },
+      "penetration_test_report": {
+        "documents": 1,
+        "doc_type_accuracy": 1.0,
+        "checks": 1,
+        "verdict_agreement": 1.0,
+        "retrieval_hit_rate": 1.0
+      },
+      "security_awareness_training": {
+        "documents": 2,
+        "doc_type_accuracy": 1.0,
+        "checks": 8,
+        "verdict_agreement": 0.875,
+        "retrieval_hit_rate": 0.75
+      },
+      "third_party_service_providers": {
+        "documents": 2,
+        "doc_type_accuracy": 1.0,
+        "checks": 9,
+        "verdict_agreement": 0.8888888888888888,
+        "retrieval_hit_rate": 0.8888888888888888
+      },
+      "unsupported": {
+        "documents": 1,
+        "doc_type_accuracy": 1.0,
+        "checks": 0,
+        "verdict_agreement": null,
+        "retrieval_hit_rate": null
+      },
+      "vulnerability_scan_report": {
+        "documents": 2,
+        "doc_type_accuracy": 1.0,
+        "checks": 5,
+        "verdict_agreement": 0.8,
+        "retrieval_hit_rate": 0.6
+      }
+    },
+    "run": {
+      "llm_model": "openai/gpt-oss-120b",
+      "input_tokens": 147495,
+      "output_tokens": 35117,
+      "llm_calls": 85,
+      "llm_call_seconds": 895.0,
+      "retries": {
+        "rate_limit": 46,
+        "tool_use_failed": 0
+      },
+      "rate_limit_wait_s": 276.1,
+      "wall_s": 1379.8,
+      "wall_minus_waits_s": 1103.7
+    }
+  },
+  "samples": {
+    "sat_register.xlsx": {
+      "files": [
+        "sat_register.xlsx"
+      ],
+      "thread_id": "sample-sat_register-fdfe1a",
+      "doc_type": "security_awareness_training",
+      "doc_type_ok": true,
+      "asked_type": false,
+      "status": "needs rework",
+      "checks": {
+        "GEN-DATE": {
+          "expected": "pass",
+          "evidence_file": "sat_register.xlsx",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The excerpt shows the document was exported on 30 November 2026, which is within the required 12\u2011month window from today (9 December 2026)."
+        },
+        "SAT-01": {
+          "expected": "fail",
+          "evidence_file": null,
+          "got": "fail",
+          "verdict_ok": true,
+          "retrieval_hit": false,
+          "reason": "The records show at least two employees (Isla McKenzie and Tom Ashworth) are overdue for their annual security awareness refresher, indicating the requirement of annual training is not met for all personnel.",
+          "table": {
+            "rows_checked": 30,
+            "flagged_count": 2,
+            "strict": true
+          }
+        },
+        "SAT-02": {
+          "expected": "pass",
+          "evidence_file": "sat_register.xlsx",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The register shows that employees have completed a specific phishing e\u2011learning module, indicating that phishing is explicitly included in the security awareness training content."
+        },
+        "SAT-03": {
+          "expected": "pass",
+          "evidence_file": "sat_register.xlsx",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The excerpt records a policy acknowledgment date in November 2026 for an employee, which is within the required 12\u2011month period as of 2026\u201112\u201109, demonstrating that personnel acknowledge the security policy annually.",
+          "table": {
+            "rows_checked": 30,
+            "flagged_count": 0,
+            "strict": true
+          }
+        }
+      },
+      "could_not_run": []
+    },
+    "fw_rules_export.csv": {
+      "files": [
+        "fw_rules_export.csv"
+      ],
+      "thread_id": "sample-fw_rules_export-7b1a79",
+      "doc_type": "firewall_ruleset",
+      "doc_type_ok": true,
+      "asked_type": false,
+      "status": "needs rework",
+      "checks": {
+        "FW-01": {
+          "expected": "fail",
+          "evidence_file": null,
+          "got": "fail",
+          "verdict_ok": true,
+          "retrieval_hit": false,
+          "reason": "The allow rule uses \"any\" for source, destination, and service, which does not specify specific sources, destinations, or ports as required.",
+          "table": {
+            "rows_checked": 40,
+            "flagged_count": 1,
+            "strict": false
+          }
+        },
+        "FW-02": {
+          "expected": "fail",
+          "evidence_file": null,
+          "got": "fail",
+          "verdict_ok": true,
+          "retrieval_hit": false,
+          "reason": "The firewall export contains an allow rule (TEMP-ANY-ANY) with source, destination, and service set to \"any\", which permits unrestricted outbound traffic from the CDE and therefore does not meet the requirement for specific destinations and ports.",
+          "table": {
+            "rows_checked": 40,
+            "flagged_count": 1,
+            "strict": false
+          }
+        },
+        "FW-03": {
+          "expected": "pass",
+          "evidence_file": "fw_rules_export.csv",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The firewall ruleset includes a final rule (rule 41) that denies all traffic for any source, destination, and service, satisfying the explicit deny\u2011all requirement."
+        },
+        "FW-04": {
+          "expected": "fail",
+          "evidence_file": "fw_rules_export.csv",
+          "got": "fail",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The export shows allow rules (e.g., CDE-Backup and Corp-Reporting) without a Description/comment, indicating missing business justification, so the requirement is not met.",
+          "table": {
+            "rows_checked": 40,
+            "flagged_count": 2,
+            "strict": true
+          }
+        },
+        "FW-05": {
+          "expected": "fail",
+          "evidence_file": null,
+          "got": "fail",
+          "verdict_ok": true,
+          "retrieval_hit": false,
+          "reason": "The firewall ruleset contains an allow rule for Telnet (TCP 23) into the CDE without any documented security controls, which violates PCI DSS 1.2.6.",
+          "table": {
+            "rows_checked": 40,
+            "flagged_count": 1,
+            "strict": false
+          }
+        }
+      },
+      "could_not_run": []
+    },
+    "pentest_findings.xlsx": {
+      "files": [
+        "pentest_findings.xlsx"
+      ],
+      "thread_id": "sample-pentest_findings-d4dfba",
+      "doc_type": "penetration_test_report",
+      "doc_type_ok": true,
+      "asked_type": false,
+      "status": "needs rework",
+      "checks": {
+        "PT-04": {
+          "expected": "fail",
+          "evidence_file": "pentest_findings.xlsx",
+          "got": "fail",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "A high\u2011severity vulnerability (NA\u2011H\u201102) was marked as risk accepted and was not retested, indicating the exploit was not corrected and verified.",
+          "table": {
+            "rows_checked": 4,
+            "flagged_count": 1,
+            "strict": false
+          }
+        }
+      },
+      "could_not_run": []
+    },
+    "asset_inventory.xlsx": {
+      "files": [
+        "asset_inventory.xlsx"
+      ],
+      "thread_id": "sample-asset_inventory-0ed24b",
+      "doc_type": "asset_inventory",
+      "doc_type_ok": true,
+      "asked_type": false,
+      "status": "needs rework",
+      "checks": {
+        "GEN-DATE": {
+          "expected": "pass",
+          "evidence_file": "asset_inventory.xlsx",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The excerpt shows a verification date of 28 Nov 2026, which is within the last 12 months from today (2026-12-09), satisfying the GEN-DATE requirement."
+        },
+        "INV-01": {
+          "expected": "fail",
+          "evidence_file": null,
+          "got": "fail",
+          "verdict_ok": true,
+          "retrieval_hit": false,
+          "reason": "The inventory row for WH-1004 lacks a Function/Use description, so not every component has a function recorded.",
+          "table": {
+            "rows_checked": 45,
+            "flagged_count": 1,
+            "strict": true
+          }
+        },
+        "INV-02": {
+          "expected": "fail",
+          "evidence_file": "asset_inventory.xlsx",
+          "got": "fail",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The inventory lists WH-1008 as end-of-life with no remediation plan, indicating an unsupported component without a documented remediation or replacement plan, which fails the requirement.",
+          "table": {
+            "rows_checked": 45,
+            "flagged_count": 1,
+            "strict": true
+          }
+        }
+      },
+      "could_not_run": []
+    },
+    "asset_inventory_clean.csv": {
+      "files": [
+        "asset_inventory_clean.csv"
+      ],
+      "thread_id": "sample-asset_inventory_clean-f3a52a",
+      "doc_type": "asset_inventory",
+      "doc_type_ok": true,
+      "asked_type": false,
+      "status": "needs rework",
+      "checks": {
+        "INV-01": {
+          "expected": "pass",
+          "evidence_file": null,
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": false,
+          "reason": "All listed components include a populated Function field, and the automated check reports 0 rows missing a function description, indicating the inventory describes the function/use for every component.",
+          "table": {
+            "rows_checked": 25,
+            "flagged_count": 0,
+            "strict": true
+          }
+        },
+        "INV-02": {
+          "expected": "pass",
+          "evidence_file": "asset_inventory_clean.csv",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "All end-of-life or unsupported components listed have documented remediation or replacement plans, and no component lacks such a plan, satisfying the requirement.",
+          "table": {
+            "rows_checked": 25,
+            "flagged_count": 0,
+            "strict": true
+          }
+        }
+      },
+      "could_not_run": []
+    },
+    "vuln_scan_q4.csv": {
+      "files": [
+        "vuln_scan_q4.csv"
+      ],
+      "thread_id": "sample-vuln_scan_q4-b07bb5",
+      "doc_type": "vulnerability_scan_report",
+      "doc_type_ok": true,
+      "asked_type": false,
+      "status": "needs rework",
+      "checks": {
+        "VS-01": {
+          "expected": "fail",
+          "evidence_file": null,
+          "got": "fail",
+          "verdict_ok": true,
+          "retrieval_hit": false,
+          "reason": "The scan report shows a critical vulnerability (Apache Tomcat AJP Connector Request Injection) that remains in an Active state, indicating it has not been resolved or rescanned as fixed.",
+          "table": {
+            "rows_checked": 20,
+            "flagged_count": 1,
+            "strict": true
+          }
+        },
+        "VS-02": {
+          "expected": "pass",
+          "evidence_file": "vuln_scan_q4.csv",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The vulnerability scan report includes a finding with a 'Last Seen' date of 24\u202fNov\u202f2026, which is within the three\u2011month window preceding today (09\u202fDec\u202f2026), satisfying the requirement for a scan performed within the last three months.",
+          "table": {
+            "rows_checked": 132,
+            "flagged_count": 0,
+            "strict": true
+          }
+        }
+      },
+      "could_not_run": []
+    },
+    "vuln_rescan.xlsx": {
+      "files": [
+        "vuln_rescan.xlsx"
+      ],
+      "thread_id": "sample-vuln_rescan-60f9a9",
+      "doc_type": "vulnerability_scan_report",
+      "doc_type_ok": true,
+      "asked_type": false,
+      "status": "needs rework",
+      "checks": {
+        "GEN-DATE": {
+          "expected": "pass",
+          "evidence_file": null,
+          "got": "insufficient",
+          "verdict_ok": false,
+          "retrieval_hit": false,
+          "reason": "The excerpt shows a finding date within the last 12 months, but it does not provide an explicit document or review date, so the required evidence is missing."
+        },
+        "VS-01": {
+          "expected": "pass",
+          "evidence_file": "vuln_rescan.xlsx",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The rescan report lists the critical (severity 5) vulnerability as Fixed, and the code summary confirms no high or critical vulnerabilities remain unfixed.",
+          "table": {
+            "rows_checked": 16,
+            "flagged_count": 0,
+            "strict": true
+          }
+        },
+        "VS-02": {
+          "expected": "fail",
+          "evidence_file": "vuln_rescan.xlsx",
+          "got": "fail",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The most recent scan date shown is 12 June 2026, which is more than three months before the current date of 9 December 2026, so the scan does not meet the required timeframe.",
+          "table": {
+            "rows_checked": 32,
+            "flagged_count": 1,
+            "strict": true
+          }
+        }
+      },
+      "could_not_run": []
+    },
+    "tpsp_register.xlsx": {
+      "files": [
+        "tpsp_register.xlsx"
+      ],
+      "thread_id": "sample-tpsp_register-f004e6",
+      "doc_type": "third_party_service_providers",
+      "doc_type_ok": true,
+      "asked_type": false,
+      "status": "needs rework",
+      "checks": {
+        "GEN-DATE": {
+          "expected": "pass",
+          "evidence_file": "tpsp_register.xlsx",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The excerpt shows the document was reviewed on 25 Nov 2026, which is within the last 12 months from today (2026-12-09)."
+        },
+        "TPSP-01": {
+          "expected": "pass",
+          "evidence_file": "tpsp_register.xlsx",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "Each listed TPSP includes a specific service description, and the automated check reports zero rows lacking a service description, satisfying requirement 12.8.1.",
+          "table": {
+            "rows_checked": 9,
+            "flagged_count": 0,
+            "strict": true
+          }
+        },
+        "TPSP-02": {
+          "expected": "fail",
+          "evidence_file": "tpsp_register.xlsx",
+          "got": "fail",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The evidence shows Skyline Hosting's contract is pending, meaning no written agreement is in place, violating the requirement that all TPSPs have a written agreement.",
+          "table": {
+            "rows_checked": 9,
+            "flagged_count": 1,
+            "strict": true
+          }
+        },
+        "TPSP-03": {
+          "expected": "fail",
+          "evidence_file": null,
+          "got": "fail",
+          "verdict_ok": true,
+          "retrieval_hit": false,
+          "reason": "The provider Northgate Call Recording has an AOC dated 14/08/2025, which is older than 12 months from the assessment date (2026-12-09), and its compliance status is marked as Expired, indicating the compliance status was not checked within the required 12\u2011month period.",
+          "table": {
+            "rows_checked": 9,
+            "flagged_count": 1,
+            "strict": true
+          }
+        },
+        "TPSP-04": {
+          "expected": "pass",
+          "evidence_file": "tpsp_register.xlsx",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The register lists a responsibility matrix for each provider, indicating that PCI DSS responsibilities are recorded for all providers, and the code check confirms zero providers lack such records.",
+          "table": {
+            "rows_checked": 9,
+            "flagged_count": 0,
+            "strict": true
+          }
+        }
+      },
+      "could_not_run": []
+    },
+    "tpsp_register_clean.csv": {
+      "files": [
+        "tpsp_register_clean.csv"
+      ],
+      "thread_id": "sample-tpsp_register_clean-41602b",
+      "doc_type": "third_party_service_providers",
+      "doc_type_ok": true,
+      "asked_type": false,
+      "status": "needs rework",
+      "checks": {
+        "TPSP-01": {
+          "expected": "pass",
+          "evidence_file": "tpsp_register_clean.csv",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "Each provider entry includes a 'Service provided' field, demonstrating that a description of the service is recorded for every TPSP.",
+          "table": {
+            "rows_checked": 9,
+            "flagged_count": 0,
+            "strict": true
+          }
+        },
+        "TPSP-02": {
+          "expected": "pass",
+          "evidence_file": "tpsp_register_clean.csv",
+          "got": "insufficient",
+          "verdict_ok": false,
+          "retrieval_hit": true,
+          "reason": "Evidence quote was not found in the document, so this needs a person to check. (The automated table check reports no providers lacking a written agreement, and each provider row lists a signed contract or agreement, satisfying the requirement.)",
+          "table": {
+            "rows_checked": 9,
+            "flagged_count": 0,
+            "strict": true
+          }
+        },
+        "TPSP-03": {
+          "expected": "pass",
+          "evidence_file": "tpsp_register_clean.csv",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "All listed providers have AOC dates in 2026, which are within the 12\u2011month window, demonstrating that each TPSP's PCI DSS compliance status was checked at least once in the past year.",
+          "table": {
+            "rows_checked": 9,
+            "flagged_count": 0,
+            "strict": true
+          }
+        },
+        "TPSP-04": {
+          "expected": "pass",
+          "evidence_file": "tpsp_register_clean.csv",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The excerpt shows that each listed provider includes a recorded responsibility matrix, indicating that the PCI DSS responsibilities (which requirements are managed by the provider, the entity, or shared) are documented for all providers, satisfying the requirement.",
+          "table": {
+            "rows_checked": 9,
+            "flagged_count": 0,
+            "strict": true
+          }
+        }
+      },
+      "could_not_run": []
+    },
+    "expenses_q3.xlsx": {
+      "files": [
+        "expenses_q3.xlsx"
+      ],
+      "thread_id": "sample-expenses_q3-d6a5cc",
+      "doc_type": "unsupported",
+      "doc_type_ok": true,
+      "asked_type": true,
+      "status": "unsupported",
+      "checks": {},
+      "could_not_run": []
+    },
+    "sat_lms_export.png": {
+      "files": [
+        "sat_lms_export.png"
+      ],
+      "thread_id": "sample-sat_lms_export-7baaac",
+      "doc_type": "security_awareness_training",
+      "doc_type_ok": true,
+      "asked_type": false,
+      "status": "needs rework",
+      "checks": {
+        "SAT-01": {
+          "expected": "fail",
+          "evidence_file": null,
+          "got": "insufficient",
+          "verdict_ok": false,
+          "retrieval_hit": false,
+          "reason": "Code checked every row and found 2 people overdue for training (status overdue, or no annual training in the last 12 months and not a new joiner), so a person must check this pass. (The training register shows an employee completed induction on hire, a 2026 refresher within the last 12 months, and status marked Complete, indicating compliance with the required training schedule.)",
+          "table": {
+            "rows_checked": 30,
+            "flagged_count": 2,
+            "strict": true
+          }
+        },
+        "SAT-02": {
+          "expected": "pass",
+          "evidence_file": "sat_lms_export.png",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The training register lists a column titled \u201cPhishing module,\u201d showing that phishing awareness is included in the security awareness training content."
+        },
+        "SAT-03": {
+          "expected": "pass",
+          "evidence_file": "sat_lms_export.png",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The spreadsheet records a policy acknowledgment date for each employee within the past 12 months, and the analysis reports zero flagged rows lacking such acknowledgment.",
+          "table": {
+            "rows_checked": 30,
+            "flagged_count": 0,
+            "strict": true
+          }
+        },
+        "GEN-DATE": {
+          "expected": "pass",
+          "evidence_file": "sat_lms_export.png",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The document shows an export/review date of 30 Nov 2026, which is within the last 12 months from today (2026-12-09)."
+        }
+      },
+      "could_not_run": []
+    },
+    "fw_monitor_photo.jpg": {
+      "files": [
+        "fw_monitor_photo.jpg"
+      ],
+      "thread_id": "sample-fw_monitor_photo-fcd638",
+      "doc_type": "firewall_ruleset",
+      "doc_type_ok": true,
+      "asked_type": false,
+      "status": "needs rework",
+      "checks": {
+        "GEN-DATE": {
+          "expected": "pass",
+          "evidence_file": "fw_monitor_photo.jpg",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The excerpt shows a last-modified date of 3 November 2026, which is within the 12\u2011month window from today (9 December 2026)."
+        },
+        "FW-02": {
+          "expected": "pass",
+          "evidence_file": "fw_monitor_photo.jpg",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The outbound allow rule from the CDE (PAY-APP) specifies a specific destination (GATEWAY-PSP) and a specific service (HTTPS), satisfying the requirement that allow rules use specific destinations and ports.",
+          "table": {
+            "rows_checked": 5,
+            "flagged_count": 0,
+            "strict": false
+          }
+        },
+        "FW-03": {
+          "expected": "pass",
+          "evidence_file": "fw_monitor_photo.jpg",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The firewall policy lists a final rule (Cleanup) that matches any source, any destination, any service and has Action = Drop, providing an explicit deny\u2011all rule at the end of the ruleset."
+        },
+        "FW-04": {
+          "expected": "fail",
+          "evidence_file": "fw_monitor_photo.jpg",
+          "got": "fail",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "Rule 5 is an Allow rule but its Comment field is empty, so it lacks a business justification. All Allow rules must have a comment.",
+          "table": {
+            "rows_checked": 5,
+            "flagged_count": 1,
+            "strict": true
+          }
+        },
+        "FW-05": {
+          "expected": "pass",
+          "evidence_file": "fw_monitor_photo.jpg",
+          "got": "insufficient",
+          "verdict_ok": false,
+          "retrieval_hit": true,
+          "reason": "Evidence quote was not found in the document, so this needs a person to check. (The listed firewall rules only allow HTTPS, a custom TCP port, SSH, and SMB; none permit Telnet, FTP, plain HTTP, or SNMP v1/v2, satisfying the requirement.)",
+          "table": {
+            "rows_checked": 5,
+            "flagged_count": 0,
+            "strict": false
+          }
+        }
+      },
+      "could_not_run": []
+    }
+  },
+  "sessions": [
+    {
+      "llm_model": "openai/gpt-oss-120b",
+      "input_tokens": 147495,
+      "output_tokens": 35117,
+      "llm_calls": 85,
+      "llm_call_seconds": 895.0,
+      "retries": {
+        "rate_limit": 46,
+        "tool_use_failed": 0
+      },
+      "rate_limit_wait_s": 276.1,
+      "wall_s": 1379.8,
+      "wall_minus_waits_s": 1103.7
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+﻿Seq,Rule name,Source zone,Source,Destination zone,Destination,Service,Action,Log,Description,Hit count
+1,Web-Inbound,untrust,Internet,dmz,WEB-VIP 198.51.100.10,tcp/443,allow,yes,Public booking website (CHG-3101),7919
+2,Web-to-PayApp,dmz,WEB-TIER 10.10.1.0/27,cde,PAY-APP 10.20.5.0/26,tcp/8443,allow,yes,Checkout calls the payment app (CHG-3102),15838
+3,PayApp-to-PSP,cde,PAY-APP 10.20.5.0/26,untrust,PSP-GW 203.0.113.40,tcp/443,allow,yes,Card authorisations to the PSP (CHG-3103),23757
+4,PayApp-to-DB,cde,PAY-APP 10.20.5.0/26,cde,PAY-DB 10.20.6.10,tcp/5432,allow,yes,Payment app database (CHG-3104),31676
+5,Jump-SSH,mgmt,JUMP-HOSTS 10.30.0.10-11,cde,CDE-SERVERS 10.20.0.0/16,tcp/22,allow,yes,Admin access via jump hosts only (CHG-3110),39595
+6,Legacy-Terminal,corp,CALLCENTRE-PCS 10.40.0.0/22,cde,IVR-01 10.20.7.5,tcp/23,allow,yes,IVR console for call-centre supervisors,47514
+7,CDE-NTP,cde,CDE-SERVERS 10.20.0.0/16,mgmt,NTP-01 10.30.0.5,udp/123,allow,yes,Time sync,5433
+8,CDE-DNS,cde,CDE-SERVERS 10.20.0.0/16,mgmt,DNS-01 10.30.0.53,udp/53,allow,yes,Internal name resolution,13352
+9,CDE-Syslog,cde,CDE-SERVERS 10.20.0.0/16,mgmt,SIEM-01 10.30.0.20,tcp/6514,allow,yes,Logs to the SIEM over TLS,21271
+10,CDE-Backup,cde,PAY-DB 10.20.6.10,mgmt,BACKUP-NAS 10.30.0.40,tcp/445,allow,yes,,29190
+11,CDE-AV,cde,CDE-SERVERS 10.20.0.0/16,mgmt,AV-MGR 10.30.0.30,tcp/8530,allow,yes,Antivirus signature updates,37109
+12,CDE-Patching,cde,CDE-SERVERS 10.20.0.0/16,mgmt,WSUS-01 10.30.0.31,tcp/8531,allow,yes,Windows patches over TLS,45028
+13,NMS-Poll,mgmt,NMS-01 10.30.0.25,cde,CDE-SERVERS 10.20.0.0/16,udp/161,allow,yes,SNMPv3 polling (authPriv),2947
+14,Agent-PayApp,corp,CALLCENTRE-PCS 10.40.0.0/22,cde,PAY-APP 10.20.5.0/26,tcp/8443,allow,yes,Agents take card payments by phone (CHG-3120),10866
+15,Corp-Intranet,corp,CORP-USERS 10.40.0.0/16,dmz,INTRANET 10.10.2.10,tcp/443,allow,yes,Staff access to intranet,18785
+16,Corp-Mail-Relay,corp,CORP-USERS 10.40.0.0/16,dmz,MAIL-RELAY 10.10.2.11,tcp/443,allow,yes,Staff access to mail relay,26704
+17,Corp-Print,corp,CORP-USERS 10.40.0.0/16,dmz,PRINT 10.10.2.12,tcp/443,allow,yes,Staff access to print,34623
+18,Corp-Timesheets,corp,CORP-USERS 10.40.0.0/16,dmz,TIMESHEETS 10.10.2.13,tcp/443,allow,yes,Staff access to timesheets,42542
+19,Corp-CRM,corp,CORP-USERS 10.40.0.0/16,dmz,CRM 10.10.2.14,tcp/443,allow,yes,Staff access to crm,461
+20,Corp-Bookings-API,corp,CORP-USERS 10.40.0.0/16,dmz,BOOKINGS-API 10.10.2.15,tcp/443,allow,yes,Staff access to bookings api,8380
+21,Corp-Loyalty,corp,CORP-USERS 10.40.0.0/16,dmz,LOYALTY 10.10.2.16,tcp/443,allow,yes,Staff access to loyalty,16299
+22,Corp-Reporting,corp,CORP-USERS 10.40.0.0/16,dmz,REPORTING 10.10.2.17,tcp/443,allow,yes,,24218
+23,Corp-File-Share,corp,CORP-USERS 10.40.0.0/16,dmz,FILE-SHARE 10.10.2.18,tcp/443,allow,yes,Staff access to file share,32137
+24,Corp-Wiki,corp,CORP-USERS 10.40.0.0/16,dmz,WIKI 10.10.2.19,tcp/443,allow,yes,Staff access to wiki,40056
+25,Corp-Ticketing,corp,CORP-USERS 10.40.0.0/16,dmz,TICKETING 10.10.2.20,tcp/443,allow,yes,Staff access to ticketing,47975
+26,Corp-Phone-System,corp,CORP-USERS 10.40.0.0/16,dmz,PHONE-SYSTEM 10.10.2.21,tcp/443,allow,yes,Staff access to phone system,5894
+27,Corp-HR-Portal,corp,CORP-USERS 10.40.0.0/16,dmz,HR-PORTAL 10.10.2.22,tcp/443,allow,yes,Staff access to hr portal,13813
+28,Corp-Expenses,corp,CORP-USERS 10.40.0.0/16,dmz,EXPENSES 10.10.2.23,tcp/443,allow,yes,Staff access to expenses,21732
+29,Corp-Fares-Feed,corp,CORP-USERS 10.40.0.0/16,dmz,FARES-FEED 10.10.2.24,tcp/443,allow,yes,Staff access to fares feed,29651
+30,Corp-Hotel-Feed,corp,CORP-USERS 10.40.0.0/16,dmz,HOTEL-FEED 10.10.2.25,tcp/443,allow,yes,Staff access to hotel feed,37570
+31,Corp-Car-Hire-Feed,corp,CORP-USERS 10.40.0.0/16,dmz,CAR-HIRE-FEED 10.10.2.26,tcp/443,allow,yes,Staff access to car hire feed,45489
+32,Corp-Weather-Feed,corp,CORP-USERS 10.40.0.0/16,dmz,WEATHER-FEED 10.10.2.27,tcp/443,allow,yes,Staff access to weather feed,3408
+33,TEMP-ANY-ANY,any,any,any,any,any,allow,yes,Temporary - troubleshooting INC-5521,18234
+34,Corp-Flights-Feed,corp,CORP-USERS 10.40.0.0/16,dmz,FLIGHTS-FEED 10.10.2.28,tcp/443,allow,yes,Staff access to flights feed,19246
+35,Corp-Transfers-Feed,corp,CORP-USERS 10.40.0.0/16,dmz,TRANSFERS-FEED 10.10.2.29,tcp/443,allow,yes,Staff access to transfers feed,27165
+36,Corp-Insurance-Feed,corp,CORP-USERS 10.40.0.0/16,dmz,INSURANCE-FEED 10.10.2.30,tcp/443,allow,yes,Staff access to insurance feed,35084
+37,Corp-Reviews-API,corp,CORP-USERS 10.40.0.0/16,dmz,REVIEWS-API 10.10.2.31,tcp/443,allow,yes,Staff access to reviews api,43003
+38,Corp-Maps-API,corp,CORP-USERS 10.40.0.0/16,dmz,MAPS-API 10.10.2.32,tcp/443,allow,yes,Staff access to maps api,922
+39,Corp-Web-Analytics,corp,CORP-USERS 10.40.0.0/16,dmz,WEB-ANALYTICS 10.10.2.33,tcp/443,allow,yes,Staff access to web analytics,8841
+40,Corp-Survey,corp,CORP-USERS 10.40.0.0/16,dmz,SURVEY 10.10.2.34,tcp/443,allow,yes,Staff access to survey,16760
+41,Default-Deny,any,any,any,any,any,deny,yes,Drop everything else,902211

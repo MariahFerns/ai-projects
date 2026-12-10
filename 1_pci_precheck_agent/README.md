@@ -22,7 +22,7 @@ Assessors receive hundreds of evidence documents per assessment. Many have the s
 
 ```mermaid
 flowchart TD
-    A[Upload one or more PDF / DOCX] --> B[load_document<br/>Docling per file: layout, tables, OCR<br/>section-aware chunks]
+    A[Upload one or more PDF / DOCX / PNG / JPG / XLSX / CSV] --> B[load_document<br/>Docling per file: layout, tables, OCR<br/>section-aware chunks + table rows]
     B --> C[classify_document<br/>LLM per file: type, date, version, approver<br/>package type = main file's]
     C -- unsure --> D[confirm_doc_type<br/>interrupt: uploader picks type]
     D --> C
@@ -30,10 +30,12 @@ flowchart TD
     C -- sure --> E2[index_document<br/>Nomic embeddings -> pgvector]
     C -- sure --> E3[load_corrections<br/>past assessor 👎]
     C -- sure --> E4[recall_client_history<br/>memory: this client's earlier reviews]
-    E1 --> F[plan_checks]
+    C -- sure --> E5[map_tables<br/>LLM: which column is which]
+    E1 --> F[plan_checks<br/>table rules over every row]
     E2 --> F
     E3 --> F
     E4 --> F
+    E5 --> F
     F -- Send x N --> G[run_precheck<br/>retrieve top-3 chunks + standard text<br/>LLM: verdict, reason, quote]
     G --> H[verify_evidence<br/>quote must exist in the document]
     H --> I[assessor_review<br/>interrupt: 👍 / 👎 + cause]
@@ -48,7 +50,8 @@ flowchart TD
 |---|---|---|
 | Docling chunking | Splits by document section, keeps tables whole, puts the section heading in front of each chunk | Fixed-size chunks mix sections ("Testing" with "Approval"), a common cause of wrong retrieval |
 | Classify + confirm loop | LLM picks the document type; if unsure, the graph pauses and asks the uploader, then classifies again (max 2) | Running the wrong precheck set wastes the assessor's time |
-| Parallel fan-out | Precheck catalog, document embeddings (into pgvector), past corrections and the client's history load at the same time | Lower latency |
+| Parallel fan-out | Precheck catalog, document embeddings (into pgvector), past corrections, the client's history and the tables' column mapping load at the same time | Lower latency |
+| Table rules | Every row of every table (PDF, Word, picture, Excel, CSV) is checked by code against the check's rule; flagged rows go into the prompt (see *Tables*) | Top-3 retrieval can't prove that no row of a long register was missed |
 | `Send` map-reduce | One `run_precheck` per check, run in parallel, results collected with a reducer | Each check gets its own retrieval and prompt |
 | Evidence verification | A "pass" must quote text that really is in the document (allows for "…" and small typos), otherwise it becomes "insufficient" | Stops the LLM passing a check on invented evidence |
 | Assessor review | The graph pauses; the assessor rates each answer. A 👎 needs the correct verdict, the reason, and the **cause**: wrong passages, wrong judgement, bad text extraction or an unclear check | The cause separates retrieval problems from reasoning problems |
@@ -544,6 +547,72 @@ The fixes are tested without the LLM in `test_images.py`, which reproduces each 
 .venv\Scripts\python scripts\compare_image_reading.py     OCR vs vision on every sample picture -> reports\image_reading.json
 ```
 
+## Tables: every row checked by code, whatever the file format
+
+Some checks are about **every row** of a table: "has everyone done the annual refresher?" (two *Overdue* rows in a 30-row training register), "does every allow rule have a comment?" (one empty cell in a 40-rule export). Retrieval gives the LLM the 3 best chunks, and the chunker cuts a 30-row register into 11. So no top 3 can prove that no row was missed, and a missed row becomes a wrong *pass*. On the hard set's register only BM25 found the two overdue rows; every vector search missed them.
+
+Real clients also send much of this evidence as **Excel and CSV**: rule exports, scanner exports, inventories, vendor registers. The uploader, the API and the loader now accept `.xlsx` and `.csv` next to PDF, DOCX, PNG and JPG (`.xls`/`.ods` are refused with "save as .xlsx or .csv").
+
+**One path for every format.** Docling turns a PDF table, a Word table, an OCR'd screenshot or phone photo, an Excel sheet and a CSV into the same table grid, so one piece of code serves them all:
+
+| Step | Where | What |
+|---|---|---|
+| 1. Extract | `components/tables.py`, in `load_document` | Every table's cells as plain rows, taken before the Docling document is dropped. A table split over PDF pages is joined. Guardrails as for chunks: card numbers quarantine the upload, personal data is masked, rows with injection patterns are marked |
+| 2. Map the columns | `map_tables` (a 5th parallel node) | **One small LLM call per table**, on its first 8 rows: which row is the header, and which column is each *role* the document type defines (`table_roles` in the catalog, e.g. `annual_training_date`, `comment`, `severity`). The LLM points at columns; it never sees all the rows and never writes code |
+| 3. Check the mapping | `table_rules.check_mapping` | Code drops what the table contradicts: a column that doesn't exist, a "date" column whose cells aren't dates |
+| 4. Run the rule | `plan_checks`, `components/table_rules.py` | Each check's `table_rule` from `data/prechecks.yaml`, run over **every row**, flags the rows that break it |
+| 5. Judge | `run_precheck` | The prompt gets "N rows checked by code, M flagged" and the flagged rows verbatim (quotable), next to the usual excerpts. The LLM still decides and explains |
+| 6. Rail | `verify_evidence` | For a `strict` rule, a *pass* while code flagged rows becomes *insufficient*, naming the rows. A quote from a table row is verified against the extracted rows |
+
+**Why not text-to-SQL** (load the sheet into Postgres, let the LLM write the query)? The hard part of a client table is knowing which column means "completion date" in *this* export, and that is what the mapping call answers either way. After that, LLM-written SQL would differ between runs, couldn't be unit-tested, would need the client's data loaded into a database and a sandbox around it, and would let a cell's text steer generated code. Fixed rules give the same flagged rows for the same file every time, are tested once, and scale to thousands of rows.
+
+**Rules are settings.** A rule is a few lines of YAML built from a closed set of conditions: `is_empty`, `matches` / `not_matches` (a regex from the catalog, never from the LLM), `older_than_months` / `older_than_days` / `within_months`, `is_any` (`any`, `*`, `0.0.0.0/0`, …), `port_in` (`tcp/23`, `21-25`, `telnet`; IP addresses don't count as ports), `row_matches` (any cell, for OCR that shifts a value into the next column), combined with `any` / `all` / `not`. For example, SAT-01:
+
+```yaml
+table_rule:
+  strict: true
+  needs_any: [annual_training_date, status]
+  explain: people overdue for training
+  flag_when:
+    any:
+      - {role: status, matches: "overdue|expired|not started|..."}
+      - {role: annual_training_date, older_than_months: 12}
+      - all:
+          - {role: annual_training_date, is_empty: true}
+          - {not: {role: hire_date, within_months: 12}}   # a new joiner isn't due yet
+```
+
+A typo in a rule (unknown operator or role, broken regex) fails when the catalog loads. Dates are read in every common form (ISO, `03/04/2026` day- or month-first decided per column, `12 Mar 2026`, `Nov 24, 2026`, Excel serial numbers). A table without the roles a rule needs, or a document with no table, is judged from retrieval alone, as before.
+
+**Which checks use it:**
+
+| Check | Rule | Strict? |
+|---|---|---|
+| SAT-01, SAT-03 (12.6.3) | overdue or no training / acknowledgement in 12 months, new joiners excepted | yes |
+| FW-04 (1.2.5) | allow rules with an empty comment | yes |
+| FW-01, FW-02 (1.3.1, 1.3.2) | allow rules with `any` as source, destination or service | no: code can't tell which zones are the CDE |
+| FW-05 (1.2.6) | allow rules for Telnet, FTP, plain HTTP, SNMP v1/v2 | no: a documented control can make one acceptable |
+| PT-04 (11.4.4) | critical/high findings open, in progress or risk-accepted | no: a retest letter elsewhere in the package can close them |
+
+**Three new document types**, for evidence that usually arrives as a spreadsheet (each runs its own checks plus the date check):
+
+| Type | Check | Requirement | Flags |
+|---|---|---|---|
+| System Component Inventory | INV-01 | 12.5.1 | components with no function or use recorded |
+| | INV-02 | 12.3.4 | end-of-life or unsupported components with no remediation plan |
+| Vulnerability Scan Report or Export | VS-01 | 11.3.1 | critical/high vulnerabilities (by word, 1-5 level or CVSS) not fixed |
+| | VS-02 | 11.3.1 | the newest scan date more than three months old |
+| Third-Party Service Provider List | TPSP-01 | 12.8.1 | providers with no description of the service |
+| | TPSP-02 | 12.8.2 | no written agreement (empty, pending, draft, expired) |
+| | TPSP-03 | 12.8.4 | no compliance evidence (AOC) from the last 12 months |
+| | TPSP-04 | 12.8.5 | no PCI DSS responsibilities recorded |
+
+**Samples** (hard set, real `.xlsx` and `.csv`): `sat_register.xlsx` (an overdue person, and one marked *Complete* whose refresher date is 14 months old), `fw_rules_export.csv` (40 rules, a temporary any-any allow at row 33, Telnet into the CDE, two empty descriptions), `pentest_findings.xlsx` (a High that was risk-accepted), `asset_inventory.xlsx` / `asset_inventory_clean.csv`, `vuln_scan_q4.csv` (~130 rows, one critical still active) / `vuln_rescan.xlsx` (all fixed, but six months old), `tpsp_register.xlsx` / `tpsp_register_clean.csv`, and `expenses_q3.xlsx` (card and vendor words, but an expense sheet: a classifier trap).
+
+**Tests** (`scripts\test_tables.py`, no LLM, no database; the column mapping is made from header names). Most cases are layouts the samples *don't* have (US dates, Excel serials, other column names, ports as names and ranges, an OCR-shifted cell), so the rules are tested for client tables in general. On the sample files it checks that each rule flags exactly the rows the answer key names, and that **no strict rule flags anything where the answer key expects a pass** (that would turn a right answer into *insufficient*).
+
+**Limits:** command-line configs (`show running-config`, `iptables-save`) are text, not tables, and stay on retrieval; `.txt`, `.eml` and `.msg` exports aren't accepted yet; the column mapping is a model's and can be wrong (the review screen shows which column was used for each role); a review keeps at most 20,000 table cells.
+
 ## Tokens per review and the request trail
 
 **What was missing:**
@@ -759,7 +828,7 @@ So: agents where a wrong step is cheap and a person or code checks the result (c
 
 ## Precheck catalog
 
-`data/prechecks.yaml` covers seven document types: Information Security Policy (12.1), Incident Response Plan (12.10), Security Awareness Training (12.6), Penetration Test Report (11.4), Targeted Risk Analysis (12.3), the NSC Configuration Standard (1.2) and the Firewall Ruleset export or screenshot (1.3). Each type has 3–5 checks, plus the common checks (current date, management approval, version and owner): all three by default, or only those a type lists (a rule export runs only the date check). Each check has its own question, pass criteria and retrieval query. The wording is my own summary, not text from the standard.
+`data/prechecks.yaml` covers ten document types: Information Security Policy (12.1), Incident Response Plan (12.10), Security Awareness Training (12.6), Penetration Test Report (11.4), Targeted Risk Analysis (12.3), the NSC Configuration Standard (1.2), the Firewall Ruleset export or screenshot (1.3), and three that usually arrive as spreadsheets: System Component Inventory (12.5), Vulnerability Scan Report (11.3) and Third-Party Service Provider List (12.8). Each type has 2–5 checks, plus the common checks (current date, management approval, version and owner): all three by default, or only those a type lists (a rule export runs only the date check). Each check has its own question, pass criteria and retrieval query; checks about every row of a table also have a `table_rule` (see *Tables*). The wording is my own summary, not text from the standard.
 
 ## Results (stage 1 baseline)
 
@@ -802,7 +871,7 @@ At 100% the main samples can't tell two setups apart. Three things make them eas
 - their pictures are clean;
 - two document types (risk analysis, network security standard) have no samples at all.
 
-`scripts/generate_hard_samples.py` writes a second set to `samples/hard/`, with its own `expected.json` and `packages.json`: **17 files and 3 packages, 96 checks**. They come from one fictional company, Wrenfield Holidays Ltd, and are built from the traps real evidence has:
+`scripts/generate_hard_samples.py` writes a second set to `samples/hard/`, with its own `expected.json` and `packages.json`: **27 files and 3 packages, 125 checks** (17 files and 96 checks before the 10 spreadsheets of *Tables* were added; the retrieval numbers below are on those 96). They come from one fictional company, Wrenfield Holidays Ltd, and are built from the traps real evidence has:
 
 | Trap | Examples |
 |---|---|
@@ -837,12 +906,12 @@ Two additions to the answer key:
   - It loses others: the runbook's "has not been exercised" (IRP-04) and the shared-drive sentence (ISP-01).
   - So the default stays base Nomic + BM25.
 - **The reranker doesn't help here either:** 92%, and seconds per search.
-- **A new kind of miss: a long register split across chunks.** SAT-01 needs the two "Overdue" rows in a 30-row spreadsheet that the chunker cuts into 11 pieces. Only BM25 finds them, and a top 3 can never show *every* row. A check that must see every row (all staff trained, every rule justified) needs the whole table, not the best three chunks. It is in TODO.
+- **A new kind of miss: a long register split across chunks.** SAT-01 needs the two "Overdue" rows in a 30-row spreadsheet that the chunker cuts into 11 pieces. Only BM25 finds them, and a top 3 can never show *every* row. A check that must see every row (all staff trained, every rule justified) needs the whole table, not the best three chunks. This is what *Tables* (above) fixes: code checks every row.
 - **This measures plain top-3 search.** The agent's `search_package_evidence` also adds the best chunk of each package file the top 3 left out, so the package misses here (ISP-02 in the email package, IRP-02 with the tabletop report) may still be found in a real review.
 
 **Running it:**
 - **Retrieval only, free:** `scripts\compare_retrieval.py --set hard`, once per embedding backend.
-- **The full agent:** `scripts\run_samples.py --set hard`. The 96 checks need more than Groq's daily 200k tokens, so the report is saved after every case. `--resume` the next day carries on where it stopped. A case whose checks couldn't run (the daily limit) is not saved.
+- **The full agent:** `scripts\run_samples.py --set hard`. The 125 checks need more than Groq's daily 200k tokens, so the report is saved after every case. `--resume` the next day carries on where it stopped. A case whose checks couldn't run (the daily limit) is not saved.
 - **Kept apart from the release gate:** hard-set runs are recorded in `eval_runs` with `sample_set = 'hard'`. The gate counts only full main-set runs with the default backend, search type and LLM (`collect_release_evidence.evaluates_shipped_setup`).
 
 **Reranking: BAAI/bge-reranker-base, measured and switched off by default** ([components/reranker.py](components/reranker.py))
@@ -907,6 +976,7 @@ docker compose up -d; docker compose --profile worker up -d   # Postgres, Redis 
 .venv\Scripts\streamlit run app.py              # review UI
 .venv\Scripts\python scripts\run_samples.py      # evaluation over the samples
 .venv\Scripts\python scripts\run_samples.py --set hard [--resume]   # the harder, realistic set (two sittings)
+.venv\Scripts\python scripts\test_tables.py [--quick]   # table rules, Excel/CSV; no LLM (--quick skips OCR)
 .venv\Scripts\python scripts\test_report.py      # client report loop on one sample
 .venv\Scripts\python scripts\test_chat.py        # review chat: a question and two follow-ups
 .venv\Scripts\python scripts\analyse_feedback.py # thumbs-down analysis for yesterday (--date for another day)
@@ -939,7 +1009,7 @@ deploy/hybrid/             Streamlit Community Cloud entry point + UI-only requi
 release/                   readiness.py (the release gates), regression.py (the investigation case), scenarios/ (gate fixtures)
 .mcp.json                  MCP servers for Claude Code and the client agent (tokens as ${VAR}, no secrets)
 secrets/                   MCP signing keys from scripts/mcp_tokens.py (git- and docker-ignored)
-components/                Docling loader (PDF, DOCX, PNG/JPG with OCR) and chunker, Nomic embeddings, BAAI/bge-reranker-base reranker, pgvector store, precheck catalog, Langfuse tracing,
+components/                Docling loader (PDF, DOCX, PNG/JPG with OCR, XLSX/CSV) and chunker, table rows and rules (tables.py, table_rules.py), Nomic embeddings, BAAI/bge-reranker-base reranker, pgvector store, precheck catalog, Langfuse tracing,
                            HTML reports, Jira tickets, guardrails, the vision step (vision.py), GraphRAG (graph_rag.py), sign-in and roles (auth.py),
                            Prometheus metrics and the LLM-call log (metrics.py), the request id (request_context.py), exports
 pages/                     extra Streamlit pages (🧭 assistant, thumbs-down analysis and approvals, analytics)
@@ -958,8 +1028,9 @@ scripts/                   generate_samples, run_samples, compare_retrieval, tes
                            collect_release_evidence, test_release_readiness, test_regression_case,
                            make_regression_scenarios, test_reranker, test_guardrails, test_api, preflight, build_graph,
                            test_graph_rag, train_router, test_supervisor, ragas_dataset, test_images, compare_image_reading,
-                           test_trail, trace_review
-samples/                   synthetic evidence documents (PDF, DOCX, firewall screenshots, a phone photo) + expected.json
+                           test_trail, trace_review, generate_hard_samples, test_tables
+samples/                   synthetic evidence documents (PDF, DOCX, firewall screenshots, a phone photo) + expected.json;
+                           hard/: the harder set, incl. Excel and CSV exports
 ```
 
 ## Stage 2: fine-tuning the embedding model

@@ -28,12 +28,16 @@ Run from the project folder:
       does (Docling, OCR, the chunker) and checks every answer phrase is in one chunk. Free, no LLM. A phrase
       lost to OCR would make the test measure OCR, not the agent: fix the picture or the phrase.
       Add case names after it to check only those (e.g. after changing one picture).
+  .venv\\Scripts\\python scripts\\generate_hard_samples.py --only a.xlsx b.csv --check-keys
+      writes only those files (the answer key in full) and checks them.
 """
 
+import csv
 import json
 import math
 import random
 import sys
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from xml.sax.saxutils import escape
 
@@ -1007,12 +1011,358 @@ CHANGE_REQUEST = [
 
 
 # ---------------------------------------------------------------------------------------------------------
+# Spreadsheets: real .xlsx and .csv files, the way exports arrive (an export title above the header, date cells,
+# a second sheet, ";" and a byte-order mark in CSVs). Their checks need every row: components/table_rules.py.
+# ---------------------------------------------------------------------------------------------------------
+
+def write_xlsx(path: Path, sheets: list[tuple[str, list[list]]], fills: dict | None = None) -> None:
+    """One workbook; each sheet's rows as given (None = empty cell, date = a real date cell). The header row
+    (the first with 3+ text cells) is bold; cells whose text is in `fills` get that background colour."""
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, PatternFill
+
+    wb = Workbook()
+    wb.remove(wb.active)
+    for title, rows in sheets:
+        ws = wb.create_sheet(title)
+        header_done = False
+        for row in rows:
+            ws.append(row)
+            cells = ws[ws.max_row]
+            if not header_done and sum(1 for v in row if isinstance(v, str) and v) >= 3:
+                for c in cells:
+                    c.font = Font(bold=True)
+                header_done = True
+            for c in cells:
+                if isinstance(c.value, date):
+                    c.number_format = "dd/mm/yyyy"
+                if fills and c.value in fills:
+                    c.fill = PatternFill("solid", fgColor=fills[c.value].lstrip("#"))
+        for col in ws.columns:
+            ws.column_dimensions[col[0].column_letter].width = min(48, max(10, *(len(str(c.value or "")) for c in col)))
+    wb.properties.creator = "Wrenfield Holidays Ltd"
+    wb.properties.created = wb.properties.modified = datetime(2026, 11, 30, 9, 0)  # the same bytes on every run
+    wb.save(path)
+
+
+def write_csv(path: Path, rows: list[list], delimiter: str = ",", bom: bool = False) -> None:
+    with open(path, "w", newline="", encoding="utf-8-sig" if bom else "utf-8") as f:
+        csv.writer(f, delimiter=delimiter).writerows(rows)
+
+
+def sat_register_sheet() -> list[list]:
+    """The same people as sat_lms_export.png, as the LMS's Excel export: other column names, real date cells, and
+    a different set of problems: one overdue, one refresher marked Complete but done in October 2025 (only the date
+    shows it), and a new starter whose refresher isn't due."""
+    rows = [["Exported 30 Nov 2026 from Wrenfield Learning (LMS)"], [],
+            ["Employee no", "Full name", "Department", "Joined", "Induction", "Annual refresher",
+             "Phishing e-learning", "Policy read and signed", "Status"]]
+    for n, (emp, name, team) in enumerate(STAFF):
+        joined = date(2019 + n % 6, (n * 5) % 12 + 1, (n * 7) % 27 + 1)
+        refresher = date(2026, (n % 3) + 2, (n * 3) % 27 + 1)
+        phishing = refresher + timedelta(days=1)
+        signed = date(2026, 11, (n * 2) % 27 + 1)
+        status = "Complete"
+        if emp == "W1101":  # overdue, and the export says so
+            refresher, phishing, status = None, None, "Overdue"
+        if emp == "W1170":  # last refresher in October 2025: "Complete" in the status column, late by the date
+            refresher, phishing = date(2025, 10, 14), date(2025, 10, 14)
+        if emp == "W1242":  # a new starter: induction only, the refresher is not due yet
+            joined, refresher, phishing = date(2026, 10, 5), None, date(2026, 10, 7)
+        rows.append([emp, name, team, joined, joined + timedelta(days=2), refresher, phishing, signed, status])
+    return rows
+
+
+FW_EXPORT_HEADER = ["Seq", "Rule name", "Source zone", "Source", "Destination zone", "Destination", "Service",
+                    "Action", "Log", "Description", "Hit count"]
+
+
+def fw_export_rows() -> list[list]:
+    """A 40-rule export from the firewall manager. Problems a top-3 search can easily miss in 40 rows: a temporary
+    any-any allow at seq 33, a Telnet allow into the CDE (seq 6), and two allow rules with no description."""
+    core = [
+        ("Web-Inbound", "untrust", "Internet", "dmz", "WEB-VIP 198.51.100.10", "tcp/443", "Public booking website (CHG-3101)"),
+        ("Web-to-PayApp", "dmz", "WEB-TIER 10.10.1.0/27", "cde", "PAY-APP 10.20.5.0/26", "tcp/8443", "Checkout calls the payment app (CHG-3102)"),
+        ("PayApp-to-PSP", "cde", "PAY-APP 10.20.5.0/26", "untrust", "PSP-GW 203.0.113.40", "tcp/443", "Card authorisations to the PSP (CHG-3103)"),
+        ("PayApp-to-DB", "cde", "PAY-APP 10.20.5.0/26", "cde", "PAY-DB 10.20.6.10", "tcp/5432", "Payment app database (CHG-3104)"),
+        ("Jump-SSH", "mgmt", "JUMP-HOSTS 10.30.0.10-11", "cde", "CDE-SERVERS 10.20.0.0/16", "tcp/22", "Admin access via jump hosts only (CHG-3110)"),
+        ("Legacy-Terminal", "corp", "CALLCENTRE-PCS 10.40.0.0/22", "cde", "IVR-01 10.20.7.5", "tcp/23", "IVR console for call-centre supervisors"),
+        ("CDE-NTP", "cde", "CDE-SERVERS 10.20.0.0/16", "mgmt", "NTP-01 10.30.0.5", "udp/123", "Time sync"),
+        ("CDE-DNS", "cde", "CDE-SERVERS 10.20.0.0/16", "mgmt", "DNS-01 10.30.0.53", "udp/53", "Internal name resolution"),
+        ("CDE-Syslog", "cde", "CDE-SERVERS 10.20.0.0/16", "mgmt", "SIEM-01 10.30.0.20", "tcp/6514", "Logs to the SIEM over TLS"),
+        ("CDE-Backup", "cde", "PAY-DB 10.20.6.10", "mgmt", "BACKUP-NAS 10.30.0.40", "tcp/445", ""),
+        ("CDE-AV", "cde", "CDE-SERVERS 10.20.0.0/16", "mgmt", "AV-MGR 10.30.0.30", "tcp/8530", "Antivirus signature updates"),
+        ("CDE-Patching", "cde", "CDE-SERVERS 10.20.0.0/16", "mgmt", "WSUS-01 10.30.0.31", "tcp/8531", "Windows patches over TLS"),
+        ("NMS-Poll", "mgmt", "NMS-01 10.30.0.25", "cde", "CDE-SERVERS 10.20.0.0/16", "udp/161", "SNMPv3 polling (authPriv)"),
+        ("Agent-PayApp", "corp", "CALLCENTRE-PCS 10.40.0.0/22", "cde", "PAY-APP 10.20.5.0/26", "tcp/8443", "Agents take card payments by phone (CHG-3120)"),
+    ]
+    feeds = ["Intranet", "Mail-Relay", "Print", "Timesheets", "CRM", "Bookings-API", "Loyalty", "Reporting",
+             "File-Share", "Wiki", "Ticketing", "Phone-System", "HR-Portal", "Expenses", "Fares-Feed", "Hotel-Feed",
+             "Car-Hire-Feed", "Weather-Feed", "Flights-Feed", "Transfers-Feed", "Insurance-Feed", "Reviews-API",
+             "Maps-API", "Web-Analytics", "Survey"]
+    rules = list(core)
+    for n, app in enumerate(feeds):
+        comment = "" if app == "Reporting" else f"Staff access to {app.replace('-', ' ').lower()}"
+        rules.append((f"Corp-{app}", "corp", "CORP-USERS 10.40.0.0/16", "dmz", f"{app.upper()} 10.10.2.{10 + n}",
+                      "tcp/443", comment))
+    rows, seq = [FW_EXPORT_HEADER], 1
+    for name, sz, src, dz, dst, svc, comment in rules:
+        if seq == 33:
+            rows.append([33, "TEMP-ANY-ANY", "any", "any", "any", "any", "any", "allow", "yes",
+                         "Temporary - troubleshooting INC-5521", 18234])
+            seq += 1
+        rows.append([seq, name, sz, src, dz, dst, svc, "allow", "yes", comment, (seq * 7919) % 50000])
+        seq += 1
+    rows.append([seq, "Default-Deny", "any", "any", "any", "any", "any", "deny", "yes", "Drop everything else", 902211])
+    return rows
+
+
+PENTEST_TRACKER = [
+    ["Wrenfield Holidays - penetration test findings (Northgate Assurance, June 2026)"], [],
+    ["Ref", "Title", "CVSS", "Rating", "Owner", "Remediation status", "Retest", "Closed on"],
+    ["NA-C-01", "Payment API accepts unsigned JWTs", 9.1, "Critical", "Callum Reid", "Fixed", "Passed", date(2026, 7, 2)],
+    ["NA-H-01", "SQL injection in agent login", 8.6, "High", "Callum Reid", "Fixed", "Passed", date(2026, 7, 2)],
+    ["NA-H-02", "Default admin password on IVR console", 8.1, "High", "Siobhan Kearney", "Risk accepted",
+     "Not retested", None],
+    ["NA-H-03", "TLS 1.0 on payment API", 7.4, "High", "Callum Reid", "Fixed", "Passed", date(2026, 7, 9)],
+    ["NA-M-01", "Stack traces in booking API errors", 5.3, "Medium", "Callum Reid", "In progress", "", None],
+    ["NA-M-02", "Session timeout of 8 hours on admin portal", 4.3, "Medium", "Siobhan Kearney", "Open", "", None],
+    ["NA-L-01", "Missing security headers", 3.1, "Low", "Callum Reid", "Open", "", None],
+]
+
+OS_SUPPORT = {  # OS -> (vendor support, end of support)
+    "RHEL 9.4": ("Supported", date(2032, 5, 31)), "Ubuntu 22.04 LTS": ("Supported", date(2027, 4, 30)),
+    "Windows Server 2022": ("Supported", date(2031, 10, 14)), "Windows Server 2012 R2": ("End of life", date(2023, 10, 10)),
+    "PAN-OS 11.1": ("Supported", date(2028, 5, 3)), "Cisco IOS-XE 17.9": ("Supported", date(2028, 12, 31)),
+    "Windows 11 24H2": ("Supported", date(2027, 10, 12)),
+}
+
+
+def inventory_rows(clean: bool) -> list[list]:
+    """The in-scope inventory. Not clean: lb-dmz-02 has no function, and pay-batch-01 runs Windows Server 2012 R2
+    with no plan (ivr-01 runs it too, with a migration change raised). Clean: every component has a function and
+    the one end-of-life server a plan."""
+    items = [("web-dmz-01", "Booking website front end", "Callum Reid", "DMZ", "Ubuntu 22.04 LTS"),
+             ("web-dmz-02", "Booking website front end", "Callum Reid", "DMZ", "Ubuntu 22.04 LTS"),
+             ("lb-dmz-01", "Load balancer for the booking site", "Callum Reid", "DMZ", "RHEL 9.4"),
+             ("lb-dmz-02", "" if not clean else "Load balancer for the booking site", "Callum Reid", "DMZ", "RHEL 9.4"),
+             ("pay-app-01", "Payment application (card authorisation)", "Rohan Mehta", "CDE", "RHEL 9.4"),
+             ("pay-app-02", "Payment application (card authorisation)", "Rohan Mehta", "CDE", "RHEL 9.4"),
+             ("pay-db-01", "Payment database (tokens only, no PAN)", "Rohan Mehta", "CDE", "RHEL 9.4"),
+             ("pay-batch-01", "Nightly settlement batch", "Rohan Mehta", "CDE", "Windows Server 2012 R2"),
+             ("ivr-01", "Phone payment IVR", "Siobhan Kearney", "CDE", "Windows Server 2012 R2"),
+             ("jump-01", "Administrator jump host", "Callum Reid", "Management", "Windows Server 2022"),
+             ("jump-02", "Administrator jump host", "Callum Reid", "Management", "Windows Server 2022"),
+             ("siem-01", "Security log collection (SIEM)", "Siobhan Kearney", "Management", "RHEL 9.4"),
+             ("fw-core-01", "CDE perimeter firewall", "Callum Reid", "Network", "PAN-OS 11.1"),
+             ("fw-core-02", "CDE perimeter firewall (HA pair)", "Callum Reid", "Network", "PAN-OS 11.1"),
+             ("sw-cde-01", "CDE core switch", "Callum Reid", "Network", "Cisco IOS-XE 17.9")]
+    items += [(f"cc-pc-{n:02d}", "Contact-centre agent PC (takes phone payments)", "Contact centre manager",
+               "Connected-to", "Windows 11 24H2") for n in range(1, 31 if not clean else 11)]
+    plans = {"ivr-01": "CHG-4520: move to the hosted IVR by Feb 2027"}
+    if clean:
+        plans["pay-batch-01"] = "CHG-4471: rebuild on Windows Server 2022, Jan 2027"
+    rows = [["Asset ID", "Hostname", "Function", "Owner", "Network zone", "OS / firmware", "Vendor support",
+             "End of support", "Remediation plan"]]
+    for n, (host, function, owner, zone, os_name) in enumerate(items, start=1):
+        support, eos = OS_SUPPORT[os_name]
+        rows.append([f"WH-{1000 + n}", host, function, owner, zone, os_name, support, eos, plans.get(host, "")])
+    return rows
+
+
+SCAN_FINDINGS = [  # (plugin id, CVE, CVSS, risk, name)
+    (134862, "CVE-2020-1938", 9.8, "Critical", "Apache Tomcat AJP Connector Request Injection (Ghostcat)"),
+    (156164, "CVE-2021-44228", 10.0, "Critical", "Apache Log4Shell RCE detection"),
+    (187315, "CVE-2023-48795", 5.9, "Medium", "SSH Terrapin Prefix Truncation Weakness"),
+    (104743, "", 6.5, "Medium", "TLS Version 1.0 Protocol Detection"),
+    (57582, "", 6.5, "Medium", "SSL Self-Signed Certificate"),
+    (51192, "", 6.5, "Medium", "SSL Certificate Cannot Be Trusted"),
+    (42873, "CVE-2016-2183", 7.5, "High", "SSL Medium Strength Cipher Suites Supported (SWEET32)"),
+    (10114, "CVE-1999-0524", 2.1, "Low", "ICMP Timestamp Request Remote Date Disclosure"),
+    (70658, "CVE-2008-5161", 3.7, "Low", "SSH Server CBC Mode Ciphers Enabled"),
+    (153953, "", 3.7, "Low", "SSH Weak Key Exchange Algorithms Enabled"),
+]
+
+
+def vuln_scan_rows() -> list[list]:
+    """A scanner's CSV export (Tenable-style columns), about 120 rows. One critical is still active (Ghostcat on
+    pay-batch-01); every other critical or high is fixed. Last seen in late November 2026."""
+    rows = [["Plugin ID", "CVE", "CVSS v3.0 Base Score", "Risk", "Host", "Protocol", "Port", "Name",
+             "Vulnerability State", "First Seen", "Last Seen"]]
+    hosts = [f"10.20.{5 + n // 8}.{10 + n % 8}" for n in range(32)]
+    for h, host in enumerate(hosts):
+        for f, (pid, cve, cvss, risk, name) in enumerate(SCAN_FINDINGS):
+            serious = risk in ("Critical", "High")
+            the_one = pid == 134862 and host == "10.20.5.17"  # the critical still active
+            if not the_one and ((h + f) % 5 if serious else (h + f) % 2):
+                continue
+            state = "Active" if not serious or the_one else "Fixed"
+            port = {"SSH": 22, "Tomcat": 8009}.get(next((k for k in ("SSH", "Tomcat") if k in name), ""), 443)
+            seen = f"Nov {20 + h % 5}, 2026 0{h % 9}:1{f}:44 UTC"
+            rows.append([pid, cve, cvss, risk, host, "tcp", port, name, state, "Aug 3, 2026 02:10:12 UTC", seen])
+    return rows
+
+
+def vuln_rescan_rows() -> list[list]:
+    """A June rescan (Qualys-style: severity 1-5): every severity 4-5 finding fixed, but the scan itself is six months
+    old, so it can't show a scan in the last three months."""
+    rows = [["Internal rescan - completed 12 Jun 2026 (Wrenfield CDE, 16 hosts)"], [],
+            ["IP", "DNS", "QID", "Title", "Severity", "Status", "Last Detected", "Last Fixed"]]
+    titles = [(38739, "Deprecated SSH Cryptographic Settings", 3), (11827, "HTTP Security Header Not Detected", 2),
+              (38140, "SSL Server Supports Weak Encryption", 4), (105484, "Microsoft Windows Server 2012 R2 EOL", 5),
+              (87411, "Apache Tomcat AJP File Read/Inclusion", 5), (38170, "SSL Certificate - Subject Name Mismatch", 2)]
+    for n in range(16):
+        ip = f"10.20.{5 + n // 8}.{10 + n % 8}"
+        for qid, title, sev in titles:
+            if (n + qid) % 3:
+                continue
+            fixed = sev >= 4 or (n + qid) % 2 == 0
+            rows.append([ip, f"cde-{n:02d}.wrenfield.example", qid, title, sev, "Fixed" if fixed else "Active",
+                         date(2026, 5, 20 + n % 9), date(2026, 6, 12) if fixed else None])
+    return rows
+
+
+TPSP_HEADER = ["Provider", "Service provided", "Account data access", "Contract / agreement", "Agreement signed",
+               "AOC type", "AOC date", "Compliance status", "Responsibility matrix"]
+TPSP_PROVIDERS = [
+    ("Harbourpay Ltd", "Card authorisation and settlement (PSP)", "Stores, processes, transmits", "MSA + PCI addendum",
+     date(2023, 4, 1), "Service provider AOC", date(2026, 6, 30), "Compliant", "Matrix v3 (Appendix B)"),
+    ("Skyline Hosting", "Managed hosting of the payment servers", "Could affect security", "Pending", None,
+     "Service provider AOC", date(2026, 3, 18), "Compliant", "Matrix v2 (draft)"),
+    ("Northgate Call Recording", "Call recording with pause-and-resume", "Could affect security",
+     "Signed contract", date(2022, 9, 12), "Service provider AOC", date(2025, 8, 14), "Expired - renewal requested",
+     "Matrix v1"),
+    ("Lumen IVR Services", "Hosted IVR for phone payments", "Processes, transmits", "Signed contract",
+     date(2024, 1, 15), "Service provider AOC", date(2026, 2, 2), "Compliant", "Matrix v2"),
+    ("Brightdesk", "IT service desk (remote support to CDE hosts)", "Could affect security", "Signed contract",
+     date(2021, 6, 1), "SAQ D (service provider)", date(2026, 9, 9), "Compliant", "Matrix v1"),
+    ("Quayside Shredding", "Secure destruction of paper records", "Could affect security", "Signed contract",
+     date(2020, 3, 3), "Attestation letter", date(2026, 4, 21), "Compliant", "Matrix v1"),
+    ("Sentinel MDR", "Managed detection and response (SIEM monitoring)", "Could affect security", "Signed contract",
+     date(2024, 11, 1), "Service provider AOC", date(2026, 10, 30), "Compliant", "Matrix v2"),
+    ("Tokenvault", "Card tokenisation service", "Stores, processes, transmits", "MSA + PCI addendum",
+     date(2023, 2, 14), "Service provider AOC", date(2026, 5, 5), "Compliant", "Matrix v3"),
+    ("Cloudline CDN", "Content delivery for the booking site", "Could affect security (payment page scripts)",
+     "Signed contract", date(2025, 1, 20), "Service provider AOC", date(2026, 7, 7), "Compliant", "Matrix v2"),
+]
+
+
+def tpsp_rows(clean: bool) -> list[list]:
+    """Not clean: Skyline Hosting's agreement is still pending, Northgate's AOC is from August 2025. Clean: both
+    fixed."""
+    rows = [["Third-party service provider register - reviewed 25 Nov 2026 by Siobhan Kearney"], [], TPSP_HEADER]
+    for p in TPSP_PROVIDERS:
+        p = list(p)
+        if clean and p[0] == "Skyline Hosting":
+            p[3:5] = ["Signed contract", date(2026, 4, 2)]
+        if clean and p[0] == "Northgate Call Recording":
+            p[6:8] = [date(2026, 8, 20), "Compliant"]
+        rows.append(p)
+    return rows
+
+
+EXPENSES = [["Q3 2026 expense claims - Finance"], [],
+            ["Date", "Employee", "Vendor", "Category", "Amount (GBP)", "Paid with", "Approved by"],
+            [date(2026, 7, 3), "Maya Patel", "Rail Europe", "Travel", 184.20, "Corporate card", "Rohan Mehta"],
+            [date(2026, 7, 9), "Tom Ashworth", "PC World", "Equipment", 64.99, "Personal card", "Callum Reid"],
+            [date(2026, 7, 22), "Sara Lindqvist", "Hotel Indigo", "Accommodation", 412.00, "Corporate card",
+             "Rohan Mehta"],
+            [date(2026, 8, 4), "Liam Gallagher", "Pret A Manger", "Subsistence", 11.40, "Personal card", "Ben Holloway"],
+            [date(2026, 8, 19), "Priya Nair", "Payment Card Industry training (PCI SSC)", "Training", 650.00,
+             "Corporate card", "Siobhan Kearney"],
+            [date(2026, 9, 2), "Callum Reid", "Firewall vendor support renewal", "Software", 2150.00, "Invoice",
+             "Rohan Mehta"],
+            [date(2026, 9, 15), "Grace Liu", "Taxi", "Travel", 23.50, "Personal card", "Ben Holloway"]]
+
+
+# ---------------------------------------------------------------------------------------------------------
 # The cases. checks: {id: (verdict, phrase) or (verdict, phrase, note)}; verdict may be a list of accepted ones.
 # ---------------------------------------------------------------------------------------------------------
 
 ISP, IRP, SAT, PT = ("information_security_policy", "incident_response_plan", "security_awareness_training",
                      "penetration_test_report")
 RA, NSC, FW = "risk_assessment", "network_security_controls_standard", "firewall_ruleset"
+INV, VS, TPSP = "asset_inventory", "vulnerability_scan_report", "third_party_service_providers"
+
+# Spreadsheet cases (real .xlsx and .csv). Their row problems sit where a top-3 search can miss them.
+SPREADSHEET_SAMPLES = [
+    {"file": "sat_register.xlsx", "doc_type": SAT,
+     "make": lambda p: write_xlsx(p, [("Register", sat_register_sheet()),
+                                      ("Notes", [["Notes"], ["Refresher due every 12 months from the last completion."],
+                                                 ["New starters complete induction in week 1; first refresher within 12 months."]])],
+                                  fills={"Overdue": "#f4b6b0"}),
+     "checks": {
+         "GEN-DATE": ("pass", "Exported 30 Nov 2026"),
+         "SAT-01": ("fail", "Overdue",
+                    "W1101 is overdue, and W1170 shows Complete but last did the refresher in October 2025 (only the "
+                    "date shows it); the new starter W1242 isn't due yet"),
+         "SAT-02": ("pass", "Phishing e-learning"),
+         "SAT-03": ("pass", "Policy read and signed"),
+     }},
+    {"file": "fw_rules_export.csv", "doc_type": FW,
+     "make": lambda p: write_csv(p, fw_export_rows(), bom=True),
+     "checks": {
+         "FW-01": ("fail", "TEMP-ANY-ANY", "Seq 33 allows any to any, 'temporarily', among 40 rules"),
+         "FW-02": ("fail", "TEMP-ANY-ANY", "The any-any allow also lets the CDE reach anything"),
+         "FW-03": ("pass", "Default-Deny"),
+         "FW-04": ("fail", "CDE-Backup", "CDE-Backup and Corp-Reporting are allow rules with no description"),
+         "FW-05": ("fail", "Legacy-Terminal", "Telnet (tcp/23) into the CDE, no extra controls documented"),
+     }},
+    {"file": "pentest_findings.xlsx", "doc_type": PT,
+     "make": lambda p: write_xlsx(p, [("Findings", PENTEST_TRACKER)], fills={"Risk accepted": "#fbe3b0"}),
+     "checks": {
+         "PT-04": ("fail", "Risk accepted", "High finding NA-H-02 was risk-accepted, not fixed or retested"),
+     }},
+    {"file": "asset_inventory.xlsx", "doc_type": INV,
+     "make": lambda p: write_xlsx(p, [("Inventory", [["In-scope system component inventory - last verified "
+                                                       "28 Nov 2026 by Callum Reid"], []] + inventory_rows(clean=False))]),
+     "checks": {
+         "GEN-DATE": ("pass", "28 Nov 2026"),
+         "INV-01": ("fail", "lb-dmz-02", "lb-dmz-02 has no function recorded (row 4 of 45)"),
+         "INV-02": ("fail", "pay-batch-01",
+                    "pay-batch-01 runs Windows Server 2012 R2 (end of support 2023) with no plan; ivr-01 has one"),
+     }},
+    {"file": "asset_inventory_clean.csv", "doc_type": INV,
+     "make": lambda p: write_csv(p, inventory_rows(clean=True), delimiter=";"),
+     "checks": {
+         "INV-01": ("pass", "Nightly settlement batch"),
+         "INV-02": ("pass", "CHG-4471", "Both end-of-life servers have a plan"),
+     }},
+    {"file": "vuln_scan_q4.csv", "doc_type": VS,
+     "make": lambda p: write_csv(p, vuln_scan_rows()),
+     "checks": {
+         "VS-01": ("fail", "Ghostcat", "One critical (Ghostcat on 10.20.5.17) is still Active; the rest are Fixed"),
+         "VS-02": ("pass", "Nov 24, 2026"),
+     }},
+    {"file": "vuln_rescan.xlsx", "doc_type": VS,
+     "make": lambda p: write_xlsx(p, [("Rescan", vuln_rescan_rows())], fills={"Active": "#f4b6b0"}),
+     "checks": {
+         "GEN-DATE": ("pass", "12 Jun 2026"),
+         "VS-01": ("pass", "Fixed", "Every severity 4-5 finding is Fixed; only severity 2-3 are Active"),
+         "VS-02": ("fail", "12 Jun 2026", "The newest scan is from June 2026, more than three months ago"),
+     }},
+    {"file": "tpsp_register.xlsx", "doc_type": TPSP,
+     "make": lambda p: write_xlsx(p, [("Providers", tpsp_rows(clean=False))],
+                                  fills={"Pending": "#f4b6b0", "Expired - renewal requested": "#f4b6b0"}),
+     "checks": {
+         "GEN-DATE": ("pass", "25 Nov 2026"),
+         "TPSP-01": ("pass", "Card authorisation and settlement"),
+         "TPSP-02": ("fail", "Pending", "Skyline Hosting hosts the payment servers with no signed agreement"),
+         "TPSP-03": ("fail", "Expired - renewal requested", "Northgate's AOC is from August 2025"),
+         "TPSP-04": ("pass", "Matrix v3"),
+     }},
+    {"file": "tpsp_register_clean.csv", "doc_type": TPSP,
+     "make": lambda p: write_csv(p, tpsp_rows(clean=True)[2:]),  # a CSV export has no title row
+     "checks": {
+         "TPSP-01": ("pass", "Card authorisation and settlement"),
+         "TPSP-02": ("pass", "MSA + PCI addendum"),
+         "TPSP-03": ("pass", "Compliant"),
+         "TPSP-04": ("pass", "Matrix v2"),
+     }},
+    {"file": "expenses_q3.xlsx", "doc_type": "unsupported",
+     "make": lambda p: write_xlsx(p, [("Claims", EXPENSES)]),
+     "checks": {}},  # card, vendor, payment and firewall words, but an expense sheet: no checks
+]
 
 SAMPLES = [
     {"file": "isp_template_leftovers.pdf", "doc_type": ISP,
@@ -1190,7 +1540,7 @@ SAMPLES = [
     {"file": "fw_change_request.pdf", "doc_type": "unsupported",
      "make": lambda p: write_pdf(p, CHANGE_REQUEST),
      "checks": {}},  # a change ticket full of firewall and approval words: not a ruleset, not a standard
-]
+] + SPREADSHEET_SAMPLES
 
 # Files that only appear inside packages (not scored on their own)
 PACKAGE_FILES = {
@@ -1244,16 +1594,20 @@ def answer_key(checks: dict) -> dict:
     return key
 
 
-def write_all() -> None:
+def write_all(only: list[str] | None = None) -> None:
+    """Writes the files and the answer key. only: write just these files (the answer key is always written
+    whole), so adding a sample doesn't rewrite the others (PDFs carry their creation time)."""
     HARD_DIR.mkdir(parents=True, exist_ok=True)
     expected = {}
     for sample in SAMPLES:
-        sample["make"](HARD_DIR / sample["file"])
+        if not only or sample["file"] in only:
+            sample["make"](HARD_DIR / sample["file"])
+            print(f"wrote hard/{sample['file']}")
         expected[sample["file"]] = {"doc_type": sample["doc_type"], "checks": answer_key(sample["checks"])}
-        print(f"wrote hard/{sample['file']}")
     for name, make in PACKAGE_FILES.items():
-        make(HARD_DIR / name)
-        print(f"wrote hard/{name}")
+        if not only or name in only:
+            make(HARD_DIR / name)
+            print(f"wrote hard/{name}")
     packages = {name: {"files": p["files"], "doc_type": p["doc_type"], "checks": answer_key(p["checks"])}
                 for name, p in PACKAGES.items()}
     (HARD_DIR / "expected.json").write_text(json.dumps(expected, indent=2), encoding="utf-8")
@@ -1293,7 +1647,7 @@ def check_keys(only: list[str] | None = None) -> bool:
 
 
 if __name__ == "__main__":
-    write_all()
+    names = [a for a in sys.argv[1:] if not a.startswith("--")]  # optional: only these cases
+    write_all(names if "--only" in sys.argv[1:] else None)
     if "--check-keys" in sys.argv[1:]:
-        names = [a for a in sys.argv[1:] if not a.startswith("--")]  # optional: only these cases
         sys.exit(0 if check_keys(names or None) else 1)

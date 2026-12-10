@@ -134,10 +134,11 @@ st.caption("Checks an evidence document against prechecks before an assessor rev
 thread_id = st.session_state.get("thread_id")
 if not thread_id:
     # accept_multiple_files: one review can cover an evidence package (e.g. a policy + its signed approval page)
-    # Images (screenshots of firewall rules, photos of a signed page) are read with OCR, like a scanned PDF
-    uploads = st.file_uploader("Evidence documents (PDF, DOCX, or PNG/JPG screenshots and photos). Add every file "
+    # Images (screenshots of firewall rules, photos of a signed page) are read with OCR, like a scanned PDF;
+    # spreadsheets (an Excel register, a CSV export) are read cell by cell and their rows checked by code
+    uploads = st.file_uploader("Evidence documents (PDF, DOCX, PNG/JPG screenshots and photos, or XLSX/CSV exports). Add every file "
                                "that belongs to this submission; each precheck searches all of them.",
-                               type=["pdf", "docx", "png", "jpg", "jpeg"], accept_multiple_files=True)
+                               type=["pdf", "docx", "png", "jpg", "jpeg", "xlsx", "csv"], accept_multiple_files=True)
     images = [u for u in uploads or [] if u.name.lower().endswith((".png", ".jpg", ".jpeg"))]
     if images:  # a quick look at the pictures, so the uploader can see they're the right ones
         st.image([u.getvalue() for u in images], caption=[u.name for u in images], width=180)
@@ -298,8 +299,21 @@ def review(payload: dict) -> None:
                 st.caption(f"🕘 Previously '{h['final_verdict']}' in {h['file_name']} ({h['reviewed_at']}): {h['reason']}")
             if r["evidence_quote"]:
                 st.markdown(f"> {r['evidence_quote']}\n\n— {r['location']}")
+            elif r.get("evidence_by_table"):  # a "none of them" pass: code checked every row and flagged none
+                st.markdown(f"> Evidence: code checked all {r['table_check']['rows_checked']} rows and flagged none."
+                            f"\n\n— {r['location']}")
             if r.get("quote_repaired"):  # run_precheck asked once more because the first pass had no usable quote
                 st.caption("ℹ The first answer had no usable quote; the agent was asked once more for the exact words.")
+            if table := r.get("table_check"):  # the table rows checked by code (components/table_rules.py)
+                st.caption(f"🧮 Code checked all {table['rows_checked']} table rows: {table['flagged_count']} flagged as "
+                           f"{table['explain']}" + (" (blocks a pass)" if table["strict"] else ""))
+                if table["flagged_count"]:
+                    with st.expander("Flagged rows"):
+                        for t in table["tables"]:
+                            st.caption(f"{t['file_name']}, {t['location']} · columns used: "
+                                       + ", ".join(f"{role} = {h}" for role, h in t["columns"].items()))
+                            for row in t["flagged"]:
+                                st.text(f"row {row['row_no']}: {row['text']}")
             with st.expander("Retrieved passages"):
                 for c in r["retrieved"]:
                     flag = " · ⚠ flagged as possible prompt injection" if c.get("suspicious") else ""

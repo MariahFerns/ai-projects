@@ -3,6 +3,7 @@
 # Versions pinned to the ones tested in the project's .venv.
 -r requirements-analyzer.txt
 docling==2.145.0
+openpyxl==3.1.5  # Docling reads Excel (.xlsx) evidence with it
 rq==2.12.0  # the job queue (agent/review_jobs.py)
 redis==7.4.1
 # Guardrails (components/guardrails.py): the worker reads uploads, so it masks personal data with Presidio

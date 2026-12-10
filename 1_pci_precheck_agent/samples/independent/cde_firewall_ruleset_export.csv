@@ -1,0 +1,15 @@
+Exported on;06 Dec 2026
+Device;AQ-CDE-EDGE-01
+
+Rule ID;Action;Source zone;Source address;Destination zone;Destination address;Protocol;Destination port;CDE direction;Biz reason
+FW-001;ALLOW;Internet;0.0.0.0/0 (Any source);CDE;10.44.10.20;TCP;443;Inbound;Public checkout endpoint
+FW-002;ALLOW;CDE;10.44.10.0/24;External service;198.51.100.31/32;TCP;443;Outbound;Submit authorization to Oriole Card Network
+FW-003;ALLOW;CDE;10.44.10.0/24;Internal services;10.44.20.53/32;UDP;53;Outbound;Resolve internal service names
+FW-004;DENY;Any;*;CDE;10.44.10.0/24;TCP;telnet;Inbound;Default denial for legacy remote terminal service
+FW-005;ALLOW;Office (non-CDE);*;Guest portal (non-CDE);*;Any;*;Non-CDE to non-CDE;"Non-CDE staff kiosk; no route to CDE"
+FW-006;ALLOW;Operations bastion;10.44.1.20/32;CDE;10.44.10.40/32;TCP;telnet;Inbound;Legacy appliance access retained pending migration
+FW-007;ALLOW;Operations jump host;10.44.1.33/32;CDE;10.44.10.12/32;TCP;80;Inbound;Temporary admin console access
+FW-008;ALLOW;Application subnet;10.44.10.0/24;External service;198.51.100.46/32;TCP;8443;Outbound;
+FW-009;ALLOW;CDE;10.44.10.0/24;Monitoring subnet;10.44.30.11/32;UDP;161;Outbound;"SNMPv2c from locked monitor path; read-only community; source ACL and isolated management VLAN"
+FW-010;ALLOW;CDE;10.44.10.0/24;Backup vault endpoint;198.51.100.88/32;TCP;12000-12010;Outbound;Transfer backup fragments to isolated vault
+FW-011;DENY;Any;*;CDE;*;Any;*;Inbound;Catch-all deny after specific entries

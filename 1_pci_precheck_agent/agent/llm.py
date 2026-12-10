@@ -16,12 +16,12 @@ import time
 
 import groq
 
-from config import llm
+from config import get_llm, llm
 
 # How often calls had to be retried, and how long this process waited on rate limits. scripts/run_samples.py
 # reports them, so two models can be compared fairly: a model on a higher rate limit waits less, and wall-clock
 # time minus these waits is the time the model itself took.
-RETRY_STATS = {"rate_limit": 0, "tool_use_failed": 0, "rate_limit_wait_s": 0.0}
+RETRY_STATS = {"rate_limit": 0, "tool_use_failed": 0, "output_parse_failed": 0, "rate_limit_wait_s": 0.0}
 _stats_lock = threading.Lock()  # prechecks run in parallel threads
 
 
@@ -51,10 +51,13 @@ def _with_retry(call, attempts: int = 6, max_wait: float = 120):
             time.sleep(seconds)
         except groq.BadRequestError as exc:
             # "tool_use_failed": the model sometimes writes malformed structured output; asking again
-            # usually works. Any other bad request is a real error, so raise it.
-            if "tool_use_failed" not in str(exc) or attempt == attempts - 1:
+            # usually works. "output_parse_failed" is the same slip in another form: GPT-OSS 20B once wrote its
+            # reasoning as the answer instead of the tool call (scripts/compare_table_mapping.py, 2026-12-09).
+            # Any other bad request is a real error, so raise it.
+            kind = next((k for k in ("tool_use_failed", "output_parse_failed") if k in str(exc)), None)
+            if kind is None or attempt == attempts - 1:
                 raise
-            _count("tool_use_failed")
+            _count(kind)
     return call()  # last try: if this fails too, the error goes to the caller
 
 
@@ -70,7 +73,7 @@ def _call_config() -> dict | None:
     return {"callbacks": standalone_callbacks()}
 
 
-def ask_structured(schema, prompt: str, attempts: int = 6):
+def ask_structured(schema, prompt: str, attempts: int = 6, model: str | None = None):
     """LLM call with structured output.
 
     with_structured_output(PydanticModel) makes the LLM fill in that model's fields (through tool
@@ -79,14 +82,17 @@ def ask_structured(schema, prompt: str, attempts: int = 6):
 
     At temperature 0 the same prompt gives the same answer, so a retry after "tool_use_failed" (the model
     wrote prose instead of calling the tool) would just fail again. Retries therefore add a plain
-    instruction to answer through the tool. The first attempt is the prompt unchanged."""
+    instruction to answer through the tool. The first attempt is the prompt unchanged.
+
+    model: another Groq model for this call (e.g. TABLE_MAP_MODEL); None = LLM_MODEL."""
     nudge = (f"\n\nAnswer only by calling the {schema.__name__} tool with every field filled in. "
              "No prose and no markdown outside the tool call.")
     tries, config = [0], _call_config()
+    client = llm if model is None else get_llm(model)
 
     def call():
         tries[0] += 1
-        return llm.with_structured_output(schema).invoke(prompt if tries[0] == 1 else prompt + nudge, config)
+        return client.with_structured_output(schema).invoke(prompt if tries[0] == 1 else prompt + nudge, config)
     return _with_retry(call, attempts)
 
 

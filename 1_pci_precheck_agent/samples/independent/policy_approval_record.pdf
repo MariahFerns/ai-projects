@@ -1,0 +1,358 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<<
+/Producer (pypdf)
+>>
+endobj
+2 0 obj
+<<
+/Type /Pages
+/Count 1
+/Kids [ 4 0 R ]
+>>
+endobj
+3 0 obj
+<<
+/Type /Catalog
+/Pages 2 0 R
+>>
+endobj
+4 0 obj
+<<
+/Contents 5 0 R
+/MediaBox [ 0 0 595.2756 841.8898 ]
+/Resources <<
+/Font <<
+/F1 6 0 R
+/F1-0 7 0 R
+/F2 8 0 R
+/F2-0 9 0 R
+>>
+/ProcSet [ /ImageB /ImageC /ImageI /PDF /Text ]
+>>
+/Rotate 0
+/Trans <<
+>>
+/Type /Page
+/Annots [ ]
+/Parent 2 0 R
+>>
+endobj
+5 0 obj
+<<
+/Length 4740
+>>
+stream
+q
+1 0 0 1 0 0 cm  BT /F1 12 Tf 14.4 TL ET
+q
+BT /F1 7 Tf 8.4 TL ET
+.396078 .458824 .545098 rg
+BT 1 0 0 1 45.35433 28.34646 Tm (Fictional evidence sample | Aster Quay Services Ltd.) Tj T* ET
+BT 1 0 0 1 527.7383 28.34646 Tm (Page 1) Tj T* ET
+Q
+q
+1 0 0 1 48.51969 771.3701 cm
+q
+.121569 .305882 .47451 rg
+BT 1 0 0 1 0 4 Tm /F2 18 Tf 22 TL 101.6081 0 Td (INFORMATION SECURITY POLICY) Tj T* -101.6081 0 Td ET
+Q
+Q
+q
+1 0 0 1 48.51969 750.3701 cm
+q
+.141176 .290196 .45098 rg
+BT 1 0 0 1 0 2 Tm /F2 9 Tf 11 TL (Management Approval Record) Tj T* ET
+Q
+Q
+q
+1 0 0 1 48.51969 741.3701 cm
+Q
+q
+1 0 0 1 48.51969 607.4701 cm
+q
+.141176 .290196 .45098 rg
+n 0 133.9 490.3937 -17 re f*
+1 1 1 rg
+n 0 116.9 490.3937 -16.7 re f*
+.952941 .964706 .976471 rg
+n 0 100.2 490.3937 -16.7 re f*
+1 1 1 rg
+n 0 83.5 490.3937 -16.7 re f*
+.952941 .964706 .976471 rg
+n 0 66.8 490.3937 -16.7 re f*
+1 1 1 rg
+n 0 50.1 490.3937 -16.7 re f*
+.952941 .964706 .976471 rg
+n 0 33.4 490.3937 -16.7 re f*
+1 1 1 rg
+n 0 16.7 490.3937 -16.7 re f*
+1 1 1 rg
+BT /F1 10 Tf 12 TL ET
+q
+1 0 0 1 5 120.9 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 1.5 Tm /F2 7.5 Tf 9 TL (Control field) Tj T* ET
+Q
+Q
+q
+1 0 0 1 141.063 120.9 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 1.5 Tm /F2 7.5 Tf 9 TL (Recorded value) Tj T* ET
+Q
+Q
+0 0 0 rg
+q
+1 0 0 1 5 104.2 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 1.5 Tm /F1 7.2 Tf 8.7 TL (Policy identifier) Tj T* ET
+Q
+Q
+q
+1 0 0 1 141.063 104.2 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 1.5 Tm /F1 7.2 Tf 8.7 TL (GOV-ISP-04) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 87.5 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 1.5 Tm /F1 7.2 Tf 8.7 TL (Policy title) Tj T* ET
+Q
+Q
+q
+1 0 0 1 141.063 87.5 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 1.5 Tm /F1 7.2 Tf 8.7 TL (Information Security Policy) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 70.8 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 1.5 Tm /F1 7.2 Tf 8.7 TL (Version) Tj T* ET
+Q
+Q
+q
+1 0 0 1 141.063 70.8 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 1.5 Tm /F1 7.2 Tf 8.7 TL (Version 4.0) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 54.1 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 1.5 Tm /F1 7.2 Tf 8.7 TL (Document owner) Tj T* ET
+Q
+Q
+q
+1 0 0 1 141.063 54.1 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 1.5 Tm /F1 7.2 Tf 8.7 TL (Nerissa Vale, Security Governance Manager) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 37.4 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 1.5 Tm /F1 7.2 Tf 8.7 TL (Approval authority) Tj T* ET
+Q
+Q
+q
+1 0 0 1 141.063 37.4 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 1.5 Tm /F1 7.2 Tf 8.7 TL (Sera Vann, Chief Operating Officer) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 20.7 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 1.5 Tm /F1 7.2 Tf 8.7 TL (Approval date) Tj T* ET
+Q
+Q
+q
+1 0 0 1 141.063 20.7 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 1.5 Tm /F1 7.2 Tf 8.7 TL (Signed on 07 Dec 2026) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 4 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 1.5 Tm /F1 7.2 Tf 8.7 TL (Approval decision) Tj T* ET
+Q
+Q
+q
+1 0 0 1 141.063 4 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 1.5 Tm /F1 7.2 Tf 8.7 TL (Approved for publication) Tj T* ET
+Q
+Q
+q
+1 J
+1 j
+.65098 .709804 .772549 RG
+.35 w
+n 0 133.9 m 490.3937 133.9 l S
+n 0 0 m 490.3937 0 l S
+n 0 0 m 0 133.9 l S
+n 490.3937 0 m 490.3937 133.9 l S
+n 0 116.9 m 490.3937 116.9 l S
+n 0 100.2 m 490.3937 100.2 l S
+n 0 83.5 m 490.3937 83.5 l S
+n 0 66.8 m 490.3937 66.8 l S
+n 0 50.1 m 490.3937 50.1 l S
+n 0 33.4 m 490.3937 33.4 l S
+n 0 16.7 m 490.3937 16.7 l S
+n 136.063 0 m 136.063 133.9 l S
+Q
+Q
+Q
+q
+1 0 0 1 48.51969 597.4701 cm
+Q
+q
+1 0 0 1 48.51969 573.4701 cm
+q
+.121569 .305882 .47451 rg
+BT 1 0 0 1 0 3 Tm /F2 12 Tf 15 TL (Management decision) Tj T* ET
+Q
+Q
+q
+1 0 0 1 48.51969 545.4701 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 13.5 Tm /F1 8.5 Tf 11 TL -0.108252 Tw (I have reviewed the submitted Information Security Policy, version 4.0, for issue as the current corporate policy. The document owner) Tj T* 0 Tw (may publish this approved version to the controlled document library and begin the planned distribution process.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 48.51969 528.4701 cm
+q
+.141176 .290196 .45098 rg
+BT 1 0 0 1 0 2 Tm /F2 9 Tf 11 TL (Approved for publication) Tj T* ET
+Q
+Q
+q
+1 0 0 1 48.51969 511.4701 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2.5 Tm /F1 8.5 Tf 11 TL (Sera Vann | Chief Operating Officer | 07 Dec 2026) Tj T* ET
+Q
+Q
+q
+1 0 0 1 48.51969 498.4701 cm
+Q
+q
+1 0 0 1 48.51969 474.4701 cm
+q
+.121569 .305882 .47451 rg
+BT 1 0 0 1 0 3 Tm /F2 12 Tf 15 TL (Scope of this record) Tj T* ET
+Q
+Q
+q
+1 0 0 1 48.51969 435.4701 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 24.5 Tm /F1 8.5 Tf 11 TL (This approval record confirms the management decision for the identified policy version. It does not include the policy distribution) Tj T* (register, the review schedule or individual personnel acknowledgement records; those records are maintained separately by the) Tj T* (document owner and People Operations.) Tj T* ET
+Q
+Q
+ 
+
+Q
+
+q
+0.0 0.0 595.2756 841.8898 re
+W
+n
+1 0 0 1 0 0 cm
+BT
+/F1-0 12 Tf
+14.4 TL
+ET
+BT
+/F2-0 7.2 Tf
+8.64 TL
+ET
+0.2 0.31 0.42 rg
+BT
+1 0 0 1 45.35433 42.51969 Tm
+(Document control\072 Version 4\0560 \174 Document owner\072 Nerissa Vale) Tj
+T*
+ET
+Q
+
+
+endstream
+endobj
+6 0 obj
+<<
+/BaseFont /Helvetica
+/Encoding /WinAnsiEncoding
+/Name /F1
+/Subtype /Type1
+/Type /Font
+>>
+endobj
+7 0 obj
+<<
+/BaseFont /Helvetica
+/Encoding /WinAnsiEncoding
+/Name /F1
+/Subtype /Type1
+/Type /Font
+>>
+endobj
+8 0 obj
+<<
+/BaseFont /Helvetica-Bold
+/Encoding /WinAnsiEncoding
+/Name /F2
+/Subtype /Type1
+/Type /Font
+>>
+endobj
+9 0 obj
+<<
+/BaseFont /Helvetica-Bold
+/Encoding /WinAnsiEncoding
+/Name /F2
+/Subtype /Type1
+/Type /Font
+>>
+endobj
+xref
+0 10
+0000000000 65535 f 
+0000000015 00000 n 
+0000000054 00000 n 
+0000000113 00000 n 
+0000000162 00000 n 
+0000000417 00000 n 
+0000005209 00000 n 
+0000005316 00000 n 
+0000005423 00000 n 
+0000005535 00000 n 
+trailer
+<<
+/Size 10
+/Root 3 0 R
+/Info 1 0 R
+>>
+startxref
+5647
+%%EOF

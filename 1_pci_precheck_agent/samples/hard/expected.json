@@ -469,5 +469,184 @@
   "fw_change_request.pdf": {
     "doc_type": "unsupported",
     "checks": {}
+  },
+  "sat_register.xlsx": {
+    "doc_type": "security_awareness_training",
+    "checks": {
+      "GEN-DATE": {
+        "verdict": "pass",
+        "evidence_contains": "Exported 30 Nov 2026"
+      },
+      "SAT-01": {
+        "verdict": "fail",
+        "evidence_contains": "Overdue",
+        "note": "W1101 is overdue, and W1170 shows Complete but last did the refresher in October 2025 (only the date shows it); the new starter W1242 isn't due yet"
+      },
+      "SAT-02": {
+        "verdict": "pass",
+        "evidence_contains": "Phishing e-learning"
+      },
+      "SAT-03": {
+        "verdict": "pass",
+        "evidence_contains": "Policy read and signed"
+      }
+    }
+  },
+  "fw_rules_export.csv": {
+    "doc_type": "firewall_ruleset",
+    "checks": {
+      "FW-01": {
+        "verdict": "fail",
+        "evidence_contains": "TEMP-ANY-ANY",
+        "note": "Seq 33 allows any to any, 'temporarily', among 40 rules"
+      },
+      "FW-02": {
+        "verdict": "fail",
+        "evidence_contains": "TEMP-ANY-ANY",
+        "note": "The any-any allow also lets the CDE reach anything"
+      },
+      "FW-03": {
+        "verdict": "pass",
+        "evidence_contains": "Default-Deny"
+      },
+      "FW-04": {
+        "verdict": "fail",
+        "evidence_contains": "CDE-Backup",
+        "note": "CDE-Backup and Corp-Reporting are allow rules with no description"
+      },
+      "FW-05": {
+        "verdict": "fail",
+        "evidence_contains": "Legacy-Terminal",
+        "note": "Telnet (tcp/23) into the CDE, no extra controls documented"
+      }
+    }
+  },
+  "pentest_findings.xlsx": {
+    "doc_type": "penetration_test_report",
+    "checks": {
+      "PT-04": {
+        "verdict": "fail",
+        "evidence_contains": "Risk accepted",
+        "note": "High finding NA-H-02 was risk-accepted, not fixed or retested"
+      }
+    }
+  },
+  "asset_inventory.xlsx": {
+    "doc_type": "asset_inventory",
+    "checks": {
+      "GEN-DATE": {
+        "verdict": "pass",
+        "evidence_contains": "28 Nov 2026"
+      },
+      "INV-01": {
+        "verdict": "fail",
+        "evidence_contains": "lb-dmz-02",
+        "note": "lb-dmz-02 has no function recorded (row 4 of 45)"
+      },
+      "INV-02": {
+        "verdict": "fail",
+        "evidence_contains": "pay-batch-01",
+        "note": "pay-batch-01 runs Windows Server 2012 R2 (end of support 2023) with no plan; ivr-01 has one"
+      }
+    }
+  },
+  "asset_inventory_clean.csv": {
+    "doc_type": "asset_inventory",
+    "checks": {
+      "INV-01": {
+        "verdict": "pass",
+        "evidence_contains": "Nightly settlement batch"
+      },
+      "INV-02": {
+        "verdict": "pass",
+        "evidence_contains": "CHG-4471",
+        "note": "Both end-of-life servers have a plan"
+      }
+    }
+  },
+  "vuln_scan_q4.csv": {
+    "doc_type": "vulnerability_scan_report",
+    "checks": {
+      "VS-01": {
+        "verdict": "fail",
+        "evidence_contains": "Ghostcat",
+        "note": "One critical (Ghostcat on 10.20.5.17) is still Active; the rest are Fixed"
+      },
+      "VS-02": {
+        "verdict": "pass",
+        "evidence_contains": "Nov 24, 2026"
+      }
+    }
+  },
+  "vuln_rescan.xlsx": {
+    "doc_type": "vulnerability_scan_report",
+    "checks": {
+      "GEN-DATE": {
+        "verdict": "pass",
+        "evidence_contains": "12 Jun 2026"
+      },
+      "VS-01": {
+        "verdict": "pass",
+        "evidence_contains": "Fixed",
+        "note": "Every severity 4-5 finding is Fixed; only severity 2-3 are Active"
+      },
+      "VS-02": {
+        "verdict": "fail",
+        "evidence_contains": "12 Jun 2026",
+        "note": "The newest scan is from June 2026, more than three months ago"
+      }
+    }
+  },
+  "tpsp_register.xlsx": {
+    "doc_type": "third_party_service_providers",
+    "checks": {
+      "GEN-DATE": {
+        "verdict": "pass",
+        "evidence_contains": "25 Nov 2026"
+      },
+      "TPSP-01": {
+        "verdict": "pass",
+        "evidence_contains": "Card authorisation and settlement"
+      },
+      "TPSP-02": {
+        "verdict": "fail",
+        "evidence_contains": "Pending",
+        "note": "Skyline Hosting hosts the payment servers with no signed agreement"
+      },
+      "TPSP-03": {
+        "verdict": "fail",
+        "evidence_contains": "Expired - renewal requested",
+        "note": "Northgate's AOC is from August 2025"
+      },
+      "TPSP-04": {
+        "verdict": "pass",
+        "evidence_contains": "Matrix v3"
+      }
+    }
+  },
+  "tpsp_register_clean.csv": {
+    "doc_type": "third_party_service_providers",
+    "checks": {
+      "TPSP-01": {
+        "verdict": "pass",
+        "evidence_contains": "Card authorisation and settlement"
+      },
+      "TPSP-02": {
+        "verdict": "pass",
+        "evidence_contains": "MSA + PCI addendum"
+      },
+      "TPSP-03": {
+        "verdict": "pass",
+        "evidence_contains": "Compliant"
+      },
+      "TPSP-04": {
+        "verdict": "pass",
+        "evidence_contains": "Matrix v2"
+      }
+    }
+  },
+  "expenses_q3.xlsx": {
+    "doc_type": "unsupported",
+    "checks": {}
   }
 }

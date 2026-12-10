@@ -1,0 +1,407 @@
+{
+ "model": "openai/gpt-oss-20b",
+ "date": "2026-12-09",
+ "repeat": 3,
+ "runs": [
+  {
+   "run": 1,
+   "complete": true,
+   "tables": [
+    {
+     "file": "hard/tpsp_register.xlsx",
+     "doc_type": "third_party_service_providers",
+     "table_id": "t0",
+     "location": "sheet 'Providers'",
+     "rows": 10,
+     "mapping": {
+      "header_row": 0,
+      "columns": {
+       "provider": 0,
+       "service": 1,
+       "agreement": 3,
+       "aoc_date": 6,
+       "compliance_status": 7,
+       "responsibility": 8
+      },
+      "dropped": {}
+     },
+     "ms": 2252,
+     "input_tokens": 1068,
+     "output_tokens": 406,
+     "reference": true,
+     "header_ok": true,
+     "right": [
+      "agreement",
+      "aoc_date",
+      "compliance_status",
+      "provider",
+      "responsibility",
+      "service"
+     ],
+     "wrong": [],
+     "missed": [],
+     "extra": []
+    },
+    {
+     "file": "hard/tpsp_register_clean.csv",
+     "doc_type": "third_party_service_providers",
+     "table_id": "t0",
+     "location": "table",
+     "rows": 10,
+     "mapping": {
+      "header_row": 0,
+      "columns": {
+       "provider": 0,
+       "service": 1,
+       "agreement": 3,
+       "aoc_date": 6,
+       "compliance_status": 7,
+       "responsibility": 8
+      },
+      "dropped": {}
+     },
+     "ms": 1100,
+     "input_tokens": 1071,
+     "output_tokens": 504,
+     "reference": true,
+     "header_ok": true,
+     "right": [
+      "agreement",
+      "aoc_date",
+      "compliance_status",
+      "provider",
+      "responsibility",
+      "service"
+     ],
+     "wrong": [],
+     "missed": [],
+     "extra": []
+    }
+   ],
+   "cases": [
+    {
+     "file": "hard/tpsp_register.xlsx",
+     "check": "TPSP-01",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "hard/tpsp_register.xlsx",
+     "check": "TPSP-02",
+     "expected": [
+      "Skyline Hosting"
+     ],
+     "got": [
+      "Skyline Hosting"
+     ],
+     "ok": true
+    },
+    {
+     "file": "hard/tpsp_register.xlsx",
+     "check": "TPSP-03",
+     "expected": [
+      "Northgate Call Recording"
+     ],
+     "got": [
+      "Northgate Call Recording"
+     ],
+     "ok": true
+    },
+    {
+     "file": "hard/tpsp_register.xlsx",
+     "check": "TPSP-04",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "hard/tpsp_register_clean.csv",
+     "check": "TPSP-02",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "hard/tpsp_register_clean.csv",
+     "check": "TPSP-03",
+     "expected": [],
+     "got": [],
+     "ok": true
+    }
+   ]
+  },
+  {
+   "run": 2,
+   "complete": true,
+   "tables": [
+    {
+     "file": "hard/tpsp_register.xlsx",
+     "doc_type": "third_party_service_providers",
+     "table_id": "t0",
+     "location": "sheet 'Providers'",
+     "rows": 10,
+     "mapping": {
+      "header_row": 0,
+      "columns": {
+       "provider": 0,
+       "service": 1,
+       "agreement": 3,
+       "aoc_date": 6,
+       "compliance_status": 7,
+       "responsibility": 8
+      },
+      "dropped": {}
+     },
+     "ms": 1001,
+     "input_tokens": 1068,
+     "output_tokens": 391,
+     "reference": true,
+     "header_ok": true,
+     "right": [
+      "agreement",
+      "aoc_date",
+      "compliance_status",
+      "provider",
+      "responsibility",
+      "service"
+     ],
+     "wrong": [],
+     "missed": [],
+     "extra": []
+    },
+    {
+     "file": "hard/tpsp_register_clean.csv",
+     "doc_type": "third_party_service_providers",
+     "table_id": "t0",
+     "location": "table",
+     "rows": 10,
+     "mapping": {
+      "header_row": 0,
+      "columns": {
+       "provider": 0,
+       "service": 1,
+       "agreement": 3,
+       "aoc_date": 6,
+       "compliance_status": 7,
+       "responsibility": 8
+      },
+      "dropped": {}
+     },
+     "ms": 1228,
+     "input_tokens": 1071,
+     "output_tokens": 504,
+     "reference": true,
+     "header_ok": true,
+     "right": [
+      "agreement",
+      "aoc_date",
+      "compliance_status",
+      "provider",
+      "responsibility",
+      "service"
+     ],
+     "wrong": [],
+     "missed": [],
+     "extra": []
+    }
+   ],
+   "cases": [
+    {
+     "file": "hard/tpsp_register.xlsx",
+     "check": "TPSP-01",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "hard/tpsp_register.xlsx",
+     "check": "TPSP-02",
+     "expected": [
+      "Skyline Hosting"
+     ],
+     "got": [
+      "Skyline Hosting"
+     ],
+     "ok": true
+    },
+    {
+     "file": "hard/tpsp_register.xlsx",
+     "check": "TPSP-03",
+     "expected": [
+      "Northgate Call Recording"
+     ],
+     "got": [
+      "Northgate Call Recording"
+     ],
+     "ok": true
+    },
+    {
+     "file": "hard/tpsp_register.xlsx",
+     "check": "TPSP-04",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "hard/tpsp_register_clean.csv",
+     "check": "TPSP-02",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "hard/tpsp_register_clean.csv",
+     "check": "TPSP-03",
+     "expected": [],
+     "got": [],
+     "ok": true
+    }
+   ]
+  },
+  {
+   "run": 3,
+   "complete": true,
+   "tables": [
+    {
+     "file": "hard/tpsp_register.xlsx",
+     "doc_type": "third_party_service_providers",
+     "table_id": "t0",
+     "location": "sheet 'Providers'",
+     "rows": 10,
+     "mapping": {
+      "header_row": 0,
+      "columns": {
+       "provider": 0,
+       "service": 1,
+       "agreement": 3,
+       "aoc_date": 6,
+       "compliance_status": 7,
+       "responsibility": 8
+      },
+      "dropped": {}
+     },
+     "ms": 4894,
+     "input_tokens": 1068,
+     "output_tokens": 391,
+     "reference": true,
+     "header_ok": true,
+     "right": [
+      "agreement",
+      "aoc_date",
+      "compliance_status",
+      "provider",
+      "responsibility",
+      "service"
+     ],
+     "wrong": [],
+     "missed": [],
+     "extra": []
+    },
+    {
+     "file": "hard/tpsp_register_clean.csv",
+     "doc_type": "third_party_service_providers",
+     "table_id": "t0",
+     "location": "table",
+     "rows": 10,
+     "mapping": {
+      "header_row": 0,
+      "columns": {
+       "provider": 0,
+       "service": 1,
+       "agreement": 3,
+       "aoc_date": 6,
+       "compliance_status": 7,
+       "responsibility": 8
+      },
+      "dropped": {}
+     },
+     "ms": 11378,
+     "input_tokens": 1071,
+     "output_tokens": 447,
+     "reference": true,
+     "header_ok": true,
+     "right": [
+      "agreement",
+      "aoc_date",
+      "compliance_status",
+      "provider",
+      "responsibility",
+      "service"
+     ],
+     "wrong": [],
+     "missed": [],
+     "extra": []
+    }
+   ],
+   "cases": [
+    {
+     "file": "hard/tpsp_register.xlsx",
+     "check": "TPSP-01",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "hard/tpsp_register.xlsx",
+     "check": "TPSP-02",
+     "expected": [
+      "Skyline Hosting"
+     ],
+     "got": [
+      "Skyline Hosting"
+     ],
+     "ok": true
+    },
+    {
+     "file": "hard/tpsp_register.xlsx",
+     "check": "TPSP-03",
+     "expected": [
+      "Northgate Call Recording"
+     ],
+     "got": [
+      "Northgate Call Recording"
+     ],
+     "ok": true
+    },
+    {
+     "file": "hard/tpsp_register.xlsx",
+     "check": "TPSP-04",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "hard/tpsp_register_clean.csv",
+     "check": "TPSP-02",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "hard/tpsp_register_clean.csv",
+     "check": "TPSP-03",
+     "expected": [],
+     "got": [],
+     "ok": true
+    }
+   ]
+  }
+ ],
+ "tool_use_failed_retries": 0,
+ "summary": {
+  "runs": 3,
+  "calls": 6,
+  "header_ok": "6/6",
+  "roles_right": 36,
+  "roles_wrong": 0,
+  "roles_missed": 0,
+  "roles_extra": 0,
+  "cases_ok": "18/18",
+  "stable_tables": "2/2",
+  "tokens_per_call": 1510,
+  "input_tokens": 6417,
+  "output_tokens": 2643,
+  "median_ms": 2252
+ }
+}

@@ -48,7 +48,7 @@ def ocr() -> None:
         convert(SAMPLES_DIR / "x.gif")
         check("a .gif is refused with a clear message", False)
     except ValueError as exc:
-        check("a .gif is refused with a clear message", "PNG or JPG" in str(exc), str(exc))
+        check("a .gif is refused with a clear message", "PNG, JPG" in str(exc), str(exc))
     text = " ".join(c["text"] for c in chunk_document(convert(SAMPLES_DIR / "fw_rules_good.png"))).lower()
     check("firewall screenshot: the rules are read", all(p in text for p in ("card payments", "default deny", "tcp 443")))
     check("firewall screenshot: the export date is read", "3 november 2026" in text)

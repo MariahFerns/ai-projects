@@ -1,0 +1,2351 @@
+{
+ "model": "openai/gpt-oss-20b",
+ "date": "2026-12-10",
+ "repeat": 3,
+ "runs": [
+  {
+   "run": 1,
+   "complete": true,
+   "tables": [
+    {
+     "file": "hard/sat_lms_export.png",
+     "doc_type": "security_awareness_training",
+     "table_id": "t0",
+     "location": "page 1",
+     "rows": 33,
+     "mapping": {
+      "header_row": 2,
+      "columns": {
+       "person": 2,
+       "hire_date": 4,
+       "annual_training_date": 6,
+       "policy_ack_date": 8,
+       "status": 9
+      },
+      "dropped": {}
+     },
+     "ms": 16902,
+     "call_failed": false,
+     "input_tokens": 1008,
+     "output_tokens": 352,
+     "reference": true,
+     "header_ok": true,
+     "right": [
+      "annual_training_date",
+      "hire_date",
+      "person",
+      "policy_ack_date",
+      "status"
+     ],
+     "wrong": [],
+     "missed": [],
+     "extra": []
+    },
+    {
+     "file": "hard/fw_monitor_photo.jpg",
+     "doc_type": "firewall_ruleset",
+     "table_id": "t0",
+     "location": "page 1",
+     "rows": 7,
+     "mapping": {
+      "header_row": 0,
+      "columns": {
+       "rule_id": 1,
+       "source": 2,
+       "destination": 3,
+       "service": 4,
+       "action": 5,
+       "comment": 6
+      },
+      "dropped": {}
+     },
+     "ms": 16257,
+     "call_failed": false,
+     "input_tokens": 774,
+     "output_tokens": 624,
+     "reference": true,
+     "header_ok": true,
+     "right": [
+      "action",
+      "comment",
+      "destination",
+      "service",
+      "source"
+     ],
+     "wrong": [
+      "rule_id"
+     ],
+     "missed": [],
+     "extra": []
+    },
+    {
+     "file": "hard/pentest_findings_tracker.png",
+     "doc_type": "penetration_test_report",
+     "table_id": "t0",
+     "location": "page 1",
+     "rows": 7,
+     "mapping": {
+      "header_row": 0,
+      "columns": {
+       "finding": 0,
+       "severity": 2,
+       "status": 3,
+       "resolution": 4
+      },
+      "dropped": {}
+     },
+     "ms": 15954,
+     "call_failed": false,
+     "input_tokens": 725,
+     "output_tokens": 381,
+     "reference": true,
+     "header_ok": true,
+     "right": [
+      "finding",
+      "resolution",
+      "severity",
+      "status"
+     ],
+     "wrong": [],
+     "missed": [],
+     "extra": []
+    },
+    {
+     "file": "fw_rules_good.png",
+     "doc_type": "firewall_ruleset",
+     "table_id": "t0",
+     "location": "page 1",
+     "rows": 6,
+     "mapping": {
+      "header_row": 0,
+      "columns": {
+       "rule_id": 0,
+       "source": 2,
+       "destination": 3,
+       "service": 4,
+       "action": 5,
+       "comment": 6
+      },
+      "dropped": {}
+     },
+     "ms": 16071,
+     "call_failed": false,
+     "input_tokens": 762,
+     "output_tokens": 352,
+     "reference": true,
+     "header_ok": true,
+     "right": [
+      "action",
+      "comment",
+      "destination",
+      "rule_id",
+      "service",
+      "source"
+     ],
+     "wrong": [],
+     "missed": [],
+     "extra": []
+    },
+    {
+     "file": "sat_records.docx",
+     "doc_type": "security_awareness_training",
+     "table_id": "t0",
+     "location": "table",
+     "rows": 4,
+     "mapping": null,
+     "ms": 16182,
+     "call_failed": false,
+     "input_tokens": 441,
+     "output_tokens": 430,
+     "reference": false,
+     "extra": []
+    },
+    {
+     "file": "sat_records.docx",
+     "doc_type": "security_awareness_training",
+     "table_id": "t1",
+     "location": "table",
+     "rows": 5,
+     "mapping": {
+      "header_row": 0,
+      "columns": {
+       "person": 0,
+       "hire_date": 2,
+       "annual_training_date": 3,
+       "policy_ack_date": 4
+      },
+      "dropped": {}
+     },
+     "ms": 15658,
+     "call_failed": false,
+     "input_tokens": 595,
+     "output_tokens": 221,
+     "reference": true,
+     "header_ok": true,
+     "right": [
+      "annual_training_date",
+      "hire_date",
+      "person",
+      "policy_ack_date"
+     ],
+     "wrong": [],
+     "missed": [],
+     "extra": []
+    },
+    {
+     "file": "hard/sat_register.xlsx",
+     "doc_type": "security_awareness_training",
+     "table_id": "t0",
+     "location": "sheet 'Register'",
+     "rows": 31,
+     "mapping": {
+      "header_row": 0,
+      "columns": {
+       "person": 1,
+       "hire_date": 3,
+       "annual_training_date": 5,
+       "policy_ack_date": 7,
+       "status": 8
+      },
+      "dropped": {}
+     },
+     "ms": 16103,
+     "call_failed": false,
+     "input_tokens": 1023,
+     "output_tokens": 233,
+     "reference": true,
+     "header_ok": true,
+     "right": [
+      "annual_training_date",
+      "hire_date",
+      "person",
+      "policy_ack_date",
+      "status"
+     ],
+     "wrong": [],
+     "missed": [],
+     "extra": []
+    },
+    {
+     "file": "hard/fw_rules_export.csv",
+     "doc_type": "firewall_ruleset",
+     "table_id": "t0",
+     "location": "table",
+     "rows": 42,
+     "mapping": {
+      "header_row": 0,
+      "columns": {
+       "rule_id": 1,
+       "source": 3,
+       "destination": 5,
+       "service": 6,
+       "action": 7,
+       "comment": 9
+      },
+      "dropped": {}
+     },
+     "ms": 16047,
+     "call_failed": false,
+     "input_tokens": 1132,
+     "output_tokens": 343,
+     "reference": true,
+     "header_ok": true,
+     "right": [
+      "action",
+      "comment",
+      "destination",
+      "service",
+      "source"
+     ],
+     "wrong": [
+      "rule_id"
+     ],
+     "missed": [],
+     "extra": []
+    },
+    {
+     "file": "hard/pentest_findings.xlsx",
+     "doc_type": "penetration_test_report",
+     "table_id": "t0",
+     "location": "sheet 'Findings'",
+     "rows": 8,
+     "mapping": {
+      "header_row": 0,
+      "columns": {
+       "finding": 0,
+       "severity": 3,
+       "status": 5,
+       "resolution": 6
+      },
+      "dropped": {}
+     },
+     "ms": 34730,
+     "call_failed": false,
+     "input_tokens": 872,
+     "output_tokens": 1194,
+     "reference": true,
+     "header_ok": true,
+     "right": [
+      "finding",
+      "resolution",
+      "severity",
+      "status"
+     ],
+     "wrong": [],
+     "missed": [],
+     "extra": []
+    },
+    {
+     "file": "hard/asset_inventory.xlsx",
+     "doc_type": "asset_inventory",
+     "table_id": "t0",
+     "location": "sheet 'Inventory'",
+     "rows": 46,
+     "mapping": {
+      "header_row": 0,
+      "columns": {
+       "component": 1,
+       "function": 2,
+       "owner": 3,
+       "software": 5,
+       "support_status": 6,
+       "eol_date": 7,
+       "plan": 8
+      },
+      "dropped": {}
+     },
+     "ms": 16479,
+     "call_failed": false,
+     "input_tokens": 973,
+     "output_tokens": 536,
+     "reference": true,
+     "header_ok": true,
+     "right": [
+      "component",
+      "eol_date",
+      "function",
+      "owner",
+      "plan",
+      "software",
+      "support_status"
+     ],
+     "wrong": [],
+     "missed": [],
+     "extra": []
+    },
+    {
+     "file": "hard/asset_inventory_clean.csv",
+     "doc_type": "asset_inventory",
+     "table_id": "t0",
+     "location": "table",
+     "rows": 26,
+     "mapping": {
+      "header_row": 0,
+      "columns": {
+       "component": 1,
+       "function": 2,
+       "owner": 3,
+       "software": 5,
+       "support_status": 6,
+       "eol_date": 7,
+       "plan": 8
+      },
+      "dropped": {}
+     },
+     "ms": 16295,
+     "call_failed": false,
+     "input_tokens": 978,
+     "output_tokens": 447,
+     "reference": true,
+     "header_ok": true,
+     "right": [
+      "component",
+      "eol_date",
+      "function",
+      "owner",
+      "plan",
+      "software",
+      "support_status"
+     ],
+     "wrong": [],
+     "missed": [],
+     "extra": []
+    },
+    {
+     "file": "hard/vuln_scan_q4.csv",
+     "doc_type": "vulnerability_scan_report",
+     "table_id": "t0",
+     "location": "table",
+     "rows": 133,
+     "mapping": {
+      "header_row": 0,
+      "columns": {
+       "host": 4,
+       "vulnerability": 1,
+       "severity": 3,
+       "status": 8,
+       "scan_date": 10
+      },
+      "dropped": {}
+     },
+     "ms": 16565,
+     "call_failed": false,
+     "input_tokens": 1221,
+     "output_tokens": 747,
+     "reference": true,
+     "header_ok": true,
+     "right": [
+      "host",
+      "scan_date",
+      "severity",
+      "status"
+     ],
+     "wrong": [
+      "vulnerability"
+     ],
+     "missed": [],
+     "extra": []
+    },
+    {
+     "file": "hard/vuln_rescan.xlsx",
+     "doc_type": "vulnerability_scan_report",
+     "table_id": "t0",
+     "location": "sheet 'Rescan'",
+     "rows": 33,
+     "mapping": {
+      "header_row": 0,
+      "columns": {
+       "host": 0,
+       "vulnerability": 3,
+       "severity": 4,
+       "status": 5,
+       "scan_date": 6
+      },
+      "dropped": {}
+     },
+     "ms": 16171,
+     "call_failed": false,
+     "input_tokens": 977,
+     "output_tokens": 269,
+     "reference": true,
+     "header_ok": true,
+     "right": [
+      "host",
+      "scan_date",
+      "severity",
+      "status",
+      "vulnerability"
+     ],
+     "wrong": [],
+     "missed": [],
+     "extra": []
+    },
+    {
+     "file": "hard/tpsp_register.xlsx",
+     "doc_type": "third_party_service_providers",
+     "table_id": "t0",
+     "location": "sheet 'Providers'",
+     "rows": 10,
+     "mapping": {
+      "header_row": 0,
+      "columns": {
+       "provider": 0,
+       "service": 1,
+       "agreement": 3,
+       "aoc_date": 6,
+       "compliance_status": 7,
+       "responsibility": 8
+      },
+      "dropped": {}
+     },
+     "ms": 15851,
+     "call_failed": false,
+     "input_tokens": 1068,
+     "output_tokens": 275,
+     "reference": true,
+     "header_ok": true,
+     "right": [
+      "agreement",
+      "aoc_date",
+      "compliance_status",
+      "provider",
+      "responsibility",
+      "service"
+     ],
+     "wrong": [],
+     "missed": [],
+     "extra": []
+    },
+    {
+     "file": "hard/tpsp_register_clean.csv",
+     "doc_type": "third_party_service_providers",
+     "table_id": "t0",
+     "location": "table",
+     "rows": 10,
+     "mapping": {
+      "header_row": 0,
+      "columns": {
+       "provider": 0,
+       "service": 1,
+       "agreement": 3,
+       "aoc_date": 6,
+       "compliance_status": 7,
+       "responsibility": 8
+      },
+      "dropped": {}
+     },
+     "ms": 16397,
+     "call_failed": false,
+     "input_tokens": 1071,
+     "output_tokens": 425,
+     "reference": true,
+     "header_ok": true,
+     "right": [
+      "agreement",
+      "aoc_date",
+      "compliance_status",
+      "provider",
+      "responsibility",
+      "service"
+     ],
+     "wrong": [],
+     "missed": [],
+     "extra": []
+    }
+   ],
+   "cases": [
+    {
+     "file": "hard/sat_lms_export.png",
+     "check": "SAT-01",
+     "expected": [
+      "W1080",
+      "W1183"
+     ],
+     "got": [
+      "W1080",
+      "W1183"
+     ],
+     "ok": true
+    },
+    {
+     "file": "hard/sat_lms_export.png",
+     "check": "SAT-03",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "hard/fw_monitor_photo.jpg",
+     "check": "FW-04",
+     "expected": [
+      "5"
+     ],
+     "got": [
+      "5"
+     ],
+     "ok": true
+    },
+    {
+     "file": "hard/fw_monitor_photo.jpg",
+     "check": "FW-05",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "hard/pentest_findings_tracker.png",
+     "check": "PT-04",
+     "expected": [
+      "SEC-317"
+     ],
+     "got": [
+      "SEC-317"
+     ],
+     "ok": true
+    },
+    {
+     "file": "fw_rules_good.png",
+     "check": "FW-04",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "fw_rules_good.png",
+     "check": "FW-05",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "sat_records.docx",
+     "check": "SAT-01",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "sat_records.docx",
+     "check": "SAT-03",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "hard/sat_register.xlsx",
+     "check": "SAT-01",
+     "expected": [
+      "W1101",
+      "W1170"
+     ],
+     "got": [
+      "W1101",
+      "W1170"
+     ],
+     "ok": true
+    },
+    {
+     "file": "hard/sat_register.xlsx",
+     "check": "SAT-03",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "hard/fw_rules_export.csv",
+     "check": "FW-01",
+     "expected": [
+      "33"
+     ],
+     "got": [
+      "33"
+     ],
+     "ok": true
+    },
+    {
+     "file": "hard/fw_rules_export.csv",
+     "check": "FW-04",
+     "expected": [
+      "10",
+      "22"
+     ],
+     "got": [
+      "10",
+      "22"
+     ],
+     "ok": true
+    },
+    {
+     "file": "hard/fw_rules_export.csv",
+     "check": "FW-05",
+     "expected": [
+      "6"
+     ],
+     "got": [
+      "6"
+     ],
+     "ok": true
+    },
+    {
+     "file": "hard/pentest_findings.xlsx",
+     "check": "PT-04",
+     "expected": [
+      "NA-H-02"
+     ],
+     "got": [
+      "NA-H-02"
+     ],
+     "ok": true
+    },
+    {
+     "file": "hard/asset_inventory.xlsx",
+     "check": "INV-01",
+     "expected": [
+      "WH-1004"
+     ],
+     "got": [
+      "WH-1004"
+     ],
+     "ok": true
+    },
+    {
+     "file": "hard/asset_inventory.xlsx",
+     "check": "INV-02",
+     "expected": [
+      "WH-1008"
+     ],
+     "got": [
+      "WH-1008"
+     ],
+     "ok": true
+    },
+    {
+     "file": "hard/asset_inventory_clean.csv",
+     "check": "INV-01",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "hard/asset_inventory_clean.csv",
+     "check": "INV-02",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "hard/vuln_scan_q4.csv",
+     "check": "VS-01",
+     "expected": [
+      "134862"
+     ],
+     "got": [
+      "134862"
+     ],
+     "ok": true
+    },
+    {
+     "file": "hard/vuln_scan_q4.csv",
+     "check": "VS-02",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "hard/vuln_rescan.xlsx",
+     "check": "VS-01",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "hard/vuln_rescan.xlsx",
+     "check": "VS-02",
+     "expected": 1,
+     "got": [
+      "10.20.6.10"
+     ],
+     "ok": true
+    },
+    {
+     "file": "hard/tpsp_register.xlsx",
+     "check": "TPSP-01",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "hard/tpsp_register.xlsx",
+     "check": "TPSP-02",
+     "expected": [
+      "Skyline Hosting"
+     ],
+     "got": [
+      "Skyline Hosting"
+     ],
+     "ok": true
+    },
+    {
+     "file": "hard/tpsp_register.xlsx",
+     "check": "TPSP-03",
+     "expected": [
+      "Northgate Call Recording"
+     ],
+     "got": [
+      "Northgate Call Recording"
+     ],
+     "ok": true
+    },
+    {
+     "file": "hard/tpsp_register.xlsx",
+     "check": "TPSP-04",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "hard/tpsp_register_clean.csv",
+     "check": "TPSP-02",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "hard/tpsp_register_clean.csv",
+     "check": "TPSP-03",
+     "expected": [],
+     "got": [],
+     "ok": true
+    }
+   ]
+  },
+  {
+   "run": 2,
+   "complete": true,
+   "tables": [
+    {
+     "file": "hard/sat_lms_export.png",
+     "doc_type": "security_awareness_training",
+     "table_id": "t0",
+     "location": "page 1",
+     "rows": 33,
+     "mapping": {
+      "header_row": 2,
+      "columns": {
+       "person": 2,
+       "hire_date": 4,
+       "annual_training_date": 6,
+       "policy_ack_date": 8,
+       "status": 9
+      },
+      "dropped": {}
+     },
+     "ms": 16350,
+     "call_failed": false,
+     "input_tokens": 1008,
+     "output_tokens": 443,
+     "reference": true,
+     "header_ok": true,
+     "right": [
+      "annual_training_date",
+      "hire_date",
+      "person",
+      "policy_ack_date",
+      "status"
+     ],
+     "wrong": [],
+     "missed": [],
+     "extra": []
+    },
+    {
+     "file": "hard/fw_monitor_photo.jpg",
+     "doc_type": "firewall_ruleset",
+     "table_id": "t0",
+     "location": "page 1",
+     "rows": 7,
+     "mapping": {
+      "header_row": 0,
+      "columns": {
+       "rule_id": 0,
+       "source": 2,
+       "destination": 3,
+       "service": 4,
+       "action": 5,
+       "comment": 6
+      },
+      "dropped": {}
+     },
+     "ms": 16378,
+     "call_failed": false,
+     "input_tokens": 774,
+     "output_tokens": 424,
+     "reference": true,
+     "header_ok": true,
+     "right": [
+      "action",
+      "comment",
+      "destination",
+      "rule_id",
+      "service",
+      "source"
+     ],
+     "wrong": [],
+     "missed": [],
+     "extra": []
+    },
+    {
+     "file": "hard/pentest_findings_tracker.png",
+     "doc_type": "penetration_test_report",
+     "table_id": "t0",
+     "location": "page 1",
+     "rows": 7,
+     "mapping": {
+      "header_row": 0,
+      "columns": {
+       "finding": 0,
+       "severity": 2,
+       "status": 3,
+       "resolution": 4
+      },
+      "dropped": {}
+     },
+     "ms": 15981,
+     "call_failed": false,
+     "input_tokens": 725,
+     "output_tokens": 396,
+     "reference": true,
+     "header_ok": true,
+     "right": [
+      "finding",
+      "resolution",
+      "severity",
+      "status"
+     ],
+     "wrong": [],
+     "missed": [],
+     "extra": []
+    },
+    {
+     "file": "fw_rules_good.png",
+     "doc_type": "firewall_ruleset",
+     "table_id": "t0",
+     "location": "page 1",
+     "rows": 6,
+     "mapping": {
+      "header_row": 0,
+      "columns": {
+       "rule_id": 0,
+       "source": 2,
+       "destination": 3,
+       "service": 4,
+       "action": 5,
+       "comment": 6
+      },
+      "dropped": {}
+     },
+     "ms": 16168,
+     "call_failed": false,
+     "input_tokens": 762,
+     "output_tokens": 352,
+     "reference": true,
+     "header_ok": true,
+     "right": [
+      "action",
+      "comment",
+      "destination",
+      "rule_id",
+      "service",
+      "source"
+     ],
+     "wrong": [],
+     "missed": [],
+     "extra": []
+    },
+    {
+     "file": "sat_records.docx",
+     "doc_type": "security_awareness_training",
+     "table_id": "t0",
+     "location": "table",
+     "rows": 4,
+     "mapping": null,
+     "ms": 32497,
+     "call_failed": false,
+     "input_tokens": 467,
+     "output_tokens": 587,
+     "reference": false,
+     "extra": []
+    },
+    {
+     "file": "sat_records.docx",
+     "doc_type": "security_awareness_training",
+     "table_id": "t1",
+     "location": "table",
+     "rows": 5,
+     "mapping": {
+      "header_row": 0,
+      "columns": {
+       "person": 0,
+       "hire_date": 2,
+       "annual_training_date": 3,
+       "policy_ack_date": 4
+      },
+      "dropped": {}
+     },
+     "ms": 15825,
+     "call_failed": false,
+     "input_tokens": 595,
+     "output_tokens": 233,
+     "reference": true,
+     "header_ok": true,
+     "right": [
+      "annual_training_date",
+      "hire_date",
+      "person",
+      "policy_ack_date"
+     ],
+     "wrong": [],
+     "missed": [],
+     "extra": []
+    },
+    {
+     "file": "hard/sat_register.xlsx",
+     "doc_type": "security_awareness_training",
+     "table_id": "t0",
+     "location": "sheet 'Register'",
+     "rows": 31,
+     "mapping": {
+      "header_row": 0,
+      "columns": {
+       "person": 1,
+       "hire_date": 3,
+       "annual_training_date": 5,
+       "policy_ack_date": 7,
+       "status": 8
+      },
+      "dropped": {}
+     },
+     "ms": 15813,
+     "call_failed": false,
+     "input_tokens": 1023,
+     "output_tokens": 234,
+     "reference": true,
+     "header_ok": true,
+     "right": [
+      "annual_training_date",
+      "hire_date",
+      "person",
+      "policy_ack_date",
+      "status"
+     ],
+     "wrong": [],
+     "missed": [],
+     "extra": []
+    },
+    {
+     "file": "hard/fw_rules_export.csv",
+     "doc_type": "firewall_ruleset",
+     "table_id": "t0",
+     "location": "table",
+     "rows": 42,
+     "mapping": {
+      "header_row": 0,
+      "columns": {
+       "rule_id": 1,
+       "source": 3,
+       "destination": 5,
+       "service": 6,
+       "action": 7,
+       "comment": 9
+      },
+      "dropped": {}
+     },
+     "ms": 16625,
+     "call_failed": false,
+     "input_tokens": 1132,
+     "output_tokens": 804,
+     "reference": true,
+     "header_ok": true,
+     "right": [
+      "action",
+      "comment",
+      "destination",
+      "service",
+      "source"
+     ],
+     "wrong": [
+      "rule_id"
+     ],
+     "missed": [],
+     "extra": []
+    },
+    {
+     "file": "hard/pentest_findings.xlsx",
+     "doc_type": "penetration_test_report",
+     "table_id": "t0",
+     "location": "sheet 'Findings'",
+     "rows": 8,
+     "mapping": {
+      "header_row": 0,
+      "columns": {
+       "finding": 0,
+       "severity": 3,
+       "status": 5,
+       "resolution": 6
+      },
+      "dropped": {}
+     },
+     "ms": 17089,
+     "call_failed": false,
+     "input_tokens": 847,
+     "output_tokens": 1409,
+     "reference": true,
+     "header_ok": true,
+     "right": [
+      "finding",
+      "resolution",
+      "severity",
+      "status"
+     ],
+     "wrong": [],
+     "missed": [],
+     "extra": []
+    },
+    {
+     "file": "hard/asset_inventory.xlsx",
+     "doc_type": "asset_inventory",
+     "table_id": "t0",
+     "location": "sheet 'Inventory'",
+     "rows": 46,
+     "mapping": {
+      "header_row": 0,
+      "columns": {
+       "component": 1,
+       "function": 2,
+       "owner": 3,
+       "software": 5,
+       "support_status": 6,
+       "eol_date": 7,
+       "plan": 8
+      },
+      "dropped": {}
+     },
+     "ms": 16438,
+     "call_failed": false,
+     "input_tokens": 973,
+     "output_tokens": 656,
+     "reference": true,
+     "header_ok": true,
+     "right": [
+      "component",
+      "eol_date",
+      "function",
+      "owner",
+      "plan",
+      "software",
+      "support_status"
+     ],
+     "wrong": [],
+     "missed": [],
+     "extra": []
+    },
+    {
+     "file": "hard/asset_inventory_clean.csv",
+     "doc_type": "asset_inventory",
+     "table_id": "t0",
+     "location": "table",
+     "rows": 26,
+     "mapping": {
+      "header_row": 0,
+      "columns": {
+       "component": 1,
+       "function": 2,
+       "owner": 3,
+       "software": 5,
+       "support_status": 6,
+       "eol_date": 7,
+       "plan": 8
+      },
+      "dropped": {}
+     },
+     "ms": 16486,
+     "call_failed": false,
+     "input_tokens": 978,
+     "output_tokens": 615,
+     "reference": true,
+     "header_ok": true,
+     "right": [
+      "component",
+      "eol_date",
+      "function",
+      "owner",
+      "plan",
+      "software",
+      "support_status"
+     ],
+     "wrong": [],
+     "missed": [],
+     "extra": []
+    },
+    {
+     "file": "hard/vuln_scan_q4.csv",
+     "doc_type": "vulnerability_scan_report",
+     "table_id": "t0",
+     "location": "table",
+     "rows": 133,
+     "mapping": {
+      "header_row": 0,
+      "columns": {
+       "host": 4,
+       "vulnerability": 1,
+       "severity": 3,
+       "status": 8,
+       "scan_date": 10
+      },
+      "dropped": {}
+     },
+     "ms": 16770,
+     "call_failed": false,
+     "input_tokens": 1221,
+     "output_tokens": 816,
+     "reference": true,
+     "header_ok": true,
+     "right": [
+      "host",
+      "scan_date",
+      "severity",
+      "status"
+     ],
+     "wrong": [
+      "vulnerability"
+     ],
+     "missed": [],
+     "extra": []
+    },
+    {
+     "file": "hard/vuln_rescan.xlsx",
+     "doc_type": "vulnerability_scan_report",
+     "table_id": "t0",
+     "location": "sheet 'Rescan'",
+     "rows": 33,
+     "mapping": {
+      "header_row": 0,
+      "columns": {
+       "host": 0,
+       "vulnerability": 3,
+       "severity": 4,
+       "status": 5,
+       "scan_date": 6
+      },
+      "dropped": {}
+     },
+     "ms": 16082,
+     "call_failed": false,
+     "input_tokens": 977,
+     "output_tokens": 267,
+     "reference": true,
+     "header_ok": true,
+     "right": [
+      "host",
+      "scan_date",
+      "severity",
+      "status",
+      "vulnerability"
+     ],
+     "wrong": [],
+     "missed": [],
+     "extra": []
+    },
+    {
+     "file": "hard/tpsp_register.xlsx",
+     "doc_type": "third_party_service_providers",
+     "table_id": "t0",
+     "location": "sheet 'Providers'",
+     "rows": 10,
+     "mapping": {
+      "header_row": 0,
+      "columns": {
+       "provider": 0,
+       "service": 1,
+       "agreement": 3,
+       "aoc_date": 6,
+       "compliance_status": 7,
+       "responsibility": 8
+      },
+      "dropped": {}
+     },
+     "ms": 15859,
+     "call_failed": false,
+     "input_tokens": 1068,
+     "output_tokens": 278,
+     "reference": true,
+     "header_ok": true,
+     "right": [
+      "agreement",
+      "aoc_date",
+      "compliance_status",
+      "provider",
+      "responsibility",
+      "service"
+     ],
+     "wrong": [],
+     "missed": [],
+     "extra": []
+    },
+    {
+     "file": "hard/tpsp_register_clean.csv",
+     "doc_type": "third_party_service_providers",
+     "table_id": "t0",
+     "location": "table",
+     "rows": 10,
+     "mapping": {
+      "header_row": 0,
+      "columns": {
+       "provider": 0,
+       "service": 1,
+       "agreement": 3,
+       "aoc_date": 6,
+       "compliance_status": 7,
+       "responsibility": 8
+      },
+      "dropped": {}
+     },
+     "ms": 16400,
+     "call_failed": false,
+     "input_tokens": 1071,
+     "output_tokens": 636,
+     "reference": true,
+     "header_ok": true,
+     "right": [
+      "agreement",
+      "aoc_date",
+      "compliance_status",
+      "provider",
+      "responsibility",
+      "service"
+     ],
+     "wrong": [],
+     "missed": [],
+     "extra": []
+    }
+   ],
+   "cases": [
+    {
+     "file": "hard/sat_lms_export.png",
+     "check": "SAT-01",
+     "expected": [
+      "W1080",
+      "W1183"
+     ],
+     "got": [
+      "W1080",
+      "W1183"
+     ],
+     "ok": true
+    },
+    {
+     "file": "hard/sat_lms_export.png",
+     "check": "SAT-03",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "hard/fw_monitor_photo.jpg",
+     "check": "FW-04",
+     "expected": [
+      "5"
+     ],
+     "got": [
+      "5"
+     ],
+     "ok": true
+    },
+    {
+     "file": "hard/fw_monitor_photo.jpg",
+     "check": "FW-05",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "hard/pentest_findings_tracker.png",
+     "check": "PT-04",
+     "expected": [
+      "SEC-317"
+     ],
+     "got": [
+      "SEC-317"
+     ],
+     "ok": true
+    },
+    {
+     "file": "fw_rules_good.png",
+     "check": "FW-04",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "fw_rules_good.png",
+     "check": "FW-05",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "sat_records.docx",
+     "check": "SAT-01",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "sat_records.docx",
+     "check": "SAT-03",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "hard/sat_register.xlsx",
+     "check": "SAT-01",
+     "expected": [
+      "W1101",
+      "W1170"
+     ],
+     "got": [
+      "W1101",
+      "W1170"
+     ],
+     "ok": true
+    },
+    {
+     "file": "hard/sat_register.xlsx",
+     "check": "SAT-03",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "hard/fw_rules_export.csv",
+     "check": "FW-01",
+     "expected": [
+      "33"
+     ],
+     "got": [
+      "33"
+     ],
+     "ok": true
+    },
+    {
+     "file": "hard/fw_rules_export.csv",
+     "check": "FW-04",
+     "expected": [
+      "10",
+      "22"
+     ],
+     "got": [
+      "10",
+      "22"
+     ],
+     "ok": true
+    },
+    {
+     "file": "hard/fw_rules_export.csv",
+     "check": "FW-05",
+     "expected": [
+      "6"
+     ],
+     "got": [
+      "6"
+     ],
+     "ok": true
+    },
+    {
+     "file": "hard/pentest_findings.xlsx",
+     "check": "PT-04",
+     "expected": [
+      "NA-H-02"
+     ],
+     "got": [
+      "NA-H-02"
+     ],
+     "ok": true
+    },
+    {
+     "file": "hard/asset_inventory.xlsx",
+     "check": "INV-01",
+     "expected": [
+      "WH-1004"
+     ],
+     "got": [
+      "WH-1004"
+     ],
+     "ok": true
+    },
+    {
+     "file": "hard/asset_inventory.xlsx",
+     "check": "INV-02",
+     "expected": [
+      "WH-1008"
+     ],
+     "got": [
+      "WH-1008"
+     ],
+     "ok": true
+    },
+    {
+     "file": "hard/asset_inventory_clean.csv",
+     "check": "INV-01",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "hard/asset_inventory_clean.csv",
+     "check": "INV-02",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "hard/vuln_scan_q4.csv",
+     "check": "VS-01",
+     "expected": [
+      "134862"
+     ],
+     "got": [
+      "134862"
+     ],
+     "ok": true
+    },
+    {
+     "file": "hard/vuln_scan_q4.csv",
+     "check": "VS-02",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "hard/vuln_rescan.xlsx",
+     "check": "VS-01",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "hard/vuln_rescan.xlsx",
+     "check": "VS-02",
+     "expected": 1,
+     "got": [
+      "10.20.6.10"
+     ],
+     "ok": true
+    },
+    {
+     "file": "hard/tpsp_register.xlsx",
+     "check": "TPSP-01",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "hard/tpsp_register.xlsx",
+     "check": "TPSP-02",
+     "expected": [
+      "Skyline Hosting"
+     ],
+     "got": [
+      "Skyline Hosting"
+     ],
+     "ok": true
+    },
+    {
+     "file": "hard/tpsp_register.xlsx",
+     "check": "TPSP-03",
+     "expected": [
+      "Northgate Call Recording"
+     ],
+     "got": [
+      "Northgate Call Recording"
+     ],
+     "ok": true
+    },
+    {
+     "file": "hard/tpsp_register.xlsx",
+     "check": "TPSP-04",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "hard/tpsp_register_clean.csv",
+     "check": "TPSP-02",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "hard/tpsp_register_clean.csv",
+     "check": "TPSP-03",
+     "expected": [],
+     "got": [],
+     "ok": true
+    }
+   ]
+  },
+  {
+   "run": 3,
+   "complete": true,
+   "tables": [
+    {
+     "file": "hard/sat_lms_export.png",
+     "doc_type": "security_awareness_training",
+     "table_id": "t0",
+     "location": "page 1",
+     "rows": 33,
+     "mapping": {
+      "header_row": 2,
+      "columns": {
+       "person": 2,
+       "hire_date": 4,
+       "annual_training_date": 6,
+       "policy_ack_date": 8,
+       "status": 9
+      },
+      "dropped": {}
+     },
+     "ms": 1268,
+     "call_failed": false,
+     "input_tokens": 1008,
+     "output_tokens": 443,
+     "reference": true,
+     "header_ok": true,
+     "right": [
+      "annual_training_date",
+      "hire_date",
+      "person",
+      "policy_ack_date",
+      "status"
+     ],
+     "wrong": [],
+     "missed": [],
+     "extra": []
+    },
+    {
+     "file": "hard/fw_monitor_photo.jpg",
+     "doc_type": "firewall_ruleset",
+     "table_id": "t0",
+     "location": "page 1",
+     "rows": 7,
+     "mapping": {
+      "header_row": 0,
+      "columns": {
+       "rule_id": 0,
+       "source": 2,
+       "destination": 3,
+       "service": 4,
+       "action": 5,
+       "comment": 6
+      },
+      "dropped": {}
+     },
+     "ms": 877,
+     "call_failed": false,
+     "input_tokens": 774,
+     "output_tokens": 423,
+     "reference": true,
+     "header_ok": true,
+     "right": [
+      "action",
+      "comment",
+      "destination",
+      "rule_id",
+      "service",
+      "source"
+     ],
+     "wrong": [],
+     "missed": [],
+     "extra": []
+    },
+    {
+     "file": "hard/pentest_findings_tracker.png",
+     "doc_type": "penetration_test_report",
+     "table_id": "t0",
+     "location": "page 1",
+     "rows": 7,
+     "mapping": {
+      "header_row": 0,
+      "columns": {
+       "finding": 0,
+       "severity": 2,
+       "status": 3,
+       "resolution": 4
+      },
+      "dropped": {}
+     },
+     "ms": 828,
+     "call_failed": false,
+     "input_tokens": 725,
+     "output_tokens": 381,
+     "reference": true,
+     "header_ok": true,
+     "right": [
+      "finding",
+      "resolution",
+      "severity",
+      "status"
+     ],
+     "wrong": [],
+     "missed": [],
+     "extra": []
+    },
+    {
+     "file": "fw_rules_good.png",
+     "doc_type": "firewall_ruleset",
+     "table_id": "t0",
+     "location": "page 1",
+     "rows": 6,
+     "mapping": {
+      "header_row": 0,
+      "columns": {
+       "rule_id": 0,
+       "source": 2,
+       "destination": 3,
+       "service": 4,
+       "action": 5,
+       "comment": 6
+      },
+      "dropped": {}
+     },
+     "ms": 786,
+     "call_failed": false,
+     "input_tokens": 762,
+     "output_tokens": 352,
+     "reference": true,
+     "header_ok": true,
+     "right": [
+      "action",
+      "comment",
+      "destination",
+      "rule_id",
+      "service",
+      "source"
+     ],
+     "wrong": [],
+     "missed": [],
+     "extra": []
+    },
+    {
+     "file": "sat_records.docx",
+     "doc_type": "security_awareness_training",
+     "table_id": "t0",
+     "location": "table",
+     "rows": 4,
+     "mapping": null,
+     "ms": 1384,
+     "call_failed": false,
+     "input_tokens": 441,
+     "output_tokens": 788,
+     "reference": false,
+     "extra": []
+    },
+    {
+     "file": "sat_records.docx",
+     "doc_type": "security_awareness_training",
+     "table_id": "t1",
+     "location": "table",
+     "rows": 5,
+     "mapping": {
+      "header_row": 0,
+      "columns": {
+       "person": 0,
+       "hire_date": 2,
+       "annual_training_date": 3,
+       "policy_ack_date": 4
+      },
+      "dropped": {}
+     },
+     "ms": 665,
+     "call_failed": false,
+     "input_tokens": 595,
+     "output_tokens": 233,
+     "reference": true,
+     "header_ok": true,
+     "right": [
+      "annual_training_date",
+      "hire_date",
+      "person",
+      "policy_ack_date"
+     ],
+     "wrong": [],
+     "missed": [],
+     "extra": []
+    },
+    {
+     "file": "hard/sat_register.xlsx",
+     "doc_type": "security_awareness_training",
+     "table_id": "t0",
+     "location": "sheet 'Register'",
+     "rows": 31,
+     "mapping": {
+      "header_row": 0,
+      "columns": {
+       "person": 1,
+       "hire_date": 3,
+       "annual_training_date": 5,
+       "policy_ack_date": 7,
+       "status": 8
+      },
+      "dropped": {}
+     },
+     "ms": 4710,
+     "call_failed": false,
+     "input_tokens": 1023,
+     "output_tokens": 234,
+     "reference": true,
+     "header_ok": true,
+     "right": [
+      "annual_training_date",
+      "hire_date",
+      "person",
+      "policy_ack_date",
+      "status"
+     ],
+     "wrong": [],
+     "missed": [],
+     "extra": []
+    },
+    {
+     "file": "hard/fw_rules_export.csv",
+     "doc_type": "firewall_ruleset",
+     "table_id": "t0",
+     "location": "table",
+     "rows": 42,
+     "mapping": {
+      "header_row": 0,
+      "columns": {
+       "rule_id": 0,
+       "source": 3,
+       "destination": 5,
+       "service": 6,
+       "action": 7,
+       "comment": 9
+      },
+      "dropped": {}
+     },
+     "ms": 12345,
+     "call_failed": false,
+     "input_tokens": 1132,
+     "output_tokens": 615,
+     "reference": true,
+     "header_ok": true,
+     "right": [
+      "action",
+      "comment",
+      "destination",
+      "rule_id",
+      "service",
+      "source"
+     ],
+     "wrong": [],
+     "missed": [],
+     "extra": []
+    },
+    {
+     "file": "hard/pentest_findings.xlsx",
+     "doc_type": "penetration_test_report",
+     "table_id": "t0",
+     "location": "sheet 'Findings'",
+     "rows": 8,
+     "mapping": {
+      "header_row": 0,
+      "columns": {
+       "finding": 0,
+       "severity": 3,
+       "status": 5,
+       "resolution": 6
+      },
+      "dropped": {}
+     },
+     "ms": 9877,
+     "call_failed": false,
+     "input_tokens": 847,
+     "output_tokens": 530,
+     "reference": true,
+     "header_ok": true,
+     "right": [
+      "finding",
+      "resolution",
+      "severity",
+      "status"
+     ],
+     "wrong": [],
+     "missed": [],
+     "extra": []
+    },
+    {
+     "file": "hard/asset_inventory.xlsx",
+     "doc_type": "asset_inventory",
+     "table_id": "t0",
+     "location": "sheet 'Inventory'",
+     "rows": 46,
+     "mapping": {
+      "header_row": 0,
+      "columns": {
+       "component": 0,
+       "function": 2,
+       "owner": 3,
+       "software": 5,
+       "support_status": 6,
+       "eol_date": 7,
+       "plan": 8
+      },
+      "dropped": {}
+     },
+     "ms": 7704,
+     "call_failed": false,
+     "input_tokens": 973,
+     "output_tokens": 603,
+     "reference": true,
+     "header_ok": true,
+     "right": [
+      "eol_date",
+      "function",
+      "owner",
+      "plan",
+      "software",
+      "support_status"
+     ],
+     "wrong": [
+      "component"
+     ],
+     "missed": [],
+     "extra": []
+    },
+    {
+     "file": "hard/asset_inventory_clean.csv",
+     "doc_type": "asset_inventory",
+     "table_id": "t0",
+     "location": "table",
+     "rows": 26,
+     "mapping": {
+      "header_row": 0,
+      "columns": {
+       "component": 0,
+       "function": 2,
+       "owner": 3,
+       "software": 5,
+       "support_status": 6,
+       "eol_date": 7,
+       "plan": 8
+      },
+      "dropped": {}
+     },
+     "ms": 16464,
+     "call_failed": false,
+     "input_tokens": 978,
+     "output_tokens": 500,
+     "reference": true,
+     "header_ok": true,
+     "right": [
+      "eol_date",
+      "function",
+      "owner",
+      "plan",
+      "software",
+      "support_status"
+     ],
+     "wrong": [
+      "component"
+     ],
+     "missed": [],
+     "extra": []
+    },
+    {
+     "file": "hard/vuln_scan_q4.csv",
+     "doc_type": "vulnerability_scan_report",
+     "table_id": "t0",
+     "location": "table",
+     "rows": 133,
+     "mapping": {
+      "header_row": 0,
+      "columns": {
+       "host": 4,
+       "vulnerability": 1,
+       "severity": 3,
+       "status": 8,
+       "scan_date": 10
+      },
+      "dropped": {}
+     },
+     "ms": 12810,
+     "call_failed": false,
+     "input_tokens": 1221,
+     "output_tokens": 716,
+     "reference": true,
+     "header_ok": true,
+     "right": [
+      "host",
+      "scan_date",
+      "severity",
+      "status"
+     ],
+     "wrong": [
+      "vulnerability"
+     ],
+     "missed": [],
+     "extra": []
+    },
+    {
+     "file": "hard/vuln_rescan.xlsx",
+     "doc_type": "vulnerability_scan_report",
+     "table_id": "t0",
+     "location": "sheet 'Rescan'",
+     "rows": 33,
+     "mapping": {
+      "header_row": 0,
+      "columns": {
+       "host": 0,
+       "vulnerability": 3,
+       "severity": 4,
+       "status": 5,
+       "scan_date": 6
+      },
+      "dropped": {}
+     },
+     "ms": 12368,
+     "call_failed": false,
+     "input_tokens": 977,
+     "output_tokens": 269,
+     "reference": true,
+     "header_ok": true,
+     "right": [
+      "host",
+      "scan_date",
+      "severity",
+      "status",
+      "vulnerability"
+     ],
+     "wrong": [],
+     "missed": [],
+     "extra": []
+    },
+    {
+     "file": "hard/tpsp_register.xlsx",
+     "doc_type": "third_party_service_providers",
+     "table_id": "t0",
+     "location": "sheet 'Providers'",
+     "rows": 10,
+     "mapping": {
+      "header_row": 0,
+      "columns": {
+       "provider": 0,
+       "service": 1,
+       "agreement": 3,
+       "aoc_date": 6,
+       "compliance_status": 7,
+       "responsibility": 8
+      },
+      "dropped": {}
+     },
+     "ms": 5020,
+     "call_failed": false,
+     "input_tokens": 1068,
+     "output_tokens": 275,
+     "reference": true,
+     "header_ok": true,
+     "right": [
+      "agreement",
+      "aoc_date",
+      "compliance_status",
+      "provider",
+      "responsibility",
+      "service"
+     ],
+     "wrong": [],
+     "missed": [],
+     "extra": []
+    },
+    {
+     "file": "hard/tpsp_register_clean.csv",
+     "doc_type": "third_party_service_providers",
+     "table_id": "t0",
+     "location": "table",
+     "rows": 10,
+     "mapping": {
+      "header_row": 0,
+      "columns": {
+       "provider": 0,
+       "service": 1,
+       "agreement": 3,
+       "aoc_date": 6,
+       "compliance_status": 7,
+       "responsibility": 8
+      },
+      "dropped": {}
+     },
+     "ms": 15182,
+     "call_failed": false,
+     "input_tokens": 1071,
+     "output_tokens": 425,
+     "reference": true,
+     "header_ok": true,
+     "right": [
+      "agreement",
+      "aoc_date",
+      "compliance_status",
+      "provider",
+      "responsibility",
+      "service"
+     ],
+     "wrong": [],
+     "missed": [],
+     "extra": []
+    }
+   ],
+   "cases": [
+    {
+     "file": "hard/sat_lms_export.png",
+     "check": "SAT-01",
+     "expected": [
+      "W1080",
+      "W1183"
+     ],
+     "got": [
+      "W1080",
+      "W1183"
+     ],
+     "ok": true
+    },
+    {
+     "file": "hard/sat_lms_export.png",
+     "check": "SAT-03",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "hard/fw_monitor_photo.jpg",
+     "check": "FW-04",
+     "expected": [
+      "5"
+     ],
+     "got": [
+      "5"
+     ],
+     "ok": true
+    },
+    {
+     "file": "hard/fw_monitor_photo.jpg",
+     "check": "FW-05",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "hard/pentest_findings_tracker.png",
+     "check": "PT-04",
+     "expected": [
+      "SEC-317"
+     ],
+     "got": [
+      "SEC-317"
+     ],
+     "ok": true
+    },
+    {
+     "file": "fw_rules_good.png",
+     "check": "FW-04",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "fw_rules_good.png",
+     "check": "FW-05",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "sat_records.docx",
+     "check": "SAT-01",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "sat_records.docx",
+     "check": "SAT-03",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "hard/sat_register.xlsx",
+     "check": "SAT-01",
+     "expected": [
+      "W1101",
+      "W1170"
+     ],
+     "got": [
+      "W1101",
+      "W1170"
+     ],
+     "ok": true
+    },
+    {
+     "file": "hard/sat_register.xlsx",
+     "check": "SAT-03",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "hard/fw_rules_export.csv",
+     "check": "FW-01",
+     "expected": [
+      "33"
+     ],
+     "got": [
+      "33"
+     ],
+     "ok": true
+    },
+    {
+     "file": "hard/fw_rules_export.csv",
+     "check": "FW-04",
+     "expected": [
+      "10",
+      "22"
+     ],
+     "got": [
+      "10",
+      "22"
+     ],
+     "ok": true
+    },
+    {
+     "file": "hard/fw_rules_export.csv",
+     "check": "FW-05",
+     "expected": [
+      "6"
+     ],
+     "got": [
+      "6"
+     ],
+     "ok": true
+    },
+    {
+     "file": "hard/pentest_findings.xlsx",
+     "check": "PT-04",
+     "expected": [
+      "NA-H-02"
+     ],
+     "got": [
+      "NA-H-02"
+     ],
+     "ok": true
+    },
+    {
+     "file": "hard/asset_inventory.xlsx",
+     "check": "INV-01",
+     "expected": [
+      "WH-1004"
+     ],
+     "got": [
+      "WH-1004"
+     ],
+     "ok": true
+    },
+    {
+     "file": "hard/asset_inventory.xlsx",
+     "check": "INV-02",
+     "expected": [
+      "WH-1008"
+     ],
+     "got": [
+      "WH-1008"
+     ],
+     "ok": true
+    },
+    {
+     "file": "hard/asset_inventory_clean.csv",
+     "check": "INV-01",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "hard/asset_inventory_clean.csv",
+     "check": "INV-02",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "hard/vuln_scan_q4.csv",
+     "check": "VS-01",
+     "expected": [
+      "134862"
+     ],
+     "got": [
+      "134862"
+     ],
+     "ok": true
+    },
+    {
+     "file": "hard/vuln_scan_q4.csv",
+     "check": "VS-02",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "hard/vuln_rescan.xlsx",
+     "check": "VS-01",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "hard/vuln_rescan.xlsx",
+     "check": "VS-02",
+     "expected": 1,
+     "got": [
+      "10.20.6.10"
+     ],
+     "ok": true
+    },
+    {
+     "file": "hard/tpsp_register.xlsx",
+     "check": "TPSP-01",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "hard/tpsp_register.xlsx",
+     "check": "TPSP-02",
+     "expected": [
+      "Skyline Hosting"
+     ],
+     "got": [
+      "Skyline Hosting"
+     ],
+     "ok": true
+    },
+    {
+     "file": "hard/tpsp_register.xlsx",
+     "check": "TPSP-03",
+     "expected": [
+      "Northgate Call Recording"
+     ],
+     "got": [
+      "Northgate Call Recording"
+     ],
+     "ok": true
+    },
+    {
+     "file": "hard/tpsp_register.xlsx",
+     "check": "TPSP-04",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "hard/tpsp_register_clean.csv",
+     "check": "TPSP-02",
+     "expected": [],
+     "got": [],
+     "ok": true
+    },
+    {
+     "file": "hard/tpsp_register_clean.csv",
+     "check": "TPSP-03",
+     "expected": [],
+     "got": [],
+     "ok": true
+    }
+   ]
+  }
+ ],
+ "tool_use_failed_retries": 2,
+ "summary": {
+  "runs": 3,
+  "calls": 45,
+  "calls_failed": 0,
+  "header_ok": "42/42",
+  "roles_right": 220,
+  "roles_wrong": 8,
+  "roles_missed": 0,
+  "roles_extra": 0,
+  "cases_ok": "87/87",
+  "stable_tables": "11/15",
+  "tokens_per_call": 1391,
+  "input_tokens": 40836,
+  "output_tokens": 21766,
+  "median_ms": 16071
+ }
+}

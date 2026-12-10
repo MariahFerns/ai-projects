@@ -1,0 +1,10 @@
+Provider,Service provided,Account data access,Contract / agreement,Agreement signed,AOC type,AOC date,Compliance status,Responsibility matrix
+Harbourpay Ltd,Card authorisation and settlement (PSP),"Stores, processes, transmits",MSA + PCI addendum,2023-04-01,Service provider AOC,2026-06-30,Compliant,Matrix v3 (Appendix B)
+Skyline Hosting,Managed hosting of the payment servers,Could affect security,Signed contract,2026-04-02,Service provider AOC,2026-03-18,Compliant,Matrix v2 (draft)
+Northgate Call Recording,Call recording with pause-and-resume,Could affect security,Signed contract,2022-09-12,Service provider AOC,2026-08-20,Compliant,Matrix v1
+Lumen IVR Services,Hosted IVR for phone payments,"Processes, transmits",Signed contract,2024-01-15,Service provider AOC,2026-02-02,Compliant,Matrix v2
+Brightdesk,IT service desk (remote support to CDE hosts),Could affect security,Signed contract,2021-06-01,SAQ D (service provider),2026-09-09,Compliant,Matrix v1
+Quayside Shredding,Secure destruction of paper records,Could affect security,Signed contract,2020-03-03,Attestation letter,2026-04-21,Compliant,Matrix v1
+Sentinel MDR,Managed detection and response (SIEM monitoring),Could affect security,Signed contract,2024-11-01,Service provider AOC,2026-10-30,Compliant,Matrix v2
+Tokenvault,Card tokenisation service,"Stores, processes, transmits",MSA + PCI addendum,2023-02-14,Service provider AOC,2026-05-05,Compliant,Matrix v3
+Cloudline CDN,Content delivery for the booking site,Could affect security (payment page scripts),Signed contract,2025-01-20,Service provider AOC,2026-07-07,Compliant,Matrix v2

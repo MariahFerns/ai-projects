@@ -53,6 +53,9 @@ REVIEW_RETRY_DELAYS = [int(s) for s in os.getenv("REVIEW_RETRY_DELAYS", "30,120"
 MAX_CHUNK_TOKENS = 256  # Docling HybridChunker limit, counted with the embedding model's tokenizer
 DOC_TOP_K = 3  # document chunks given to the LLM per precheck
 STANDARD_TOP_K = 2  # PCI DSS standard chunks per precheck
+# Tables checked row by row (components/tables.py, table_rules.py): one small LLM call per table maps its columns.
+# The largest tables of a review are mapped first; a package rarely has more than a few that matter.
+MAX_TABLES_MAPPED = 8
 # How the retriever picks chunks (LangChain's search_type):
 #   "similarity"  the k chunks most similar to the query
 #   "mmr"         Maximal Marginal Relevance: fetch the MMR_FETCH_K most similar, then pick k that are
@@ -128,6 +131,10 @@ MAX_REPORT_REVISIONS = 2  # client report: generate -> evaluate -> revise, at mo
 # the default model's (reports/model_comparison.md has the measured comparison).
 DEFAULT_LLM_MODEL = "openai/gpt-oss-120b"
 LLM_MODEL = os.getenv("LLM_MODEL", DEFAULT_LLM_MODEL)
+# The table column mapping (map_tables) can run on its own model: the task is narrow (point at column numbers in
+# 8 rows) and code checks every answer (table_rules.check_mapping), so a smaller model may be enough. Measured
+# with scripts/compare_table_mapping.py; Groq's daily token limit is per model, so it also has its own budget.
+TABLE_MAP_MODEL = os.getenv("TABLE_MAP_MODEL", LLM_MODEL)
 TEMPERATURE = 0  # no randomness: the same prompt gives (nearly) the same answer, so runs are comparable
 MAX_TOKENS = 2000  # GPT-OSS reasons before answering, so leave room
 MAX_PARALLEL_CHECKS = 2  # prechecks run at the same time; Groq's free tier allows 8,000 tokens a minute
@@ -150,14 +157,24 @@ VISION_MAX_SIDE = 2000  # pixels: larger photos are scaled down first (text stay
 # module-level __getattr__, PEP 562). So services that never call an LLM (the MCP server container) can
 # import config without GROQ_API_KEY, and least privilege holds: they aren't given the key at all.
 _llm = None
+_other_llms: dict = {}  # one client per other model (TABLE_MAP_MODEL when it differs from LLM_MODEL)
 
 
-def __getattr__(name: str):
+def get_llm(model: str | None = None):
+    """The shared client for LLM_MODEL, or a cached one for another Groq model (same settings)."""
     global _llm
-    if name == "llm":
+    if model is None or model == LLM_MODEL:
         if _llm is None:
             _llm = ChatGroq(model=LLM_MODEL, temperature=TEMPERATURE, max_tokens=MAX_TOKENS, max_retries=2)
         return _llm
+    if model not in _other_llms:
+        _other_llms[model] = ChatGroq(model=model, temperature=TEMPERATURE, max_tokens=MAX_TOKENS, max_retries=2)
+    return _other_llms[model]
+
+
+def __getattr__(name: str):
+    if name == "llm":
+        return get_llm()
     raise AttributeError(f"module 'config' has no attribute {name!r}")
 
 # ---------- Guardrails (components/guardrails.py) ----------

@@ -3,6 +3,14 @@
 #
 # Each document type lists its own checks. common_checks run on every document type.
 # retrieval_query is what the agent searches the uploaded document with for that check.
+#
+# Tables (a training register, a firewall rule export, a scan export; in a PDF, a picture, Excel or CSV):
+#   table_roles (per document type)  the columns a table of this type can have, described for the LLM that maps
+#                                     a client's own column names to them; `type: date` columns are read as dates
+#   table_rule (per check)           which rows break the check, run by code over EVERY row of every mapped
+#                                     table (components/table_rules.py lists the conditions). The flagged rows
+#                                     go into the check's prompt; with `strict: true` they also block a pass.
+#   A check whose table lacks the roles it needs (or a document with no table) is judged from retrieval alone.
 
 common_checks:
   - id: GEN-DATE
@@ -89,6 +97,12 @@ document_types:
     name: Security Awareness Training Records
     requirement: "12.6"
     description: Records or programme documents showing security awareness training of personnel.
+    table_roles:
+      person: {description: "name or ID of the person"}
+      hire_date: {description: "date the person joined (start or hire date)", type: date}
+      annual_training_date: {description: "date the person last completed the annual or refresher security awareness training (not the one-off induction)", type: date}
+      policy_ack_date: {description: "date the person last acknowledged reading the security policy", type: date}
+      status: {description: "the person's overall training status, e.g. complete or overdue"}
     checks:
       - id: SAT-01
         requirement: "12.6.3"
@@ -96,6 +110,17 @@ document_types:
         question: Do the records show personnel are trained upon hire and at least once every 12 months?
         pass_criteria: The programme requires training on hire and annually, and records show completion within the last 12 months.
         retrieval_query: training completed upon hire and annually, completion dates of personnel
+        table_rule:
+          strict: true
+          needs_any: [annual_training_date, status]
+          explain: people overdue for training (status overdue, or no annual training in the last 12 months and not a new joiner)
+          flag_when:
+            any:
+              - {role: status, matches: "overdue|expired|not started|not completed|incomplete|outstanding|missing|lapsed"}
+              - {role: annual_training_date, older_than_months: 12}
+              - all:
+                  - {role: annual_training_date, is_empty: true}
+                  - {not: {role: hire_date, within_months: 12}}
       - id: SAT-02
         requirement: "12.6.3.1"
         title: Covers phishing and social engineering
@@ -108,11 +133,26 @@ document_types:
         question: Do personnel acknowledge at least once every 12 months that they have read and understood the security policy?
         pass_criteria: An annual acknowledgement of the security policy by personnel is required or recorded.
         retrieval_query: personnel acknowledgement that they read and understood the security policy
+        table_rule:
+          strict: true
+          needs: [policy_ack_date]
+          explain: people with no policy acknowledgement in the last 12 months (new joiners excepted)
+          flag_when:
+            any:
+              - {role: policy_ack_date, older_than_months: 12}
+              - all:
+                  - {role: policy_ack_date, is_empty: true}
+                  - {not: {role: hire_date, within_months: 12}}
 
   - id: penetration_test_report
     name: Penetration Test Report
     requirement: "11.4"
     description: Report of internal and/or external penetration testing of the cardholder data environment.
+    table_roles:
+      finding: {description: "finding ID or title"}
+      severity: {description: "severity or risk rating of the finding (critical, high, medium, low)"}
+      status: {description: "workflow status of the finding, e.g. open, in progress, done, closed"}
+      resolution: {description: "how the finding was resolved or the retest result, e.g. fixed and retested, risk accepted"}
     checks:
       - id: PT-01
         requirement: "11.4.2"
@@ -138,6 +178,23 @@ document_types:
         question: Were exploitable vulnerabilities corrected and the corrections verified by retesting?
         pass_criteria: Findings were remediated and a retest confirmed the fixes.
         retrieval_query: remediation of findings, retest results, vulnerabilities corrected and verified
+        table_rule:
+          # Not strict: a report's findings table can still show a High as open when a retest letter in the same
+          # package closes it (pentest_retest_package), so the LLM weighs the rows against the other files.
+          strict: false
+          needs: [severity]
+          needs_any: [status, resolution]
+          explain: critical or high findings not shown as fixed (open, in progress, risk accepted or unresolved)
+          rows_where: {role: severity, matches: "critical|high"}
+          flag_when:
+            any:
+              - {role: status, matches: "\\b(open|in progress|to do|todo|new|re-?opened|backlog|blocked)\\b"}
+              # Risk acceptance is not remediation for a High (11.4.4), wherever the tracker writes it.
+              - {role: status, matches: "risk accepted|accepted risk|unresolved|won'?t fix|deferred|exception|not fixed"}
+              - {role: resolution, matches: "risk accepted|accepted risk|unresolved|won'?t fix|deferred|exception|open|not (yet )?(fixed|retested|verified|remediated|resolved|patched)|retest failed"}
+              - all:
+                  - {not: {role: status, matches: "\\b(fixed|done|closed|resolved|remediated|verified)\\b"}}
+                  - {not: {role: resolution, matches: "\\b(fixed|remediated|resolved|retested|verified|patched)\\b"}}
 
   - id: risk_assessment
     name: Targeted Risk Analysis
@@ -195,6 +252,13 @@ document_types:
     description: An export or screenshot of the rules configured on a firewall or other network security control (rule number, source, destination, port or service, action, comment).
     # A rule export has no approver, version or owner, so only the date check applies (the export must be recent).
     common_checks: [GEN-DATE]
+    table_roles:
+      rule_id: {description: "rule number or name"}
+      source: {description: "source address, zone or object"}
+      destination: {description: "destination address, zone or object"}
+      service: {description: "port, protocol, service or application allowed"}
+      action: {description: "what the rule does: allow/permit/accept or deny/drop/reject"}
+      comment: {description: "comment, description, remark or business justification of the rule"}
     checks:
       - id: FW-01
         requirement: "1.3.1"
@@ -202,12 +266,36 @@ document_types:
         question: Do the allow rules into the cardholder data environment name specific sources, destinations and ports, rather than "any"?
         pass_criteria: Every rule that allows traffic into the CDE has a specific source, destination and port or service. A rule allowing "any" source or "any" port into the CDE does not pass.
         retrieval_query: inbound allow rules to the cardholder data environment, source, destination, port
+        table_rule:
+          # Not strict: code can't tell which zones are the CDE, so the LLM judges the flagged rules
+          strict: false
+          needs_any: [source, destination, service]
+          explain: allow rules with "any" as source, destination or service
+          # Allow rules: the action says so, or (OCR shifted it into another column) some cell does and the action
+          # isn't a deny. The anchor (&allow_rules) is reused by FW-02, FW-04 and FW-05.
+          rows_where: &allow_rules
+            any:
+              - {role: action, matches: "\\b(allow|allowed|permit|permitted|accept|pass)\\b"}
+              - all:
+                  - {not: {role: action, matches: "\\b(deny|denied|drop|block|blocked|reject|disabled)\\b"}}
+                  - {row_matches: "\\b(allow|permit|accept)\\b"}
+          flag_when: &any_address
+            any:
+              - {role: source, is_any: true}
+              - {role: destination, is_any: true}
+              - {role: service, is_any: true}
       - id: FW-02
         requirement: "1.3.2"
         title: Outbound from the CDE restricted
         question: Do the allow rules out of the cardholder data environment name specific destinations and ports, rather than "any"?
         pass_criteria: Outbound rules from the CDE have specific destinations and ports or services. An outbound "any to any" allow from the CDE does not pass.
         retrieval_query: outbound allow rules from the cardholder data environment, destination, port
+        table_rule:
+          strict: false
+          needs_any: [source, destination, service]
+          explain: allow rules with "any" as source, destination or service
+          rows_where: *allow_rules
+          flag_when: *any_address
       - id: FW-03
         requirement: "1.3.1"
         title: All other traffic denied
@@ -220,9 +308,175 @@ document_types:
         question: Does every allow rule have a business justification or comment explaining why it is needed?
         pass_criteria: Each allow rule has a comment or justification naming the business need (for example the service or system it supports). Allow rules with an empty comment do not pass.
         retrieval_query: rule comments, business justification for each allow rule
+        table_rule:
+          strict: true
+          needs: [comment]
+          explain: allow rules with an empty comment
+          rows_where: *allow_rules
+          flag_when: {role: comment, is_empty: true}
       - id: FW-05
         requirement: "1.2.6"
         title: No insecure services allowed
         question: Does the ruleset avoid allowing insecure services such as Telnet, FTP, plain HTTP or SNMP v1/v2, or are security features documented for any that are allowed?
         pass_criteria: No rule allows Telnet (TCP 23), FTP (TCP 21), plain HTTP (TCP 80) into the CDE or SNMP v1/v2, unless the comment documents the extra security controls. An undocumented Telnet or FTP allow does not pass.
         retrieval_query: telnet, ftp, http, snmp, insecure services and protocols allowed
+        table_rule:
+          # Not strict: an insecure service passes when its comment documents the extra controls
+          strict: false
+          needs: [service]
+          explain: allow rules for an insecure service (Telnet, FTP, plain HTTP, SNMP v1/v2)
+          rows_where: *allow_rules
+          flag_when:
+            any:
+              - {role: service, port_in: [21, 23, 80, telnet, ftp, http, snmpv1, snmpv2, snmpv2c, "snmp v1", "snmp v2", "snmp v2c"]}
+              - {row_matches: "\\b(telnet|ftp|snmp ?v[12]c?)\\b"}
+
+  # Evidence that usually arrives as a spreadsheet export (Excel or CSV), checked row by row (table_rule).
+  - id: asset_inventory
+    name: System Component Inventory
+    requirement: "12.5"
+    description: An inventory or asset register of the system components in PCI DSS scope (hosts, network devices, applications), usually a spreadsheet export.
+    # An exported register has no approver or version; the date check applies (it must be kept current).
+    common_checks: [GEN-DATE]
+    table_roles:
+      component: {description: "the system component: hostname, asset name or ID"}
+      function: {description: "what the component does: its function, use, role or description"}
+      owner: {description: "who owns or is responsible for the component"}
+      software: {description: "operating system, software or version running on it"}
+      support_status: {description: "vendor support or lifecycle status, e.g. supported, end of life"}
+      eol_date: {description: "end-of-life or end-of-support date", type: date}
+      plan: {description: "remediation, migration or replacement plan for outdated technology"}
+    checks:
+      - id: INV-01
+        requirement: "12.5.1"
+        title: Function or use recorded for every component
+        question: Does the inventory describe the function or use of every system component in scope?
+        pass_criteria: Every component in the inventory has a description of its function or use. Components with no description do not pass.
+        retrieval_query: inventory of system components in scope, function or use of each component
+        table_rule:
+          strict: true
+          needs: [function]
+          explain: components with no function or use recorded
+          flag_when: {role: function, is_empty: true}
+      - id: INV-02
+        requirement: "12.3.4"
+        title: End-of-life technology has a plan
+        question: Are end-of-life or unsupported hardware and software components identified, each with a plan to remediate or replace it?
+        pass_criteria: No component is past its end-of-life or end-of-support date without a documented remediation or replacement plan.
+        retrieval_query: end of life, unsupported operating system or software, replacement or migration plan
+        table_rule:
+          strict: true
+          needs_any: [eol_date, support_status]
+          explain: end-of-life or unsupported components with no remediation plan
+          flag_when:
+            all:
+              - any:
+                  - {role: eol_date, older_than_days: 0}
+                  - {role: support_status, matches: "end[- ]of[- ](life|support)|\\beol\\b|\\beos\\b|unsupported|out of support|no longer supported|support ended"}
+              - {role: plan, is_empty: true, if_unmapped: true}
+
+  - id: vulnerability_scan_report
+    name: Vulnerability Scan Report or Export
+    requirement: "11.3"
+    description: Results of internal or external vulnerability scans (a scanner's report or its CSV/Excel export), listing hosts, vulnerabilities, severity and status.
+    common_checks: [GEN-DATE]
+    table_roles:
+      host: {description: "the scanned host, IP address or asset"}
+      vulnerability: {description: "vulnerability name, plugin or CVE"}
+      severity: {description: "severity or risk rating (critical, high, medium, low, or a 1-5 level, or a CVSS score)"}
+      status: {description: "whether the vulnerability is still present: open, active, fixed, resolved, closed"}
+      scan_date: {description: "date the scan ran, or the date the vulnerability was last seen", type: date}
+    checks:
+      - id: VS-01
+        requirement: "11.3.1"
+        title: High-risk and critical vulnerabilities resolved
+        question: Are all high-risk and critical vulnerabilities resolved, with rescans confirming the fixes?
+        pass_criteria: Every critical or high vulnerability is shown as fixed or resolved, confirmed by a rescan. A critical or high vulnerability still open or active does not pass.
+        retrieval_query: critical and high vulnerabilities, remediation status, rescan confirming fixed
+        table_rule:
+          strict: true
+          needs: [severity, status]
+          explain: critical or high vulnerabilities not shown as fixed
+          rows_where: {role: severity, matches: "critical|high|urgent|^\\s*[45]\\s*$|^\\s*([7-9]\\.\\d|10(\\.0)?)\\s*$"}
+          flag_when:
+            any:
+              - {role: status, matches: "not fixed|unresolved|\\b(open|active|new|re-?opened|in progress|detected)\\b"}
+              - {not: {role: status, matches: "\\b(fixed|resolved|remediated|closed|mitigated|patched|verified)\\b"}}
+      - id: VS-02
+        requirement: "11.3.1"
+        title: Scanned within the last three months
+        question: Was a vulnerability scan performed within the last three months?
+        pass_criteria: The most recent scan date is within the last three months. Older scans do not pass.
+        retrieval_query: scan date, scan completed, quarterly vulnerability scan
+        table_rule:
+          strict: true
+          needs: [scan_date]
+          explain: the newest scan date is more than three months old
+          latest: {role: scan_date, older_than_months: 3}
+
+  - id: third_party_service_providers
+    name: Third-Party Service Provider List
+    requirement: "12.8"
+    description: The list or register of third-party service providers that handle account data or can affect its security, with their services, agreements and compliance status.
+    common_checks: [GEN-DATE]
+    table_roles:
+      provider: {description: "the service provider's name"}
+      service: {description: "the service the provider gives or what it does with account data"}
+      # Not "or date": a small model then picked an "Agreement signed" date column over "Contract / agreement",
+      # and TPSP-02 looks for empty, "pending" or "draft" agreements (scripts/compare_table_mapping.py).
+      agreement: {description: "the written agreement or contract itself: its name or status (e.g. signed contract, MSA, pending, none); a column with only the date it was signed is not this role unless the table has no such column"}
+      aoc_date: {description: "date of the provider's latest PCI DSS attestation of compliance (AOC) or compliance evidence", type: date}
+      compliance_status: {description: "the provider's PCI DSS compliance status as monitored, e.g. compliant, expired, pending"}
+      responsibility: {description: "which PCI DSS requirements the provider manages, the entity manages, or are shared (responsibility matrix)"}
+    checks:
+      - id: TPSP-01
+        requirement: "12.8.1"
+        title: Services described
+        question: Does the list describe the service each third-party service provider gives?
+        pass_criteria: Every provider on the list has a description of its service. A provider with no description does not pass.
+        retrieval_query: list of third-party service providers, description of services provided
+        table_rule:
+          strict: true
+          needs: [service]
+          explain: providers with no description of the service
+          flag_when: {role: service, is_empty: true}
+      - id: TPSP-02
+        requirement: "12.8.2"
+        title: Written agreements in place
+        question: Is a written agreement in place with every third-party service provider?
+        pass_criteria: Every provider has a written agreement, including its acknowledgement of responsibility for the account data it handles. A missing, pending or draft agreement does not pass.
+        retrieval_query: written agreement, contract with service provider, acknowledgement of responsibility
+        table_rule:
+          strict: true
+          needs: [agreement]
+          explain: providers with no written agreement in place (empty, no, pending, draft or expired)
+          flag_when:
+            any:
+              - {role: agreement, is_empty: true}
+              - {role: agreement, matches: "^\\s*(no|none|pending|not signed|unsigned|draft|expired|missing|in negotiation|awaiting)\\b"}
+      - id: TPSP-03
+        requirement: "12.8.4"
+        title: Compliance monitored every 12 months
+        question: Is each third-party service provider's PCI DSS compliance status checked at least once every 12 months?
+        pass_criteria: Every provider has compliance evidence (for example an attestation of compliance) dated within the last 12 months. Missing or older evidence does not pass.
+        retrieval_query: service provider PCI DSS compliance status, attestation of compliance date, monitored annually
+        table_rule:
+          strict: true
+          needs_any: [aoc_date, compliance_status]
+          explain: providers with no compliance evidence from the last 12 months
+          flag_when:
+            any:
+              - {role: aoc_date, older_than_months: 12}
+              - {role: aoc_date, is_empty: true}
+              - {role: compliance_status, matches: "expired|non-?compliant|not compliant|unknown|pending|overdue|requested|lapsed|not received"}
+      - id: TPSP-04
+        requirement: "12.8.5"
+        title: Responsibilities recorded
+        question: Does the list record which PCI DSS requirements each provider manages, which the entity manages, and which are shared?
+        pass_criteria: Every provider has its PCI DSS responsibilities recorded (for example a responsibility matrix). A provider with none recorded does not pass.
+        retrieval_query: responsibility matrix, PCI DSS requirements managed by the provider and by the entity
+        table_rule:
+          strict: true
+          needs: [responsibility]
+          explain: providers with no PCI DSS responsibilities recorded
+          flag_when: {role: responsibility, is_empty: true}

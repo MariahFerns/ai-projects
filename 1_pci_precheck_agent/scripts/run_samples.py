@@ -40,7 +40,7 @@ from agent.graph import build_graph  # noqa: E402
 from agent.llm import RETRY_STATS  # noqa: E402
 from config import (BASE_DIR, DEFAULT_LLM_MODEL, DEFAULT_RETRIEVAL_SEARCH_TYPE, DOC_TOP_K, EMBED_BACKEND,  # noqa: E402
                     HYBRID_BM25_WEIGHT, HYBRID_VECTOR_SEARCH, LLM_MODEL, MMR_LAMBDA, RETRIEVAL_SEARCH_TYPE,
-                    SAMPLES_DIR)
+                    SAMPLES_DIR, TABLE_MAP_MODEL)
 from components import metrics, request_context, tracing  # noqa: E402
 
 
@@ -58,7 +58,7 @@ from storage import pg_records as records  # noqa: E402
 from storage.postgres_store import get_checkpointer, get_store  # noqa: E402
 
 
-SAMPLE_SETS = {"main": SAMPLES_DIR, "hard": SAMPLES_DIR / "hard"}
+SAMPLE_SETS = {"main": SAMPLES_DIR, "hard": SAMPLES_DIR / "hard", "independent": SAMPLES_DIR / "independent"}
 COULD_NOT_RUN = "Check could not be run"  # agent/nodes.run_precheck's reason when a check raised
 
 
@@ -109,6 +109,9 @@ def run_one(graph, name: str, files: list[str], expected: dict, sample_dir: Path
             "verdict_ok": bool(r) and r["verdict"] in accepted,
             "retrieval_hit": bool(r) and any(phrase in c["text"].lower() for c in r["retrieved"]),
             "reason": r["reason"] if r else None,
+            # the row-by-row table check, when the check had one: rows read by code and rows flagged
+            **({"table": {k: r["table_check"][k] for k in ("rows_checked", "flagged_count", "strict")}}
+               if r and r.get("table_check") else {}),
         }
     # Langfuse: the sample's scores on its session, so traces can be filtered by how well they did
     if checks:
@@ -146,7 +149,7 @@ def run_cost(started: float) -> dict:
     the seconds spent sleeping on rate limits (agent/llm.py); Groq's client also retries a 429 itself a couple of
     times inside a call, so on a low rate limit this still includes some waiting."""
     wall = time.perf_counter() - started
-    return {"llm_model": LLM_MODEL, **llm_usage(),
+    return {"llm_model": LLM_MODEL, "table_map_model": TABLE_MAP_MODEL, **llm_usage(),
             "retries": {k: v for k, v in RETRY_STATS.items() if k != "rate_limit_wait_s"},
             "rate_limit_wait_s": round(RETRY_STATS["rate_limit_wait_s"], 1), "wall_s": round(wall, 1),
             "wall_minus_waits_s": round(wall - RETRY_STATS["rate_limit_wait_s"], 1)}
@@ -156,7 +159,8 @@ def merge_costs(sessions: list[dict]) -> dict:
     """One run's cost over its sittings (--resume): numbers and retry counts are added up."""
     if len(sessions) == 1:
         return sessions[0]
-    total = {"llm_model": sessions[-1]["llm_model"], "sittings": len(sessions)}
+    total = {"llm_model": sessions[-1]["llm_model"], "table_map_model": sessions[-1].get("table_map_model"),
+             "sittings": len(sessions)}
     for s in sessions:
         for k, v in s.items():
             if k == "retries":
@@ -174,6 +178,9 @@ def main() -> None:
     parser.add_argument("--set", dest="sample_set", choices=sorted(SAMPLE_SETS), default="main")
     parser.add_argument("--resume", action="store_true", help="skip the cases already in this run's report")
     args = parser.parse_args()
+    # Printed reasons are the model's words: on 2026-12-10 one held a non-breaking hyphen (U+2011), and with the
+    # output going to a file Windows' default codepage couldn't encode it; the crash lost a case that had run.
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     sample_dir = SAMPLE_SETS[args.sample_set]
 
     expected = json.loads((sample_dir / "expected.json").read_text(encoding="utf-8"))
@@ -217,7 +224,10 @@ def main() -> None:
             mark = "ok " if c["verdict_ok"] else "XX "
             hit = "hit " if c["retrieval_hit"] else "MISS"
             where = f"  [{c['evidence_file']}]" if len(files) > 1 and c["evidence_file"] else ""
-            print(f"  {mark} {check_id:13} expected {c['expected']:12} got {str(c['got']):12} retrieval {hit}{where}")
+            table = (f"  table {c['table']['flagged_count']}/{c['table']['rows_checked']} rows flagged"
+                     if c.get("table") else "")
+            print(f"  {mark} {check_id:13} expected {c['expected']:12} got {str(c['got']):12} retrieval {hit}{where}"
+                  f"{table}")
             if not c["verdict_ok"]:
                 print(f"       reason: {c['reason']}")
         if r["could_not_run"]:
@@ -260,6 +270,7 @@ def totals_of(report: dict, cases: dict, cost: dict) -> dict:
     multi = [r for r in report.values() if len(r["files"]) > 1]
     images = [r for r in report.values() if any(f.lower().endswith((".png", ".jpg", ".jpeg")) for f in r["files"])]
     firewall = [r for name, r in report.items() if cases[name][1]["doc_type"] == "firewall_ruleset"]
+    spreadsheets = [r for r in report.values() if any(f.lower().endswith((".xlsx", ".csv")) for f in r["files"])]
     doc_types = sorted({str(cases[name][1]["doc_type"]) for name in report})
     by_doc_type = {t: totals_for([r for n, r in report.items() if str(cases[n][1]["doc_type"]) == t]) for t in doc_types}
     return {"embed_backend": EMBED_BACKEND, "search_type": RETRIEVAL_SEARCH_TYPE,
@@ -268,7 +279,8 @@ def totals_of(report: dict, cases: dict, cost: dict) -> dict:
                if RETRIEVAL_SEARCH_TYPE == "hybrid" else {}),
             "doc_top_k": DOC_TOP_K, **totals_for(list(report.values())),
             "single_files": totals_for(singles), "packages": totals_for(multi),
-            "images": totals_for(images), "firewall": totals_for(firewall), "by_doc_type": by_doc_type, "run": cost}
+            "images": totals_for(images), "firewall": totals_for(firewall),
+            "spreadsheets": totals_for(spreadsheets), "by_doc_type": by_doc_type, "run": cost}
 
 
 def print_totals(totals: dict) -> None:
@@ -280,7 +292,7 @@ def print_totals(totals: dict) -> None:
             v = ", ".join(f"{kk} {vv}" for kk, vv in v.items())
         elif k == "by_doc_type":
             v = "".join(f"\n    {t}: {short(g)}" for t, g in v.items())
-        elif isinstance(v, dict):  # the single-file / package / images / firewall breakdown
+        elif isinstance(v, dict):  # the single-file / package / images / firewall / spreadsheets breakdown
             v = short(v)
         print(f"  {k}: {v:.0%}" if isinstance(v, float) else f"  {k}: {v}")
 

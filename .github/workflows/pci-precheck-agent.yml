@@ -103,6 +103,7 @@ jobs:
           python scripts/test_hybrid.py
           python scripts/test_corrections.py
           python scripts/test_quote_check.py
+          python scripts/test_tables.py --quick   # table rules + Excel/CSV through Docling (no OCR)
           python scripts/preflight.py || true   # informational: a CI database has no indexed standard
       - name: Router accuracy (fails below 80% cross-validated)
         run: |

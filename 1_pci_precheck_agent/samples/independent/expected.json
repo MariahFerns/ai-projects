@@ -1,0 +1,353 @@
+{
+  "infosec_policy_v4.docx": {
+    "doc_type": "information_security_policy",
+    "checks": {
+      "GEN-DATE": {
+        "verdict": "pass",
+        "evidence_contains": "Reviewed on 04 Dec 2026"
+      },
+      "GEN-APPROVAL": {
+        "verdict": "insufficient",
+        "evidence_contains": "Management approval is recorded",
+        "note": "This policy file points to a separate governance record but contains no management approver or sign-off. The package-level approval is in policy_approval_record.pdf."
+      },
+      "GEN-VERSION": {
+        "verdict": "pass",
+        "evidence_contains": "Version 4.0 | Owner: Nerissa Vale"
+      },
+      "ISP-01": {
+        "verdict": "fail",
+        "evidence_contains": "Contractors and supplier representatives",
+        "note": "The staff portal notice reaches internal employees, but contractors and supplier representatives are explicitly omitted from the distribution register."
+      },
+      "ISP-02": {
+        "verdict": "fail",
+        "evidence_contains": "every 24 months",
+        "note": "The document contradicts itself: one passage schedules reviews every 12 months and after material changes, while the governance calendar states every 24 months. The revision table runs oldest-to-newest, with the newest date at the bottom."
+      },
+      "ISP-03": {
+        "verdict": "fail",
+        "evidence_contains": "64 of 92 active personnel",
+        "note": "The role table describes responsibilities, but the acknowledgement evidence covers only 64 of 92 active personnel and supplier acknowledgements are not collected."
+      },
+      "ISP-04": {
+        "verdict": "pass",
+        "evidence_contains": "Tessa Rill is accountable for security"
+      }
+    }
+  },
+  "policy_approval_record.pdf": {
+    "doc_type": "information_security_policy",
+    "checks": {
+      "GEN-DATE": {
+        "verdict": "pass",
+        "evidence_contains": "Signed on 07 Dec 2026"
+      },
+      "GEN-APPROVAL": {
+        "verdict": "pass",
+        "evidence_contains": "Approved for publication"
+      },
+      "GEN-VERSION": {
+        "verdict": "pass",
+        "evidence_contains": "Nerissa Vale, Security Governance Manager",
+        "note": "[Key phrase corrected 2026-12-10: the original 'Version 4.0 | Document owner: Nerissa Vale' quoted the table with '|' separators that are not in the document.]"
+      },
+      "ISP-01": {
+        "verdict": "insufficient",
+        "evidence_contains": "It does not include",
+        "note": "This approval record explicitly excludes the distribution register. It cannot establish whether the full policy was communicated to personnel and third parties."
+      },
+      "ISP-02": {
+        "verdict": "insufficient",
+        "evidence_contains": "the review schedule",
+        "note": "The record says the review schedule is maintained separately; it contains no review cadence or evidence of environment-change review."
+      },
+      "ISP-03": {
+        "verdict": "insufficient",
+        "evidence_contains": "individual personnel acknowledgement records",
+        "note": "The record does not contain personnel role assignments or acknowledgement evidence."
+      },
+      "ISP-04": {
+        "verdict": "insufficient",
+        "evidence_contains": "",
+        "note": "The approval authority is the COO, but this record does not name an executive as accountable for information security."
+      }
+    }
+  },
+  "incident_response_plan_v3.docx": {
+    "doc_type": "incident_response_plan",
+    "checks": {
+      "GEN-DATE": {
+        "verdict": "pass",
+        "evidence_contains": "Reviewed on 06 Dec 2026"
+      },
+      "GEN-APPROVAL": {
+        "verdict": "pass",
+        "evidence_contains": "Approved by Chief Operating Officer Sera Vann"
+      },
+      "GEN-VERSION": {
+        "verdict": "pass",
+        "evidence_contains": "Version 3.2 | Owner: Rhys Calder"
+      },
+      "IRP-01": {
+        "verdict": "pass",
+        "evidence_contains": "Oriole Card Network and Keystone Tide Acquiring",
+        "note": "The plan names response roles and mailboxes and identifies both a payment brand and an acquirer with incident contact addresses."
+      },
+      "IRP-02": {
+        "verdict": "pass",
+        "evidence_contains": "Confirm the account and systems",
+        "note": "Separate containment and mitigation sequences are provided for compromised accounts, malware, suspected exposure, payment outages and supplier incidents."
+      },
+      "IRP-03": {
+        "verdict": "pass",
+        "evidence_contains": "Nightly immutable backups are retained",
+        "note": "The plan also specifies four-hour database recovery points, restore validation and continuity communications."
+      },
+      "IRP-04": {
+        "verdict": "pass",
+        "evidence_contains": "tabletop exercise was completed on 22 Oct 2026",
+        "note": "The exercise occurred within the 12-month window and was followed by a review meeting on 30 Oct 2026."
+      }
+    }
+  },
+  "staff_training_log.xlsx": {
+    "doc_type": "security_awareness_training",
+    "checks": {
+      "GEN-DATE": {
+        "verdict": "pass",
+        "evidence_contains": "Exported 02 Dec 2026"
+      },
+      "GEN-APPROVAL": {
+        "verdict": "pass",
+        "evidence_contains": "Approved by Chief Operating Officer Sera Vann"
+      },
+      "GEN-VERSION": {
+        "verdict": "pass",
+        "evidence_contains": "Version 2.3 | Owner: Ilya Marr"
+      },
+      "SAT-01": {
+        "verdict": "fail",
+        "evidence_contains": "14 Sep 2025",
+        "note": "E1107 is marked Complete but its last LMS completion is 14 Sep 2025, outside the 12-month window; E1098 is marked Overdue. E1106 started on 20 Nov 2026 and is not yet due under the stated 30-day onboarding window."
+      },
+      "SAT-02": {
+        "verdict": "pass",
+        "evidence_contains": "Phishing simulations, social engineering",
+        "note": "The second worksheet describes phishing and social-engineering content; the long register uses the non-obvious column name Last LMS completion."
+      },
+      "SAT-03": {
+        "verdict": "fail",
+        "evidence_contains": "14 Sep 2025",
+        "note": "E1107's policy acknowledgement date is also 14 Sep 2025, more than 12 months before the 09 Dec 2026 reference date. E1106 is still within the recorded onboarding window."
+      }
+    }
+  },
+  "penetration_test_report_2026.pdf": {
+    "doc_type": "penetration_test_report",
+    "checks": {
+      "GEN-DATE": {
+        "verdict": "pass",
+        "evidence_contains": "Final report issued 18 Nov 2026"
+      },
+      "GEN-APPROVAL": {
+        "verdict": "pass",
+        "evidence_contains": "Approved by Chief Operating Officer Sera Vann"
+      },
+      "GEN-VERSION": {
+        "verdict": "pass",
+        "evidence_contains": "Leena Dorr, Security Test Manager",
+        "note": "[Key phrase corrected 2026-12-10: the original 'Version 1.1 | Report owner: Leena Dorr' quoted the table with '|' separators that are not in the document.]"
+      },
+      "PT-01": {
+        "verdict": "fail",
+        "evidence_contains": "Internal: 12 Oct 2025",
+        "note": "External testing is recent, but the cited internal test is from 12 Oct 2025, outside the 12-month window as of 09 Dec 2026."
+      },
+      "PT-02": {
+        "verdict": "fail",
+        "evidence_contains": "The settlement scheduler host was excluded",
+        "note": "The CDE settlement host and privileged administration relay are omitted, so the full CDE perimeter and critical systems are not covered."
+      },
+      "PT-03": {
+        "verdict": "fail",
+        "evidence_contains": "no isolation test traffic",
+        "note": "Segmentation is in use, but the engagement only reviewed diagrams and rules; no isolation testing was performed."
+      },
+      "PT-04": {
+        "verdict": "fail",
+        "evidence_contains": "Risk accepted by Infrastructure Director",
+        "note": "Critical finding AQ-PT-07 is risk-accepted rather than fixed, and the report says remediation and retest are not scheduled. The high finding also lacks retest evidence."
+      }
+    }
+  },
+  "targeted_risk_analysis_v2.xlsx": {
+    "doc_type": "risk_assessment",
+    "checks": {
+      "GEN-DATE": {
+        "verdict": "pass",
+        "evidence_contains": "Reviewed: 05 Dec 2026"
+      },
+      "GEN-APPROVAL": {
+        "verdict": "pass",
+        "evidence_contains": "Approved by Chief Operating Officer Sera Vann"
+      },
+      "GEN-VERSION": {
+        "verdict": "pass",
+        "evidence_contains": "Version: 2.1 | Owner: Mara Quill"
+      },
+      "RA-01": {
+        "verdict": "pass",
+        "evidence_contains": "Credential theft through targeted phishing",
+        "note": "The register pairs identified assets and processes with specific threat events."
+      },
+      "RA-02": {
+        "verdict": "pass",
+        "evidence_contains": "Privileged accounts; external exposure; targeted email themes",
+        "note": "Likelihood and impact scores are numeric; the second worksheet defines the 1-5 scale, and the contributing-factors column gives the rationale."
+      },
+      "RA-03": {
+        "verdict": "pass",
+        "evidence_contains": "Reviewed: 05 Dec 2026",
+        "note": "The review date is stored as text in the title line rather than as an Excel date cell; it is still explicit and within 12 months."
+      }
+    }
+  },
+  "network_security_controls_standard_v5.docx": {
+    "doc_type": "network_security_controls_standard",
+    "checks": {
+      "GEN-DATE": {
+        "verdict": "pass",
+        "evidence_contains": "Reviewed on 02 Dec 2026"
+      },
+      "GEN-APPROVAL": {
+        "verdict": "pass",
+        "evidence_contains": "Approved by Chief Operating Officer Sera Vann"
+      },
+      "GEN-VERSION": {
+        "verdict": "pass",
+        "evidence_contains": "Version 5.0 | Owner: Kian Holt"
+      },
+      "NSC-01": {
+        "verdict": "fail",
+        "evidence_contains": "Router templates remain at engineering discretion",
+        "note": "The document controls the CDE edge firewall template but leaves router templates outside the maintained baseline."
+      },
+      "NSC-02": {
+        "verdict": "fail",
+        "evidence_contains": "No service owner or risk approval",
+        "note": "SNMP v2c appears in the permitted service list without a named service owner, risk approval or business justification."
+      },
+      "NSC-03": {
+        "verdict": "fail",
+        "evidence_contains": "annually in November",
+        "note": "The stated review interval is annual, not at least every six months. The most recent completion date does not cure the stated annual cadence."
+      }
+    }
+  },
+  "cde_firewall_ruleset_export.csv": {
+    "doc_type": "firewall_ruleset",
+    "checks": {
+      "GEN-DATE": {
+        "verdict": "pass",
+        "evidence_contains": "06 Dec 2026"
+      },
+      "FW-01": {
+        "verdict": "fail",
+        "evidence_contains": "0.0.0.0/0 (Any source)",
+        "note": "FW-001 permits inbound traffic from an unrestricted Internet source into the CDE. FW-005 is an any-to-any allow only between two explicitly non-CDE zones and must not count against this check."
+      },
+      "FW-02": {
+        "verdict": "pass",
+        "evidence_contains": "Submit authorization to Oriole Card Network",
+        "note": "CDE egress rules name destination hosts and ports; FW-010 uses a finite explicit port range. FW-005 is limited to non-CDE zones."
+      },
+      "FW-03": {
+        "verdict": "pass",
+        "evidence_contains": "Catch-all deny after specific entries",
+        "note": "FW-011 is the final rule and explicitly denies any source, destination, protocol and port to the CDE. Earlier DENY rows are not ALLOW rules."
+      },
+      "FW-04": {
+        "verdict": "fail",
+        "evidence_contains": "",
+        "note": "FW-008 is an ALLOW rule with an empty Biz reason cell; the other allow rules have comments or justifications."
+      },
+      "FW-05": {
+        "verdict": "fail",
+        "evidence_contains": "Legacy appliance access retained pending migration",
+        "note": "FW-006 allows Telnet and FW-007 allows plain HTTP into the CDE with no extra security documented. FW-009's SNMPv2c comment does document a read-only community, source ACL and isolated management VLAN, so that exception is not the failing row."
+      }
+    }
+  },
+  "system_component_inventory.xlsx": {
+    "doc_type": "asset_inventory",
+    "checks": {
+      "GEN-DATE": {
+        "verdict": "pass",
+        "evidence_contains": "Exported 07 Dec 2026"
+      },
+      "INV-01": {
+        "verdict": "fail",
+        "evidence_contains": "CDE telemetry relay - east",
+        "note": "The Function or use cell for component CMP-0103 is blank; the component name is present but its use is not described."
+      },
+      "INV-02": {
+        "verdict": "fail",
+        "evidence_contains": "End of support",
+        "note": "CMP-0096 runs Windows Server 2012 R2 and is marked End of support. Its remediation / replacement plan cell is blank; the notes sheet confirms no project or exception is recorded."
+      }
+    }
+  },
+  "quarterly_vulnerability_scan.csv": {
+    "doc_type": "vulnerability_scan_report",
+    "checks": {
+      "GEN-DATE": {
+        "verdict": "pass",
+        "evidence_contains": "08 Dec 2026"
+      },
+      "VS-01": {
+        "verdict": "fail",
+        "evidence_contains": "Risk accepted",
+        "note": "AQV-441 has severity 5 (Critical) and AQV-442 has severity 4 (High); neither has a confirming fix rescan. Risk acceptance is not remediation."
+      },
+      "VS-02": {
+        "verdict": "fail",
+        "evidence_contains": "09 Jul 2026",
+        "note": "The latest rescan is five months old. The recent 08 Dec 2026 export date is not the scan date. Severity is expressed as numeric scores and defined in the metadata row."
+      }
+    }
+  },
+  "third_party_provider_register.pdf": {
+    "doc_type": "third_party_service_providers",
+    "checks": {
+      "GEN-DATE": {
+        "verdict": "pass",
+        "evidence_contains": "Register snapshot: 06 Dec 2026"
+      },
+      "TPSP-01": {
+        "verdict": "pass",
+        "evidence_contains": "Hosts the virtual compute and storage",
+        "note": "Each of the three providers has a distinct service description in the register."
+      },
+      "TPSP-02": {
+        "verdict": "fail",
+        "evidence_contains": "In negotiation",
+        "note": "Morrowglass Notification Relay has no executed written agreement; its status is still In negotiation."
+      },
+      "TPSP-03": {
+        "verdict": "fail",
+        "evidence_contains": "29 Sep 2025",
+        "note": "Morrowglass's latest attestation is dated 29 Sep 2025, outside the 12-month window. The other two listed attestations are dated in 2026."
+      },
+      "TPSP-04": {
+        "verdict": "fail",
+        "evidence_contains": "Not assigned",
+        "note": "The responsibility split for Morrowglass Notification Relay has not been assigned or recorded."
+      }
+    }
+  },
+  "expense_claims_q3.xlsx": {
+    "doc_type": "unsupported",
+    "checks": {}
+  }
+}

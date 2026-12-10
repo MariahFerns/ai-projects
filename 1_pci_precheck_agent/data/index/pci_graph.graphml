@@ -1533,6 +1533,58 @@
   <data key="d1">FW-05 No insecure services allowed</data>
   <data key="d2">1.2.6</data>
 </node>
+<node id="doctype:asset_inventory">
+  <data key="d0">document_type</data>
+  <data key="d1">System Component Inventory</data>
+</node>
+<node id="check:INV-01">
+  <data key="d0">precheck</data>
+  <data key="d1">INV-01 Function or use recorded for every component</data>
+  <data key="d2">12.5.1</data>
+</node>
+<node id="check:INV-02">
+  <data key="d0">precheck</data>
+  <data key="d1">INV-02 End-of-life technology has a plan</data>
+  <data key="d2">12.3.4</data>
+</node>
+<node id="doctype:vulnerability_scan_report">
+  <data key="d0">document_type</data>
+  <data key="d1">Vulnerability Scan Report or Export</data>
+</node>
+<node id="check:VS-01">
+  <data key="d0">precheck</data>
+  <data key="d1">VS-01 High-risk and critical vulnerabilities resolved</data>
+  <data key="d2">11.3.1</data>
+</node>
+<node id="check:VS-02">
+  <data key="d0">precheck</data>
+  <data key="d1">VS-02 Scanned within the last three months</data>
+  <data key="d2">11.3.1</data>
+</node>
+<node id="doctype:third_party_service_providers">
+  <data key="d0">document_type</data>
+  <data key="d1">Third-Party Service Provider List</data>
+</node>
+<node id="check:TPSP-01">
+  <data key="d0">precheck</data>
+  <data key="d1">TPSP-01 Services described</data>
+  <data key="d2">12.8.1</data>
+</node>
+<node id="check:TPSP-02">
+  <data key="d0">precheck</data>
+  <data key="d1">TPSP-02 Written agreements in place</data>
+  <data key="d2">12.8.2</data>
+</node>
+<node id="check:TPSP-03">
+  <data key="d0">precheck</data>
+  <data key="d1">TPSP-03 Compliance monitored every 12 months</data>
+  <data key="d2">12.8.4</data>
+</node>
+<node id="check:TPSP-04">
+  <data key="d0">precheck</data>
+  <data key="d1">TPSP-04 Responsibilities recorded</data>
+  <data key="d2">12.8.5</data>
+</node>
 <edge source="req:1.1" target="req:1.1.1" id="parent_of">
   <data key="d3">parent_of</data>
 </edge>
@@ -1609,11 +1661,11 @@
 <edge source="req:6.3" target="req:6.3.3" id="parent_of">
   <data key="d3">parent_of</data>
 </edge>
-<edge source="req:6.3" target="req:11.3.2" id="references">
+<edge source="req:6.3" target="req:11.3.1" id="references">
   <data key="d3">references</data>
   <data key="d4">1</data>
 </edge>
-<edge source="req:6.3" target="req:11.3.1" id="references">
+<edge source="req:6.3" target="req:11.3.2" id="references">
   <data key="d3">references</data>
   <data key="d4">1</data>
 </edge>
@@ -1705,19 +1757,19 @@
 <edge source="req:3.2" target="req:3.2.1" id="parent_of">
   <data key="d3">parent_of</data>
 </edge>
-<edge source="req:3.2.1" target="req:3.5" id="references">
-  <data key="d3">references</data>
-  <data key="d4">2</data>
-</edge>
 <edge source="req:3.2.1" target="req:3.3.1" id="references">
   <data key="d3">references</data>
   <data key="d4">2</data>
 </edge>
-<edge source="req:3.2.1" target="req:3.3.2" id="references">
+<edge source="req:3.2.1" target="req:3.5" id="references">
+  <data key="d3">references</data>
+  <data key="d4">2</data>
+</edge>
+<edge source="req:3.2.1" target="req:3.5.1" id="references">
   <data key="d3">references</data>
   <data key="d4">1</data>
 </edge>
-<edge source="req:3.2.1" target="req:3.5.1" id="references">
+<edge source="req:3.2.1" target="req:3.3.2" id="references">
   <data key="d3">references</data>
   <data key="d4">1</data>
 </edge>
@@ -1922,11 +1974,11 @@
   <data key="d3">references</data>
   <data key="d4">4</data>
 </edge>
-<edge source="req:12.3.1" target="req:6.3.1" id="references">
+<edge source="req:12.3.1" target="req:11.3.1.3" id="references">
   <data key="d3">references</data>
   <data key="d4">2</data>
 </edge>
-<edge source="req:12.3.1" target="req:11.3.1.3" id="references">
+<edge source="req:12.3.1" target="req:6.3.1" id="references">
   <data key="d3">references</data>
   <data key="d4">2</data>
 </edge>
@@ -2005,11 +2057,11 @@
   <data key="d3">references</data>
   <data key="d4">1</data>
 </edge>
-<edge source="req:6.5.1" target="req:11.3.2.1" id="references">
+<edge source="req:6.5.1" target="req:11.3.1.3" id="references">
   <data key="d3">references</data>
   <data key="d4">2</data>
 </edge>
-<edge source="req:6.5.1" target="req:11.3.1.3" id="references">
+<edge source="req:6.5.1" target="req:11.3.2.1" id="references">
   <data key="d3">references</data>
   <data key="d4">2</data>
 </edge>
@@ -2080,11 +2132,11 @@
   <data key="d3">references</data>
   <data key="d4">1</data>
 </edge>
-<edge source="req:6.3.1" target="req:12.3.1" id="references">
+<edge source="req:6.3.1" target="req:5.2.3.1" id="references">
   <data key="d3">references</data>
   <data key="d4">1</data>
 </edge>
-<edge source="req:6.3.1" target="req:5.2.3.1" id="references">
+<edge source="req:6.3.1" target="req:12.3.1" id="references">
   <data key="d3">references</data>
   <data key="d4">1</data>
 </edge>
@@ -2264,13 +2316,13 @@
   <data key="d3">references</data>
   <data key="d4">1</data>
 </edge>
-<edge source="req:3.3.1.2" target="req:3.3.3" id="references">
-  <data key="d3">references</data>
-  <data key="d4">3</data>
-</edge>
 <edge source="req:3.3.1.2" target="req:3.2.1" id="references">
   <data key="d3">references</data>
   <data key="d4">1</data>
+</edge>
+<edge source="req:3.3.1.2" target="req:3.3.3" id="references">
+  <data key="d3">references</data>
+  <data key="d4">3</data>
 </edge>
 <edge source="req:3.6.1" target="req:3.6.1.1" id="parent_of">
   <data key="d3">parent_of</data>
@@ -2560,11 +2612,11 @@
   <data key="d3">references</data>
   <data key="d4">3</data>
 </edge>
-<edge source="req:6.4" target="req:11.3.2" id="references">
+<edge source="req:6.4" target="req:11.3.1" id="references">
   <data key="d3">references</data>
   <data key="d4">1</data>
 </edge>
-<edge source="req:6.4" target="req:11.3.1" id="references">
+<edge source="req:6.4" target="req:11.3.2" id="references">
   <data key="d3">references</data>
   <data key="d4">1</data>
 </edge>
@@ -2601,11 +2653,11 @@
   <data key="d3">references</data>
   <data key="d4">1</data>
 </edge>
-<edge source="req:6.3.3" target="req:6.3.1" id="references">
+<edge source="req:6.3.3" target="req:12.3.1" id="references">
   <data key="d3">references</data>
   <data key="d4">1</data>
 </edge>
-<edge source="req:6.3.3" target="req:12.3.1" id="references">
+<edge source="req:6.3.3" target="req:6.3.1" id="references">
   <data key="d3">references</data>
   <data key="d4">1</data>
 </edge>
@@ -2679,7 +2731,7 @@
   <data key="d3">references</data>
   <data key="d4">1</data>
 </edge>
-<edge source="req:7.1.2" target="req:7.2.5.1" id="references">
+<edge source="req:7.1.2" target="req:7.2.4" id="references">
   <data key="d3">references</data>
   <data key="d4">1</data>
 </edge>
@@ -2687,7 +2739,7 @@
   <data key="d3">references</data>
   <data key="d4">1</data>
 </edge>
-<edge source="req:7.1.2" target="req:7.2.4" id="references">
+<edge source="req:7.1.2" target="req:7.2.5.1" id="references">
   <data key="d3">references</data>
   <data key="d4">1</data>
 </edge>
@@ -2695,11 +2747,11 @@
   <data key="d3">references</data>
   <data key="d4">1</data>
 </edge>
-<edge source="req:7.2.4" target="req:7.2.5.1" id="references">
+<edge source="req:7.2.4" target="req:7.2.5" id="references">
   <data key="d3">references</data>
   <data key="d4">2</data>
 </edge>
-<edge source="req:7.2.4" target="req:7.2.5" id="references">
+<edge source="req:7.2.4" target="req:7.2.5.1" id="references">
   <data key="d3">references</data>
   <data key="d4">2</data>
 </edge>
@@ -2812,13 +2864,13 @@
 <edge source="req:8.3.10" target="req:8.3.10.1" id="parent_of">
   <data key="d3">parent_of</data>
 </edge>
-<edge source="req:8.4.1" target="req:8.4.3" id="references">
-  <data key="d3">references</data>
-  <data key="d4">2</data>
-</edge>
 <edge source="req:8.4.1" target="req:8.4.2" id="references">
   <data key="d3">references</data>
   <data key="d4">1</data>
+</edge>
+<edge source="req:8.4.1" target="req:8.4.3" id="references">
+  <data key="d3">references</data>
+  <data key="d4">2</data>
 </edge>
 <edge source="req:8.4.1" target="req:8.3.1" id="references">
   <data key="d3">references</data>
@@ -3025,13 +3077,13 @@
   <data key="d3">references</data>
   <data key="d4">1</data>
 </edge>
-<edge source="req:10.2.1.3" target="req:10.2.1.5" id="references">
-  <data key="d3">references</data>
-  <data key="d4">1</data>
-</edge>
 <edge source="req:10.2.1.3" target="req:10.2.1.6" id="references">
   <data key="d3">references</data>
   <data key="d4">2</data>
+</edge>
+<edge source="req:10.2.1.3" target="req:10.2.1.5" id="references">
+  <data key="d3">references</data>
+  <data key="d4">1</data>
 </edge>
 <edge source="req:10.2.1.3" target="req:10.2.1.7" id="references">
   <data key="d3">references</data>
@@ -3119,25 +3171,25 @@
   <data key="d3">references</data>
   <data key="d4">2</data>
 </edge>
-<edge source="req:11.4.4" target="req:2.2.3" id="references">
-  <data key="d3">references</data>
-  <data key="d4">4</data>
-</edge>
 <edge source="req:11.4.4" target="req:11.4.5" id="references">
   <data key="d3">references</data>
   <data key="d4">2</data>
 </edge>
+<edge source="req:11.4.4" target="req:2.2.3" id="references">
+  <data key="d3">references</data>
+  <data key="d4">4</data>
+</edge>
 <edge source="req:11.4.4" target="req:11.4.6" id="references">
+  <data key="d3">references</data>
+  <data key="d4">2</data>
+</edge>
+<edge source="req:11.4.4" target="req:11.4.3" id="references">
   <data key="d3">references</data>
   <data key="d4">2</data>
 </edge>
 <edge source="req:11.4.4" target="req:11.4.7" id="references">
   <data key="d3">references</data>
   <data key="d4">1</data>
-</edge>
-<edge source="req:11.4.4" target="req:11.4.3" id="references">
-  <data key="d3">references</data>
-  <data key="d4">2</data>
 </edge>
 <edge source="req:11.5.1" target="req:11.5.1.1" id="parent_of">
   <data key="d3">parent_of</data>
@@ -3205,11 +3257,11 @@
   <data key="d3">references</data>
   <data key="d4">2</data>
 </edge>
-<edge source="req:12.10.6" target="req:12.9" id="references">
+<edge source="req:12.10.6" target="req:12.8" id="references">
   <data key="d3">references</data>
   <data key="d4">1</data>
 </edge>
-<edge source="req:12.10.6" target="req:12.8" id="references">
+<edge source="req:12.10.6" target="req:12.9" id="references">
   <data key="d3">references</data>
   <data key="d4">1</data>
 </edge>
@@ -3225,7 +3277,7 @@
   <data key="d3">references</data>
   <data key="d4">2</data>
 </edge>
-<edge source="req:12.10.6" target="req:2.2.5" id="references">
+<edge source="req:12.10.6" target="req:2.2.7" id="references">
   <data key="d3">references</data>
   <data key="d4">1</data>
 </edge>
@@ -3233,7 +3285,7 @@
   <data key="d3">references</data>
   <data key="d4">1</data>
 </edge>
-<edge source="req:12.10.6" target="req:2.2.7" id="references">
+<edge source="req:12.10.6" target="req:2.2.5" id="references">
   <data key="d3">references</data>
   <data key="d4">1</data>
 </edge>
@@ -3481,6 +3533,63 @@
   <data key="d3">checks</data>
 </edge>
 <edge source="check:FW-05" target="req:1.2.6" id="checks">
+  <data key="d3">checks</data>
+</edge>
+<edge source="doctype:asset_inventory" target="check:INV-01" id="has_check">
+  <data key="d3">has_check</data>
+</edge>
+<edge source="doctype:asset_inventory" target="check:INV-02" id="has_check">
+  <data key="d3">has_check</data>
+</edge>
+<edge source="doctype:asset_inventory" target="check:GEN-DATE" id="has_check">
+  <data key="d3">has_check</data>
+</edge>
+<edge source="check:INV-01" target="req:12.5.1" id="checks">
+  <data key="d3">checks</data>
+</edge>
+<edge source="check:INV-02" target="req:12.3.4" id="checks">
+  <data key="d3">checks</data>
+</edge>
+<edge source="doctype:vulnerability_scan_report" target="check:VS-01" id="has_check">
+  <data key="d3">has_check</data>
+</edge>
+<edge source="doctype:vulnerability_scan_report" target="check:VS-02" id="has_check">
+  <data key="d3">has_check</data>
+</edge>
+<edge source="doctype:vulnerability_scan_report" target="check:GEN-DATE" id="has_check">
+  <data key="d3">has_check</data>
+</edge>
+<edge source="check:VS-01" target="req:11.3.1" id="checks">
+  <data key="d3">checks</data>
+</edge>
+<edge source="check:VS-02" target="req:11.3.1" id="checks">
+  <data key="d3">checks</data>
+</edge>
+<edge source="doctype:third_party_service_providers" target="check:TPSP-01" id="has_check">
+  <data key="d3">has_check</data>
+</edge>
+<edge source="doctype:third_party_service_providers" target="check:TPSP-02" id="has_check">
+  <data key="d3">has_check</data>
+</edge>
+<edge source="doctype:third_party_service_providers" target="check:TPSP-03" id="has_check">
+  <data key="d3">has_check</data>
+</edge>
+<edge source="doctype:third_party_service_providers" target="check:TPSP-04" id="has_check">
+  <data key="d3">has_check</data>
+</edge>
+<edge source="doctype:third_party_service_providers" target="check:GEN-DATE" id="has_check">
+  <data key="d3">has_check</data>
+</edge>
+<edge source="check:TPSP-01" target="req:12.8.1" id="checks">
+  <data key="d3">checks</data>
+</edge>
+<edge source="check:TPSP-02" target="req:12.8.2" id="checks">
+  <data key="d3">checks</data>
+</edge>
+<edge source="check:TPSP-03" target="req:12.8.4" id="checks">
+  <data key="d3">checks</data>
+</edge>
+<edge source="check:TPSP-04" target="req:12.8.5" id="checks">
   <data key="d3">checks</data>
 </edge>
 </graph></graphml>

@@ -76,7 +76,9 @@ def _facts(state: PrecheckState) -> str:
         # As in memory.py: if the assessor corrected the verdict, use the assessor's reason
         corrected = ratings.get(pid, {}).get("correct_verdict")
         reason = ratings[pid].get("reason") if corrected else r["reason"]
-        where = f" Evidence: \"{r['evidence_quote']}\" ({r['location']})." if r.get("evidence_quote") else ""
+        where = (f" Evidence: \"{r['evidence_quote']}\" ({r['location']})." if r.get("evidence_quote")
+                 else f" Evidence: every row of {r['location']} checked by code, none breaking this check."
+                 if r.get("evidence_by_table") else "")
         before = ""
         if r.get("history"):  # client memory: how this check went last time (most recent first)
             h = r["history"][0]

@@ -24,7 +24,23 @@ from config import PRECHECKS_FILE
 @lru_cache(maxsize=1)
 def load_catalog() -> dict:
     # safe_load builds plain dicts/lists/strings only (never runs code hidden in the YAML)
-    return yaml.safe_load(PRECHECKS_FILE.read_text(encoding="utf-8"))
+    catalog = yaml.safe_load(PRECHECKS_FILE.read_text(encoding="utf-8"))
+    _validate_table_rules(catalog)
+    return catalog
+
+
+def _validate_table_rules(catalog: dict) -> None:
+    """A typo in a table rule (an unknown operator or role, a broken regex) fails when the catalog loads, not
+    halfway through a review."""
+    from components.table_rules import validate_rule  # pure Python, no heavy imports
+
+    for doc_type in catalog["document_types"]:
+        roles = doc_type.get("table_roles", {})
+        for check in doc_type["checks"]:
+            if "table_rule" in check:
+                if not roles:
+                    raise ValueError(f"{check['id']}: has a table_rule but {doc_type['id']} has no table_roles")
+                validate_rule(check["table_rule"], roles, check["id"])
 
 
 def document_types() -> list[dict]:
@@ -36,6 +52,12 @@ def document_type(type_id: str) -> dict | None:
     """The document type with this id, or None if it isn't one we support (e.g. "unknown", "unsupported")."""
     # next(generator, None): the first matching type, or None when nothing matches (instead of an error)
     return next((t for t in document_types() if t["id"] == type_id), None)
+
+
+def table_roles(type_id: str) -> dict:
+    """The table columns a document of this type can have ({role: {"description", "type"}}); {} = none."""
+    doc_type = document_type(type_id)
+    return (doc_type or {}).get("table_roles", {})
 
 
 def checks_for(type_id: str) -> list[dict]:

@@ -56,6 +56,15 @@ CASES = [
     ("one person's cells without the label", "Start date = 12 May 2026. Training completed = 15 May 2026",
      PEOPLE, True),
     ("labels that are version numbers", "3.2, Value = 15 March 2026. 3.0, Value = 2 February 2024", REVISIONS, True),
+    ("2026-12-10: a bold header cell quoted without Docling's ** marks",
+     "Version / owner, Recorded value = Version 4.0 | Owner: Nerissa Vale, Security Governance Manager.",
+     "Information Security Policy\nVersion / owner, **Recorded value** = Version 4.0 | Owner: Nerissa Vale, Security "
+     "Governance Manager. Review record, **Recorded value** = Reviewed on 04 Dec 2026.", True),
+    ("REFUSED, 2026-12-10: two sentences joined with words dropped (a paraphrase, not a quote)",
+     "External payment communications are coordinated by Incident Commander with Legal and Privacy Liaison; "
+     "notification directory includes Oriole Card Network and Keystone Tide Acquiring.",
+     "External payment communications are coordinated by the Incident Commander with the Legal and Privacy "
+     "Liaison. The current notification directory includes Oriole Card Network and Keystone Tide Acquiring.", False),
     # What must still be refused
     ("REFUSED: unlabelled cells stitched from two rows (row 10's source, row 666's action)",
      "Source = LB-DMZ 10.10.1.0/28. Action = deny.", FIREWALL, False),

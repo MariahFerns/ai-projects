@@ -155,10 +155,10 @@ def list_reviews(limit: int = 20, user: User = Depends(current_user)) -> list[di
 
 @app.post("/reviews", status_code=202)
 async def start_review(files: list[UploadFile] = File(...), user: User = Depends(current_user)) -> dict:
-    """Upload one evidence package (PDF, DOCX, PNG or JPG files). 202 Accepted: the review runs in the background."""
-    allowed = (".pdf", ".docx", ".png", ".jpg", ".jpeg")  # the same list as components/document_loader.SUPPORTED
+    """Upload one evidence package (PDF, DOCX, PNG, JPG, XLSX or CSV files). 202 Accepted: the review runs in the background."""
+    allowed = (".pdf", ".docx", ".png", ".jpg", ".jpeg", ".xlsx", ".csv")  # the same list as components/document_loader.SUPPORTED
     if not all(f.filename and f.filename.lower().endswith(allowed) for f in files):
-        raise HTTPException(415, "Only PDF, DOCX, PNG and JPG files")
+        raise HTTPException(415, "Only PDF, DOCX, PNG, JPG, XLSX and CSV files")
     content = [(f.filename, await f.read()) for f in files]
     if sum(len(c) for _, c in content) > 25 * 1024 * 1024:
         raise HTTPException(413, "At most 25 MB per review")

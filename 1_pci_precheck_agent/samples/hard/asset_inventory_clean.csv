@@ -1,0 +1,26 @@
+Asset ID;Hostname;Function;Owner;Network zone;OS / firmware;Vendor support;End of support;Remediation plan
+WH-1001;web-dmz-01;Booking website front end;Callum Reid;DMZ;Ubuntu 22.04 LTS;Supported;2027-04-30;
+WH-1002;web-dmz-02;Booking website front end;Callum Reid;DMZ;Ubuntu 22.04 LTS;Supported;2027-04-30;
+WH-1003;lb-dmz-01;Load balancer for the booking site;Callum Reid;DMZ;RHEL 9.4;Supported;2032-05-31;
+WH-1004;lb-dmz-02;Load balancer for the booking site;Callum Reid;DMZ;RHEL 9.4;Supported;2032-05-31;
+WH-1005;pay-app-01;Payment application (card authorisation);Rohan Mehta;CDE;RHEL 9.4;Supported;2032-05-31;
+WH-1006;pay-app-02;Payment application (card authorisation);Rohan Mehta;CDE;RHEL 9.4;Supported;2032-05-31;
+WH-1007;pay-db-01;Payment database (tokens only, no PAN);Rohan Mehta;CDE;RHEL 9.4;Supported;2032-05-31;
+WH-1008;pay-batch-01;Nightly settlement batch;Rohan Mehta;CDE;Windows Server 2012 R2;End of life;2023-10-10;CHG-4471: rebuild on Windows Server 2022, Jan 2027
+WH-1009;ivr-01;Phone payment IVR;Siobhan Kearney;CDE;Windows Server 2012 R2;End of life;2023-10-10;CHG-4520: move to the hosted IVR by Feb 2027
+WH-1010;jump-01;Administrator jump host;Callum Reid;Management;Windows Server 2022;Supported;2031-10-14;
+WH-1011;jump-02;Administrator jump host;Callum Reid;Management;Windows Server 2022;Supported;2031-10-14;
+WH-1012;siem-01;Security log collection (SIEM);Siobhan Kearney;Management;RHEL 9.4;Supported;2032-05-31;
+WH-1013;fw-core-01;CDE perimeter firewall;Callum Reid;Network;PAN-OS 11.1;Supported;2028-05-03;
+WH-1014;fw-core-02;CDE perimeter firewall (HA pair);Callum Reid;Network;PAN-OS 11.1;Supported;2028-05-03;
+WH-1015;sw-cde-01;CDE core switch;Callum Reid;Network;Cisco IOS-XE 17.9;Supported;2028-12-31;
+WH-1016;cc-pc-01;Contact-centre agent PC (takes phone payments);Contact centre manager;Connected-to;Windows 11 24H2;Supported;2027-10-12;
+WH-1017;cc-pc-02;Contact-centre agent PC (takes phone payments);Contact centre manager;Connected-to;Windows 11 24H2;Supported;2027-10-12;
+WH-1018;cc-pc-03;Contact-centre agent PC (takes phone payments);Contact centre manager;Connected-to;Windows 11 24H2;Supported;2027-10-12;
+WH-1019;cc-pc-04;Contact-centre agent PC (takes phone payments);Contact centre manager;Connected-to;Windows 11 24H2;Supported;2027-10-12;
+WH-1020;cc-pc-05;Contact-centre agent PC (takes phone payments);Contact centre manager;Connected-to;Windows 11 24H2;Supported;2027-10-12;
+WH-1021;cc-pc-06;Contact-centre agent PC (takes phone payments);Contact centre manager;Connected-to;Windows 11 24H2;Supported;2027-10-12;
+WH-1022;cc-pc-07;Contact-centre agent PC (takes phone payments);Contact centre manager;Connected-to;Windows 11 24H2;Supported;2027-10-12;
+WH-1023;cc-pc-08;Contact-centre agent PC (takes phone payments);Contact centre manager;Connected-to;Windows 11 24H2;Supported;2027-10-12;
+WH-1024;cc-pc-09;Contact-centre agent PC (takes phone payments);Contact centre manager;Connected-to;Windows 11 24H2;Supported;2027-10-12;
+WH-1025;cc-pc-10;Contact-centre agent PC (takes phone payments);Contact centre manager;Connected-to;Windows 11 24H2;Supported;2027-10-12;
