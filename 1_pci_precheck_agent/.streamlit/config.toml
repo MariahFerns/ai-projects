@@ -1,0 +1,28 @@
+# Streamlit settings for the review UI (read when Streamlit starts in this folder: locally and in Dockerfile.app).
+# Colours and shapes only; the few styles a theme can't express are in ui/theme.py.
+
+[client]
+toolbarMode = "minimal"   # no Deploy button or developer menu
+
+[theme]
+base = "light"
+primaryColor = "#1F4E79"            # buttons, links, the selected page
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F4F6FA" # inputs, expanders, table headers
+textColor = "#1E293B"
+borderColor = "#E2E8F0"
+showWidgetBorder = true
+baseRadius = "0.5rem"
+buttonRadius = "0.5rem"
+baseFontSize = 15
+headingFontWeights = [700, 650, 600, 600, 600, 600]
+showSidebarBorder = true
+# verdict colours (st.badge and :color-badge[] use these)
+redColor = "#C62828"
+orangeColor = "#B26A00"
+greenColor = "#2E7D32"
+blueColor = "#1F4E79"
+
+[theme.sidebar]
+backgroundColor = "#F7F8FB"
+secondaryBackgroundColor = "#EEF1F6"

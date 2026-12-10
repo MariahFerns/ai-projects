@@ -12,14 +12,19 @@ import streamlit as st
 
 from ui import backend as ui_backend
 from ui.backend import Forbidden
+from ui.components import page_header
 from ui.session import require_user
 
 st.set_page_config(page_title="Assistant", page_icon="🧭", layout="wide")
 user = require_user()
 backend = ui_backend.get_backend(user, st.session_state.get("token", ""))
-st.title("🧭 Assessor assistant")
-st.caption("Ask anything about reviews, PCI DSS, clients or fixes. Each question goes to one specialist; the route, "
-           "the router's confidence and the sources are shown with every answer.")
+page_header("Assessor assistant", "Ask anything about reviews, PCI DSS, clients or fixes. Each question goes to one "
+            "specialist; the route, the router's confidence and the sources are shown with every answer.")
+
+EXAMPLES = ["Which requirements relate to 12.10.1?",
+            "How should a client fix an outdated security policy?",
+            "Which prechecks fail most often?",
+            "Write a readiness brief for Bluepeak Payments"]
 
 SPECIALIST = {"review": "📄 Review", "standard": "📘 PCI DSS + requirement graph", "analytics": "📊 Analytics",
               "remediation": "🛠 Remediation", "readiness": "🧭 Readiness brief", "jira_ticket": "🎫 Jira action",
@@ -31,7 +36,9 @@ if "assistant_session" not in st.session_state:
 session = st.session_state.assistant_session
 
 with st.sidebar:
-    reviews = {r["thread_id"]: f"{r['file_name']} · {r['status']}" for r in backend.list_reviews()}
+    st.divider()
+    st.caption("**Conversation**")
+    reviews ={r["thread_id"]: f"{r['file_name']} · {r['status']}" for r in backend.list_reviews()}
     review_id = st.selectbox("Review (for questions about one review)", [None, *reviews],
                              format_func=lambda k: "-" if k is None else reviews[k])
     if st.button("New conversation"):
@@ -84,7 +91,16 @@ if pending:
     else:
         st.caption("A lead assessor has to approve this. Ask them to open this conversation, or start a new one.")
 
-question = st.chat_input("e.g. Which requirements relate to 12.10.1?", disabled=bool(pending))
+example = None
+if not st.session_state.assistant_turns:  # empty conversation: offer a few starting points
+    with st.container(border=True):
+        st.markdown("**Start with an example**, or type your own question below.")
+        cols = st.columns(len(EXAMPLES))
+        for col, text in zip(cols, EXAMPLES):
+            if col.button(text, width="stretch", icon=":material/chat_bubble:"):
+                example = text
+
+question = st.chat_input("e.g. Which requirements relate to 12.10.1?", disabled=bool(pending)) or example
 if question:
     with st.spinner("Routing and answering ..."):
         try:

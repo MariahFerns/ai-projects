@@ -7,9 +7,11 @@ Built with **LangGraph**, **Docling**, **Nomic embeddings**, **Groq (GPT-OSS 120
 
 > Based on a workflow I worked with at a PCI DSS assessment firm, rebuilt independently. All documents here are synthetic, for two fictional companies. Not affiliated with any assessment firm or with the PCI Security Standards Council.
 
-![A review of a firewall rule screenshot: 5 of 6 prechecks fail, each with the rule it quotes as evidence](screenshots/review.png)
+![The Reviews page: counts by status and every review with its document type and status](screenshots/reviews.png)
 
-![The last checks of the same review: Telnet allowed into the CDE fails, the export date passes, and the assessor rates each answer before submitting](screenshots/review_checks.png)
+![A review of a firewall rule screenshot: the progress bar, the document facts, and 5 of 6 prechecks failing, each with the rule it quotes as evidence](screenshots/review.png)
+
+![The last checks of the same review: Telnet allowed into the CDE fails, the export date passes, and the assessor marks each answer Correct or Wrong before submitting](screenshots/review_checks.png)
 
 ## The problem
 
@@ -983,7 +985,7 @@ docker compose up -d; docker compose --profile worker up -d   # Postgres, Redis 
 docker compose --profile scheduler up -d          # run it every morning at 07:00
 ```
 
-In the app: upload a document from `samples/` (or several at once as one evidence package, e.g. `isp_unsigned.docx` + `scanned_policy_page.pdf`), confirm the type if asked, rate each precheck and submit, then optionally write the client report. `vendor_meeting_notes.docx` shows the "confirm document type" loop, `scanned_policy_page.pdf` shows OCR on an image-only PDF, and `blank.pdf` shows the "unreadable" path.
+In the app: the **Reviews** page lists every review with its status; **New review** opens the upload screen. Upload a document from `samples/` (or several at once as one evidence package, e.g. `isp_unsigned.docx` + `scanned_policy_page.pdf`), confirm the type if asked, rate each precheck and submit, then optionally write the client report. `vendor_meeting_notes.docx` shows the "confirm document type" loop, `scanned_policy_page.pdf` shows OCR on an image-only PDF, and `blank.pdf` shows the "unreadable" path.
 
 **Concept map:** [CONCEPTS.md](CONCEPTS.md) lists the agentic building blocks (supervisor, RAG, guardrails, queue, tracing, deployment, …), where each lives in the code, and why a given tool was chosen over the usual alternative.
 

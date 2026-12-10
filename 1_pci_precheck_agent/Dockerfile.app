@@ -8,6 +8,7 @@ COPY config.py app.py ./
 COPY components/__init__.py components/auth.py components/html_reports.py components/tracing.py components/metrics.py components/
 COPY ui/ ui/
 COPY templates/ templates/
+COPY .streamlit/config.toml .streamlit/config.toml
 RUN useradd --create-home app
 USER app
 EXPOSE 8501

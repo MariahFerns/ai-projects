@@ -26,9 +26,10 @@ import psycopg  # noqa: E402
 from agent import analytics  # noqa: E402
 from components import exports  # noqa: E402
 from storage import pg_records as records  # noqa: E402
-st.title("📊 Analytics")
-st.caption("Ask about the reviews in plain words. The SQL is written by the LLM, checked, and run read-only "
-           "on the analytics views (verdicts and metadata only).")
+from ui.components import page_header  # noqa: E402
+
+page_header("Analytics", "Ask about the reviews in plain words. The SQL is written by the LLM, checked, and run "
+                         "read-only on the analytics views (verdicts and metadata only).")
 
 EXAMPLES = ["How many reviews are there per document type?",
             "Which 5 prechecks fail most often?",
@@ -98,9 +99,10 @@ def set_result(result: dict) -> None:
 
 
 # ---------- ask ----------
+st.caption("Try one of these, or type your own question below.")
 cols = st.columns(len(EXAMPLES))
 for col, example in zip(cols, EXAMPLES):
-    if col.button(example, width="stretch"):
+    if col.button(example, width="stretch", icon=":material/query_stats:"):
         st.session_state.analytics_question = example
 question = st.chat_input("e.g. Which checks fail most often for security awareness training?")
 question = question or st.session_state.pop("analytics_question", None)

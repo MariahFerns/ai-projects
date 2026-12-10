@@ -22,10 +22,19 @@ from agent.thumbs_down_analysis import analyse_day  # noqa: E402
 from components import jira, tracing  # noqa: E402
 from components.html_reports import REPORTS_DIR  # noqa: E402
 from storage import pg_records as records  # noqa: E402
-st.title("Thumbs-down analysis")
-st.caption("Every 👎 from a day, checked automatically: was it justified, why did the LLM answer that way, "
-           "and what should change. Runs every morning for the day before (scheduler container); "
-           "you can also run any day here.")
+from ui.components import CAUSES, page_header  # noqa: E402
+
+page_header("Feedback analysis", "Every 👎 from a day, checked automatically: was it justified, why did the LLM "
+            "answer that way, and what should change. Runs every morning for the day before (scheduler "
+            "container); you can also run any day here.")
+
+# All 👎 so far, by the cause the assessor gave (shown in the review app's sidebar before)
+by_cause = records.thumbs_down_by_cause()
+if by_cause:
+    st.markdown("**All 👎 so far, by cause**")
+    causes = list(CAUSES) + sorted(set(by_cause) - set(CAUSES))
+    for col, cause in zip(st.columns(len(causes)), causes):
+        col.metric(CAUSES.get(cause, cause), by_cause.get(cause, 0), border=True)
 
 JUSTIFIED = {"yes": "🔴 justified", "partly": "🟠 partly justified", "no": "🟢 not justified",
              "unknown": "⚪ analysis failed"}
@@ -53,9 +62,9 @@ day = st.selectbox("Day", days, format_func=lambda d: d.strftime("%A %d %B %Y"))
 analyses = records.thumbs_down_analyses(day)
 
 cols = st.columns(4)
-cols[0].metric("Thumbs-down", len(analyses))
+cols[0].metric("Thumbs-down", len(analyses), border=True)
 for col, value in zip(cols[1:], ("yes", "partly", "no")):
-    col.metric(JUSTIFIED[value], sum(a["justified"] == value for a in analyses))
+    col.metric(JUSTIFIED[value], sum(a["justified"] == value for a in analyses), border=True)
 
 report_file = REPORTS_DIR / f"{day}.html"
 if report_file.exists():

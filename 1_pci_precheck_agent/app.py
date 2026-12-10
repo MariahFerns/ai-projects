@@ -4,7 +4,7 @@
 
 Upload -> (confirm document type if the agent is unsure) -> results per precheck -> 👍/👎 -> summary
 -> client report (written, checked and revised by the agent).
-The graph state lives in Postgres per thread_id, so a review can be reopened from the sidebar and
+The graph state lives in Postgres per thread_id, so a review can be reopened from the Reviews list and
 continued, even after Streamlit restarts. Every view is drawn from the review's saved state
 (agent/review_service.review_state), read directly or through the review API (ui/backend.py).
 Users sign in with a token; their role decides what they may approve (components/auth.py).
@@ -16,24 +16,35 @@ slowing each other down. While a step is queued or running, the page shows its s
 
 How Streamlit works: the WHOLE script runs again from top to bottom on every click. So the app keeps
 no state of its own; it asks the graph "where is this review now?" (get_state) and draws the matching
-screen. The only thing remembered between reruns is st.session_state.thread_id (which review is open).
+screen. The only things remembered between reruns are st.session_state.thread_id (which review is open)
+and new_review (the upload screen is open).
 
-Layout of this file: setup -> sidebar -> upload screen -> load the review's state -> view functions
--> the router at the bottom that picks which view to draw.
+Layout of this file: setup and sign-in -> the Reviews page (list, upload, one review: view functions and
+the router that picks which view to draw) -> navigation at the bottom. This file is the entry point:
+st.navigation lists the pages (pages/*.py) only after sign-in, so none of them can be opened without it.
+The look comes from .streamlit/config.toml, ui/theme.py and the helpers in ui/components.py.
 """
 
 import os
 from datetime import datetime, timezone
+from functools import partial
+from pathlib import Path
 
+import pandas as pd
 import streamlit as st
 
 from components import html_reports
 from components.auth import AuthError, User
 from config import REVIEW_QUEUE
 from ui import backend as ui_backend
+from ui import components as ui
 from ui.backend import Busy, Forbidden, parse_time
+from ui.theme import inject_css
+
+HERE = Path(__file__).resolve().parent  # absolute: deploy/hybrid/streamlit_app.py runs this file from elsewhere
 
 st.set_page_config(page_title="PCI DSS Evidence Precheck", page_icon="🛡️", layout="wide")
+inject_css()
 
 
 # ---------- Sign-in (components/auth.py) ----------
@@ -46,17 +57,21 @@ def signed_in_user() -> User | None:
         return User("local user", "lead_assessor")
     if "user" in st.session_state:
         return st.session_state.user
-    st.title("PCI DSS evidence precheck")
-    with st.form("sign_in"):
-        token = st.text_input("Access token", type="password",
-                              help="Issued by an administrator: scripts\\mcp_tokens.py issue <you> --for app --role assessor")
-        if st.form_submit_button("Sign in", type="primary"):
-            try:
-                st.session_state.user = ui_backend.sign_in(token)
-                st.session_state.token = token.strip()
-                st.rerun()
-            except (AuthError, Exception) as exc:  # noqa: BLE001  (invalid token, or the API unreachable)
-                st.error(f"Couldn't sign in: {exc}")
+    _, middle, _ = st.columns([1, 1.4, 1])
+    with middle:
+        st.space("large")
+        ui.page_header("PCI DSS evidence precheck", "Sign in to review evidence submissions.")
+        with st.form("sign_in", border=True):
+            token = st.text_input("Access token", type="password",
+                                  help="Issued by an administrator: scripts\\mcp_tokens.py issue <you> --for app --role assessor")
+            if st.form_submit_button("Sign in", type="primary", width="stretch"):
+                try:
+                    st.session_state.user = ui_backend.sign_in(token)
+                    st.session_state.token = token.strip()
+                    st.rerun()
+                except (AuthError, Exception) as exc:  # noqa: BLE001  (invalid token, or the API unreachable)
+                    st.error(f"Couldn't sign in: {exc}")
+        ui.footer()
     return None
 
 
@@ -65,15 +80,14 @@ if user is None:
     st.stop()
 backend = ui_backend.get_backend(user, st.session_state.get("token", ""))
 
-# Labels for the UI
-VERDICTS = {"pass": "✅ pass", "fail": "❌ fail", "insufficient": "⚠️ insufficient"}
-# The causes an assessor can give for a 👎. The keys are stored in Postgres; stage 2 uses "wrong_chunks"
-CAUSES = {
-    "wrong_chunks": "Wrong passages retrieved",
-    "wrong_judgement": "Right passages, wrong judgement",
-    "bad_text": "Text was extracted badly",
-    "unclear_check": "The precheck itself is unclear",
-}
+VERDICTS = {v: ui.verdict_name(v) for v in ui.VERDICT}  # pass -> "Pass"
+CAUSES = ui.CAUSES
+
+# The open review, set by review_page() on each run and read by the view functions below
+thread_id: str | None = None
+state: dict = {}
+values: dict = {}
+pending: list = []
 
 
 def run(action, *args) -> None:
@@ -99,58 +113,155 @@ def run(action, *args) -> None:
     st.rerun()
 
 
-# ---------- Sidebar ----------
+def open_review(tid: str) -> None:
+    st.session_state.thread_id = tid
+    st.session_state.pop("new_review", None)
 
-with st.sidebar:
-    st.caption(f"Signed in as **{user.name}** ({user.role.replace('_', ' ')})"
-               + (" · via the API" if ui_backend.api_url() else ""))
-    if st.button("Sign out", use_container_width=True):
-        for key in ("user", "token", "thread_id"):
-            st.session_state.pop(key, None)
-        st.rerun()
-    if st.button("➕ New review", use_container_width=True):
-        st.session_state.pop("thread_id", None)  # no open review -> the upload screen
-        st.rerun()
-    st.subheader("Past reviews")
-    for r in backend.list_reviews():  # from the Postgres `runs` table; clicking one reopens that review
-        if st.button(f"{r['file_name']} · {r['status']}", key=r["thread_id"], use_container_width=True):
-            st.session_state.thread_id = r["thread_id"]
-            st.rerun()
-    st.subheader("👎 by cause")
-    counts = backend.thumbs_down()
-    if counts:
-        for cause, n in counts.items():
-            st.write(f"{CAUSES.get(cause, cause)}: **{n}**")
-    else:
-        st.caption("No 👎 yet")
 
-st.title("PCI DSS evidence precheck")
-st.caption("Checks an evidence document against prechecks before an assessor reviews it. "
-           "Demo with synthetic documents; not affiliated with any assessment firm or the PCI SSC.")
+def close_review() -> None:
+    st.session_state.pop("thread_id", None)
+    st.session_state.pop("new_review", None)
+
+
+# ---------- Reviews list ----------
+
+def show_queue() -> None:
+    """The landing page: counts by status, and every review in a table; selecting a row opens it."""
+    head, action = st.columns([4, 1], vertical_alignment="bottom")
+    with head:
+        ui.page_header("Reviews", "Evidence submissions checked against PCI DSS v4.0.1 before an assessor reviews them.")
+    if action.button("New review", type="primary", icon=":material/add:", width="stretch"):
+        st.session_state.new_review = True
+        st.rerun()
+
+    reviews = backend.list_reviews(50)  # from the Postgres `runs` table, newest first
+    by_status = {s: sum(r["status"] == s for r in reviews) for s in ui.STATUS}
+    a, b, c, d = st.columns(4)
+    with a:
+        ui.kpi("Awaiting review", by_status["awaiting review"] + by_status["awaiting lead approval"], "awaiting")
+    with b:
+        ui.kpi("Needs rework", by_status["needs rework"], "insufficient")
+    with c:
+        ui.kpi("Ready for assessor", by_status["ready for assessor"], "pass")
+    with d:
+        ui.kpi("Reviews", len(reviews), "total", help="The latest 50 reviews started in the app")
+
+    if not reviews:
+        st.info("No reviews yet. Start one with **New review**.", icon=":material/inbox:")
+        ui.footer()
+        return
+    present = [s for s in ui.STATUS if by_status[s]] + sorted({r["status"] for r in reviews} - set(ui.STATUS))
+    chosen = st.pills("Status", present, selection_mode="multi", format_func=str.capitalize,
+                      label_visibility="collapsed", key="queue_filter")
+    shown = [r for r in reviews if not chosen or r["status"] in chosen]
+    table = pd.DataFrame([{
+        "File": r["file_name"] or "(unnamed upload)",
+        "Document type": ui.humanize(r.get("doc_type")),
+        "Status": (r["status"] or "-").capitalize(),
+        "Started": parse_time(r["created_at"]),
+        "Last change": parse_time(r.get("updated_at") or r["created_at"]),
+    } for r in shown])
+    colours = {s.capitalize(): {"red": "#C62828", "orange": "#B26A00", "green": "#2E7D32", "blue": "#1F4E79",
+                                "violet": "#6D28D9"}.get(c, "#64748B") for s, (c, _) in ui.STATUS.items()}
+    styled = table.style.map(lambda s: f"color: {colours.get(s, '#64748B')}; font-weight: 600", subset=["Status"])
+    # Selecting a row opens the review in the selection callback, which runs before the next script run:
+    # one run draws the review, instead of the list being drawn once more and then replaced
+    st.dataframe(
+        styled, hide_index=True, width="stretch", selection_mode="single-row", key="queue",
+        on_select=partial(open_selected, [r["thread_id"] for r in shown]),  # st.dataframe has no args=
+        column_config={"Started": st.column_config.DatetimeColumn(format="D MMM YYYY, HH:mm"),
+                       "Last change": st.column_config.DatetimeColumn(format="D MMM YYYY, HH:mm")})
+    st.caption("Select a row to open the review.")
+    ui.footer()
+
+
+def open_selected(thread_ids: list[str]) -> None:
+    """on_select of the Reviews table. The table isn't drawn while a review is open, so Streamlit drops its
+    selection and the list comes back unselected."""
+    rows = st.session_state["queue"].selection.rows
+    if rows:
+        open_review(thread_ids[rows[0]])
+
 
 # ---------- New review ----------
 
-# No review open -> show the uploader. st.stop() at the end means nothing below it is drawn.
-thread_id = st.session_state.get("thread_id")
-if not thread_id:
-    # accept_multiple_files: one review can cover an evidence package (e.g. a policy + its signed approval page)
-    # Images (screenshots of firewall rules, photos of a signed page) are read with OCR, like a scanned PDF;
-    # spreadsheets (an Excel register, a CSV export) are read cell by cell and their rows checked by code
-    uploads = st.file_uploader("Evidence documents (PDF, DOCX, PNG/JPG screenshots and photos, or XLSX/CSV exports). Add every file "
-                               "that belongs to this submission; each precheck searches all of them.",
-                               type=["pdf", "docx", "png", "jpg", "jpeg", "xlsx", "csv"], accept_multiple_files=True)
-    images = [u for u in uploads or [] if u.name.lower().endswith((".png", ".jpg", ".jpeg"))]
-    if images:  # a quick look at the pictures, so the uploader can see they're the right ones
-        st.image([u.getvalue() for u in images], caption=[u.name for u in images], width=180)
-    if uploads and st.button("Run prechecks", type="primary"):
-        # agent/review_service.start_review saves the files, records the run and queues the first step
-        # (a worker runs the graph until the first pause, or the end)
-        try:
-            st.session_state.thread_id = backend.start_review([(u.name, u.getvalue()) for u in uploads])
-            st.rerun()
-        except Exception as e:  # noqa: BLE001  (Redis or the API down)
-            st.error(f"Couldn't start the review ({type(e).__name__}: {e}). Is Redis running, and a worker?")
-    st.stop()
+def show_upload() -> None:
+    if st.button("All reviews", icon=":material/arrow_back:", type="tertiary"):
+        close_review()
+        st.rerun()
+    ui.page_header("New review", "Upload the files of one evidence submission. Each precheck searches all of them.")
+    with st.container(border=True):
+        # accept_multiple_files: one review can cover an evidence package (e.g. a policy + its signed approval page)
+        # Images (screenshots of firewall rules, photos of a signed page) are read with OCR, like a scanned PDF;
+        # spreadsheets (an Excel register, a CSV export) are read cell by cell and their rows checked by code
+        uploads = st.file_uploader("Evidence documents (PDF, DOCX, PNG/JPG screenshots and photos, or XLSX/CSV exports). Add every file "
+                                   "that belongs to this submission; each precheck searches all of them.",
+                                   type=["pdf", "docx", "png", "jpg", "jpeg", "xlsx", "csv"], accept_multiple_files=True)
+        images = [u for u in uploads or [] if u.name.lower().endswith((".png", ".jpg", ".jpeg"))]
+        if images:  # a quick look at the pictures, so the uploader can see they're the right ones
+            st.image([u.getvalue() for u in images], caption=[u.name for u in images], width=180)
+        st.caption("What happens next: the agent reads the files, works out the document type (it asks you if "
+                   "unsure), runs every precheck for that type, and then waits for your review. It takes a few "
+                   "minutes; you can leave this page and come back.")
+        if st.button("Run prechecks", type="primary", icon=":material/play_arrow:", disabled=not uploads):
+            # agent/review_service.start_review saves the files, records the run and queues the first step
+            # (a worker runs the graph until the first pause, or the end)
+            try:
+                open_review(backend.start_review([(u.name, u.getvalue()) for u in uploads]))
+                st.rerun()
+            except Exception as e:  # noqa: BLE001  (Redis or the API down)
+                st.error(f"Couldn't start the review ({type(e).__name__}: {e}). Is Redis running, and a worker?")
+
+
+# ---------- One review: where it is ----------
+
+def review_status() -> str:
+    """The status shown next to the file name, from the same facts the router uses."""
+    if state["job"] is not None:
+        return "running"
+    if state.get("pending_review"):
+        return "awaiting lead approval"
+    if pending:
+        kind = pending[0]["type"]
+        if kind == "confirm_doc_type":
+            return "needs document type"
+        if kind == "report_request":
+            return values["summary"]["status"]
+        return "awaiting review"
+    return values.get("summary", {}).get("status", "")
+
+
+def show_progress() -> None:
+    """The stepper: Upload -> Document type -> Prechecks -> Assessor review -> Client report."""
+    summary_status = values.get("summary", {}).get("status")
+    if summary_status in ("quarantined", "unsupported", "unreadable"):
+        return  # stopped before the prechecks: the message says why
+    if state["job"] is not None:
+        current = 4 if "summary" in values else 3 if values.get("checked_results") else 2
+    elif state.get("pending_review"):
+        current = 3
+    elif pending:
+        current = {"confirm_doc_type": 1, "report_request": 4}.get(pending[0]["type"], 3)
+    elif "summary" in values:
+        current = len(ui.STEPS)
+    else:
+        return
+    # finished without a client report (skipped, or not needed)
+    skipped = (4,) if current == len(ui.STEPS) and not values.get("report") else ()
+    ui.stepper(current, skipped)
+
+
+def show_top_bar() -> None:
+    if st.button("All reviews", icon=":material/arrow_back:", type="tertiary"):
+        close_review()
+        st.rerun()
+    name, badge = st.columns([5, 1], vertical_alignment="center")
+    with name:
+        ui.page_header(state["file_name"])
+    if status := review_status():  # none when the review has no saved state on this machine
+        with badge, st.container(horizontal_alignment="right"):
+            ui.status_badge(status)
+    show_progress()
 
 
 # A step of this review is queued, running or failed: show that instead of the review screen.
@@ -163,54 +274,41 @@ def show_job_status(thread_id: str) -> None:
         st.rerun()
     if job["status"] == "queued":
         place = (job["position"] or 0) + 1  # RQ counts from 0 = next to be picked up
-        st.info(f"⏳ Queued: number {place} in line, waiting for a free worker. This page updates by itself; "
-                "you can close it and come back.")
+        st.info(f"Queued: number {place} in line, waiting for a free worker. This page updates by itself; "
+                "you can close it and come back.", icon=":material/schedule:")
     elif job["status"] == "started":
         since = parse_time(job["started_at"])
         minutes = int((datetime.now(timezone.utc) - since.replace(tzinfo=since.tzinfo or timezone.utc))
                       .total_seconds() // 60) if since else 0
         attempt = f" (attempt {job['attempt']} of {job['max_attempts']})" if job["attempt"] > 1 else ""
-        st.info(f"⚙️ Running{attempt}: started {minutes} min ago. Reading the documents and running the checks "
-                "takes a few minutes; this page updates by itself.")
+        st.info(f"Running{attempt}: started {minutes} min ago. Reading the documents and running the checks "
+                "takes a few minutes; this page updates by itself.", icon=":material/progress_activity:")
     elif job["status"] == "retrying":  # an attempt failed; the next one comes by itself
         wait = f"next try in {job['next_try_in']} s" if job["next_try_in"] else "trying again now"
-        st.warning(f"🔁 Retrying automatically (attempt {job['attempt']} of {job['max_attempts']}, {wait}) "
-                   f"after an error: {job['error']}. It continues from the last saved step; nothing to do.")
+        st.warning(f"Retrying automatically (attempt {job['attempt']} of {job['max_attempts']}, {wait}) "
+                   f"after an error: {job['error']}. It continues from the last saved step; nothing to do.",
+                   icon=":material/autorenew:")
     else:  # failed: retries used up, or an error that won't fix itself
-        st.error(f"This review step failed: {job['error']}")
+        st.error(f"This review step failed: {job['error']}", icon=":material/error:")
         if job["permanent"]:
             st.caption("This kind of error won't fix itself (e.g. a missing or unreadable file), so it wasn't "
                        "retried automatically.")
         else:
             st.caption(f"Tried {job['attempts']} time(s) automatically.")
-        if st.button("Retry", type="primary"):
+        if st.button("Retry", type="primary", icon=":material/replay:"):
             backend.retry(thread_id)  # continues from the last saved step, with the automatic retries again
             st.rerun()
-
-
-# A review is open: ask where it is (agent/review_service.review_state, directly or through the API).
-#   values  = the saved state (chunks, results, summary, report, ...)
-#   pending = the payloads of any interrupt the graph is waiting at (empty if it's running or finished)
-#   job     = its queued or running step, if any
-state = backend.state(thread_id)
-values, pending = state["values"], state["pending"]
-if state["job"] is not None:
-    st.subheader(state["file_name"])
-    show_job_status(thread_id)
-    st.stop()
-st.subheader(state["file_name"])
-if "flash" in st.session_state:
-    st.info(st.session_state.pop("flash"))
 
 
 # ---------- Views ----------
 # Each function draws one screen. Buttons queue the answer with run(backend.resume, thread_id, answer).
 
 def show_metadata(classification: dict) -> None:
-    cols = st.columns(5)
-    for col, (label, key) in zip(cols, [("Type", "doc_type"), ("Organisation", "organisation"),
-                                        ("Date", "document_date"), ("Version", "version"), ("Approver", "approver")]):
-        col.metric(label, classification.get(key) or "-")
+    ui.kv_grid([("Document type", ui.humanize(classification.get("doc_type"))),
+                ("Organisation", classification.get("organisation")),
+                ("Document date", classification.get("document_date")),
+                ("Version", classification.get("version")),
+                ("Approver", classification.get("approver"))])
 
 
 def show_documents(documents: list[dict]) -> None:
@@ -220,14 +318,14 @@ def show_documents(documents: list[dict]) -> None:
     st.caption("Evidence package. The package type comes from the main file; the others are supporting evidence.")
     st.dataframe([{
         "File": d["file_name"],
-        "Detected type": d.get("classification", {}).get("doc_type", "no text"),
+        "Detected type": ui.humanize(d.get("classification", {}).get("doc_type", "no text")),
         "Confidence": f"{d['classification']['confidence']:.0%}" if d.get("classification") else "-",
         "Chunks": d["n_chunks"],
-    } for d in documents], use_container_width=True, hide_index=True)
+    } for d in documents], width="stretch", hide_index=True)
 
 
-SIGNATURE = {"handwritten": "✍️ handwritten signature seen", "typed_only": "⚠ name typed, no handwritten signature",
-             "none": "⚠ signature line empty", "not_applicable": "not a signed document"}
+SIGNATURE = {"handwritten": "handwritten signature seen", "typed_only": "name typed, no handwritten signature",
+             "none": "signature line empty", "not_applicable": "not a signed document"}
 
 
 def show_visual_findings(findings: list[dict]) -> None:
@@ -235,135 +333,169 @@ def show_visual_findings(findings: list[dict]) -> None:
     Context for the assessor, not evidence: the verdicts' quotes come from the OCR text."""
     if not findings:
         return
-    with st.expander(f"🖼 Pictures: what the vision model saw ({len(findings)} image(s)), context only, not evidence"):
-        for v in findings:
-            if not v.get("sent"):
-                st.write(f"**{v['file_name']}**: not sent to the vision model ({v['skipped']}). Judged on its OCR text only.")
-                continue
-            st.write(f"**{v['file_name']}** · {v['kind']} · {SIGNATURE.get(v['signature'], v['signature'])}")
+    seen = [v for v in findings if v.get("sent")]
+    with st.expander(f"Vision check · {len(findings)} picture(s) · context only, not evidence",
+                     icon=":material/image_search:"):
+        for v in seen:
+            st.markdown(f"**{v['file_name']}** · {v['kind']} · {SIGNATURE.get(v['signature'], v['signature'])}")
             for fact in v["visual_facts"]:
-                st.write(f"- {fact}")
+                st.markdown(f"- {fact}")
             diff = v["ocr_comparison"]
             if not diff["agree"]:
                 st.warning(f"The text reading (OCR) and the vision model disagree on these values; check them in the "
                            f"picture. OCR only: {', '.join(diff['only_in_ocr']) or '-'} · vision only: "
                            f"{', '.join(diff['only_in_vision']) or '-'}")
+        for v in findings:
+            if not v.get("sent"):
+                st.caption(f"{v['file_name']}: not sent to the vision model ({v['skipped']}). "
+                           "Judged on its OCR text only.")
 
 
 def show_client_history(history: list[dict]) -> None:
     if not history:
         return
-    with st.expander(f"Client history: {len(history)} earlier review(s) of this organisation"):
+    with st.expander(f"Client history · {len(history)} earlier review(s) of this organisation",
+                     icon=":material/history:"):
         for h in history:
             failed = ", ".join(f"{f['precheck_id']} ({f['final_verdict']})" for f in h["failed"]) or "nothing"
-            st.write(f"**{h['reviewed_at'][:10]}** · {h['file_name']} · {h['status']} · did not pass: {failed}")
+            st.markdown(f"**{h['reviewed_at'][:10]}** · {h['file_name']} · {h['status']} · did not pass: {failed}")
 
 
 def confirm_doc_type(payload: dict) -> None:
     """The graph is paused in nodes.confirm_doc_type: the agent wasn't sure of the document type."""
     guess = payload["guess"]
     show_documents(payload.get("documents", []))
-    st.warning(f"I'm not sure what kind of document this is (my guess: {guess['doc_type']}, "
-               f"confidence {guess['confidence']:.0%}). Please choose:")
-    # dict | dict merges two dicts: the catalog's types plus a "stop" option
-    options = {o["id"]: o["name"] for o in payload["options"]} | {"unsupported": "None of these (stop here)"}
-    choice = st.radio("Document type", list(options), format_func=options.get)
-    if st.button("Continue", type="primary"):
-        run(backend.resume, thread_id, choice)  # becomes interrupt()'s return value in the node
+    with st.container(border=True):
+        st.markdown("#### Confirm the document type")
+        st.caption(f"The agent isn't sure what kind of document this is (its guess: "
+                   f"{ui.humanize(guess['doc_type'])}, confidence {guess['confidence']:.0%}). The prechecks depend "
+                   "on the type, so please choose.")
+        # dict | dict merges two dicts: the catalog's types plus a "stop" option
+        options = {o["id"]: o["name"] for o in payload["options"]} | {"unsupported": "None of these (stop here)"}
+        choice = st.radio("Document type", list(options), format_func=options.get)
+        if st.button("Continue", type="primary", icon=":material/arrow_forward:"):
+            run(backend.resume, thread_id, choice)  # becomes interrupt()'s return value in the node
+
+
+def verdict_counts(verdicts: list[str]) -> None:
+    cols = st.columns(len(ui.VERDICT_ORDER))
+    for col, v in zip(cols, ui.VERDICT_ORDER):
+        with col:
+            ui.kpi(VERDICTS[v], sum(x == v for x in verdicts), v)
+
+
+def check_card(r: dict, passages: dict, chunks: list[dict], ratings: list, missing: list) -> None:
+    """One precheck: verdict, reason, evidence, details, and the assessor's 👍/👎."""
+    pid = r["precheck_id"]
+    with st.container(border=True, key=f"card_{r['verdict']}_{pid}"):
+        left, right = st.columns([5, 1], vertical_alignment="center")
+        left.markdown(f"**{pid}** · **{r['title']}** &nbsp; :gray-badge[PCI DSS {r['requirement']}]")
+        with right, st.container(horizontal_alignment="right"):
+            ui.verdict_badge(r["verdict"])
+        st.markdown(r["reason"])
+        if r.get("injection_suspected"):  # guardrails: a retrieved passage tries to instruct the reviewer
+            st.warning("A passage used for this check looks like a prompt injection (text telling the "
+                       "reviewer what to answer). Check the evidence yourself.", icon=":material/gpp_maybe:")
+        for h in r.get("history", []):
+            st.caption(f":material/history: Previously '{h['final_verdict']}' in {h['file_name']} "
+                       f"({h['reviewed_at']}): {h['reason']}")
+        if r["evidence_quote"]:
+            st.markdown(f"> {r['evidence_quote']}\n\n:gray[— {r['location']}]")
+        elif r.get("evidence_by_table"):  # a "none of them" pass: code checked every row and flagged none
+            st.markdown(f"> Evidence: code checked all {r['table_check']['rows_checked']} rows and flagged none."
+                        f"\n\n:gray[— {r['location']}]")
+        if r.get("quote_repaired"):  # run_precheck asked once more because the first pass had no usable quote
+            st.caption(":material/info: The first answer had no usable quote; the agent was asked once more "
+                       "for the exact words.")
+        if table := r.get("table_check"):  # the table rows checked by code (components/table_rules.py)
+            st.caption(f":material/table_rows: Code checked all {table['rows_checked']} table rows: "
+                       f"{table['flagged_count']} flagged as {table['explain']}"
+                       + (" (blocks a pass)" if table["strict"] else ""))
+            if table["flagged_count"]:
+                with st.expander("Flagged rows"):
+                    for t in table["tables"]:
+                        st.caption(f"{t['file_name']}, {t['location']} · columns used: "
+                                   + ", ".join(f"{role} = {h}" for role, h in t["columns"].items()))
+                        for row in t["flagged"]:
+                            st.text(f"row {row['row_no']}: {row['text']}")
+        with st.expander("Retrieved passages"):
+            for c in r["retrieved"]:
+                flag = " · ⚠ flagged as possible prompt injection" if c.get("suspicious") else ""
+                # search_package_evidence: this file had none of the top 3, so its best passage was added
+                flag += " · added so every file in the package is seen" if c.get("added_for_file") else ""
+                st.caption(f"#{c.get('rank', '-')} · {c['chunk_id']} · {c['location']}{flag}")
+                st.text(c["text"])
+        # key=...: every widget needs a unique key, since the same widgets repeat for each check.
+        # No default: nothing selected at first, so unrated checks stay unrated
+        rating = st.segmented_control(
+            "Is this answer correct?", ["👍", "👎"], key=f"rate_{pid}",
+            format_func=lambda v: ":material/thumb_up: Correct" if v == "👍" else ":material/thumb_down: Wrong")
+        if rating == "👍":
+            ratings.append({"precheck_id": pid, "rating": "up"})
+        elif rating == "👎":  # a 👎 needs details: the right verdict, the cause and why
+            a, b = st.columns(2)
+            verdict = a.selectbox("Correct verdict", list(VERDICTS), key=f"verdict_{pid}", format_func=VERDICTS.get)
+            cause = b.selectbox("Main cause", list(CAUSES), key=f"cause_{pid}", format_func=CAUSES.get)
+            passage = st.selectbox("Passage that shows the right answer (optional)", [None, *passages],
+                                   key=f"passage_{pid}", format_func=lambda k: "-" if k is None else passages[k])
+            reason = st.text_area("Why", key=f"reason_{pid}", placeholder="e.g. the review date is in the revision table")
+            if not reason.strip():
+                missing.append(pid)
+            ratings.append({"precheck_id": pid, "rating": "down", "correct_verdict": verdict, "cause": cause,
+                            "reason": reason.strip(),
+                            "correct_passage": next((c for c in chunks if c["chunk_id"] == passage), None)})
 
 
 def review(payload: dict) -> None:
-    """The graph is paused in nodes.assessor_review: one card per check, each with 👍/👎."""
+    """The graph is paused in nodes.assessor_review: one card per check, each with 👍/👎.
+    Cards are grouped by verdict, problems first."""
     show_metadata(payload["classification"])
     show_documents(payload.get("documents", []))
     show_visual_findings(payload.get("visual_findings", []))
     show_client_history(payload.get("client_history", []))
     results = payload["results"]
-    counts = {v: sum(r["verdict"] == v for r in results) for v in VERDICTS}
-    st.write(" · ".join(f"{VERDICTS[v]}: **{n}**" for v, n in counts.items()))
+    verdict_counts([r["verdict"] for r in results])
     passages = {c["chunk_id"]: f"{c['chunk_id']} · {c['location']} · {c['text'][:80]}" for c in payload["chunks"]}
 
     # Collected while drawing the cards: the ratings to send, and 👎s that still lack a reason
     ratings, missing = [], []
-    for r in results:
-        pid = r["precheck_id"]
-        with st.container(border=True):
-            left, right = st.columns([4, 1])
-            left.markdown(f"**{pid} · {r['title']}** — PCI DSS {r['requirement']}")
-            right.markdown(f"### {VERDICTS[r['verdict']]}")
-            st.write(r["reason"])
-            if r.get("injection_suspected"):  # guardrails: a retrieved passage tries to instruct the reviewer
-                st.warning("⚠ A passage used for this check looks like a prompt injection (text telling the "
-                           "reviewer what to answer). Check the evidence yourself.")
-            for h in r.get("history", []):
-                st.caption(f"🕘 Previously '{h['final_verdict']}' in {h['file_name']} ({h['reviewed_at']}): {h['reason']}")
-            if r["evidence_quote"]:
-                st.markdown(f"> {r['evidence_quote']}\n\n— {r['location']}")
-            elif r.get("evidence_by_table"):  # a "none of them" pass: code checked every row and flagged none
-                st.markdown(f"> Evidence: code checked all {r['table_check']['rows_checked']} rows and flagged none."
-                            f"\n\n— {r['location']}")
-            if r.get("quote_repaired"):  # run_precheck asked once more because the first pass had no usable quote
-                st.caption("ℹ The first answer had no usable quote; the agent was asked once more for the exact words.")
-            if table := r.get("table_check"):  # the table rows checked by code (components/table_rules.py)
-                st.caption(f"🧮 Code checked all {table['rows_checked']} table rows: {table['flagged_count']} flagged as "
-                           f"{table['explain']}" + (" (blocks a pass)" if table["strict"] else ""))
-                if table["flagged_count"]:
-                    with st.expander("Flagged rows"):
-                        for t in table["tables"]:
-                            st.caption(f"{t['file_name']}, {t['location']} · columns used: "
-                                       + ", ".join(f"{role} = {h}" for role, h in t["columns"].items()))
-                            for row in t["flagged"]:
-                                st.text(f"row {row['row_no']}: {row['text']}")
-            with st.expander("Retrieved passages"):
-                for c in r["retrieved"]:
-                    flag = " · ⚠ flagged as possible prompt injection" if c.get("suspicious") else ""
-                    # search_package_evidence: this file had none of the top 3, so its best passage was added
-                    flag += " · added so every file in the package is seen" if c.get("added_for_file") else ""
-                    st.caption(f"#{c.get('rank', '-')} · {c['chunk_id']} · {c['location']}{flag}")
-                    st.text(c["text"])
-            # key=...: every widget needs a unique key, since the same widgets repeat for each check.
-            # index=None: nothing selected at first, so unrated checks stay unrated
-            rating = st.radio("Is this answer correct?", ["👍", "👎"], key=f"rate_{pid}", horizontal=True, index=None)
-            if rating == "👍":
-                ratings.append({"precheck_id": pid, "rating": "up"})
-            elif rating == "👎":  # a 👎 needs details: the right verdict, the cause and why
-                a, b = st.columns(2)
-                verdict = a.selectbox("Correct verdict", list(VERDICTS), key=f"verdict_{pid}", format_func=VERDICTS.get)
-                cause = b.selectbox("Main cause", list(CAUSES), key=f"cause_{pid}", format_func=CAUSES.get)
-                passage = st.selectbox("Passage that shows the right answer (optional)", [None, *passages],
-                                       key=f"passage_{pid}", format_func=lambda k: "-" if k is None else passages[k])
-                reason = st.text_area("Why", key=f"reason_{pid}", placeholder="e.g. the review date is in the revision table")
-                if not reason.strip():
-                    missing.append(pid)
-                ratings.append({"precheck_id": pid, "rating": "down", "correct_verdict": verdict, "cause": cause,
-                                "reason": reason.strip(),
-                                "correct_passage": next((c for c in payload["chunks"] if c["chunk_id"] == passage), None)})
+    for v in ui.VERDICT_ORDER:
+        group = [r for r in results if r["verdict"] == v]
+        if not group:
+            continue
+        st.markdown(f"##### {VERDICTS[v]} · {len(group)}")
+        for r in group:
+            check_card(r, passages, payload["chunks"], ratings, missing)
 
-    st.caption(f"{len(ratings)} of {len(results)} rated. Unrated prechecks are not saved as feedback.")
-    if st.button("Submit review", type="primary"):
-        if missing:
-            st.error(f"Please say why for: {', '.join(missing)}")
-        else:
-            # The graph continues (save_feedback -> summarize -> ...), unless an assessor turned a fail into a
-            # pass: then the ratings wait for a lead assessor (agent/review_service.submit_review)
-            run(backend.submit_review, thread_id, ratings)
+    with st.container(border=True):
+        bar, button = st.columns([4, 1], vertical_alignment="center")
+        bar.progress(len(ratings) / len(results) if results else 0.0,
+                     text=f"{len(ratings)} of {len(results)} rated. Unrated prechecks are not saved as feedback.")
+        if button.button("Submit review", type="primary", icon=":material/send:", width="stretch"):
+            if missing:
+                st.error(f"Please say why for: {', '.join(missing)}")
+            else:
+                # The graph continues (save_feedback -> summarize -> ...), unless an assessor turned a fail into a
+                # pass: then the ratings wait for a lead assessor (agent/review_service.submit_review)
+                run(backend.submit_review, thread_id, ratings)
 
 
 def summary(values: dict) -> None:
     """Outcome table: the agent's verdict, the assessor's rating and the final verdict per check."""
     s = values["summary"]
     if s["status"] == "quarantined":  # card data found (components/guardrails.py): nothing was processed
-        st.error(f"🛑 {s['message']}")
+        st.error(s["message"], icon=":material/gpp_bad:")
         for name, found in s.get("files", {}).items():
             st.caption(f"{name}: {', '.join(found)} (masked)")
         return
     if s["status"] in ("unsupported", "unreadable"):
-        st.info(s["message"])
+        st.info(s["message"], icon=":material/info:")
         return
     show_metadata(values["classification"])
     show_documents(values.get("documents", []))
     show_visual_findings(values.get("visual_findings", []))
-    (st.success if s["status"] == "ready for assessor" else st.warning)(f"Status: **{s['status']}**")
+    final = s["final_verdicts"]
+    verdict_counts(list(final.values()))
     ratings = {r["precheck_id"]: r for r in values.get("review", [])}
     rows = []
     for r in values["checked_results"]:
@@ -372,48 +504,54 @@ def summary(values: dict) -> None:
             "Precheck": f"{r['precheck_id']} · {r['title']}",
             "Agent": VERDICTS[r["verdict"]],
             "Assessor": {"up": "👍", "down": "👎"}.get(rating.get("rating"), "-"),
-            "Final": VERDICTS[s["final_verdicts"][r["precheck_id"]]],
+            "Final": VERDICTS[final[r["precheck_id"]]],
             "Note": rating.get("reason") or r["reason"],
         })
-    st.dataframe(rows, use_container_width=True, hide_index=True)
+    colour = {"Fail": "#C62828", "Insufficient": "#B26A00", "Pass": "#2E7D32"}
+    st.dataframe(pd.DataFrame(rows).style.map(lambda v: f"color: {colour.get(v, 'inherit')}; font-weight: 600",
+                                              subset=["Agent", "Final"]),
+                 width="stretch", hide_index=True,
+                 column_config={"Note": st.column_config.TextColumn(width="large")})
     show_client_history(values.get("client_history", []))
 
 
 def request_report() -> None:
     """The graph is paused in report.request_report: offer to write the client report."""
-    st.subheader("Client report")
-    st.caption("The agent writes a remediation report from the final verdicts, checks it "
-               "(every open issue covered, your format followed, nothing invented) and revises it if needed.")
-    instructions = st.text_input("How should it be written? (optional)",
-                                 placeholder="e.g. as a table / short email to the client / bullet points")
-    a, b = st.columns([1, 5])
-    if a.button("Write client report", type="primary"):
-        run(backend.resume, thread_id, {"instructions": instructions})
-    if b.button("Skip"):
-        run(backend.resume, thread_id, {"skip": True})
+    with st.container(border=True):
+        st.markdown("#### Client report")
+        st.caption("The agent writes a remediation report from the final verdicts, checks it "
+                   "(every open issue covered, your format followed, nothing invented) and revises it if needed.")
+        instructions = st.text_input("How should it be written? (optional)",
+                                     placeholder="e.g. as a table / short email to the client / bullet points")
+        with st.container(horizontal=True):
+            if st.button("Write client report", type="primary", icon=":material/edit_document:"):
+                run(backend.resume, thread_id, {"instructions": instructions})
+            if st.button("Skip"):
+                run(backend.resume, thread_id, {"skip": True})
 
 
 def show_report(report: dict) -> None:
     """The finished report, whether it passed the quality check, and every evaluation round."""
-    st.subheader("Client report")
+    st.markdown("#### Client report")
     if report["passed_quality_check"]:
-        st.success(f"Passed the quality check after {report['revisions']} revision(s).")
+        st.success(f"Passed the quality check after {report['revisions']} revision(s).", icon=":material/verified:")
     else:
         st.warning(f"Still has problems after {report['revisions']} revision(s): "
                    + " ".join(report["remaining_problems"]))
     with st.container(border=True):
         st.markdown(report["markdown"])
     name = values.get("file_name", "report")
-    a, b = st.columns([1, 6])
-    a.download_button("Download (.md)", report["markdown"], file_name=f"{name}_report.md")
-    # A styled, self-contained HTML page (templates/client_report.html.j2) that can be emailed or printed
-    b.download_button("Download (.html)", html_reports.client_report_html(values), file_name=f"{name}_report.html",
-                      mime="text/html")
+    with st.container(horizontal=True):
+        st.download_button("Download (.md)", report["markdown"], file_name=f"{name}_report.md",
+                           icon=":material/download:")
+        # A styled, self-contained HTML page (templates/client_report.html.j2) that can be emailed or printed
+        st.download_button("Download (.html)", html_reports.client_report_html(values),
+                           file_name=f"{name}_report.html", mime="text/html", icon=":material/download:")
     with st.expander("Quality checks per round"):
         for r in report["rounds"]:
-            st.write(f"**Round {r['round']}**: " + ("no problems" if not r["problems"] else ""))
+            st.markdown(f"**Round {r['round']}**: " + ("no problems" if not r["problems"] else ""))
             for p in r["problems"]:
-                st.write(f"- {p}")
+                st.markdown(f"- {p}")
 
 
 # ---------- Chat ----------
@@ -439,23 +577,24 @@ def show_chat() -> None:
                 with st.expander("Looked up"):
                     for t in reply["tools"]:
                         st.caption(f"{t['name']}: " + ", ".join(f"{k} = {v}" for k, v in t["args"].items()))
-    if backend.chat_history(thread_id) and st.button("Clear chat"):
+    if backend.chat_history(thread_id) and st.button("Clear chat", icon=":material/delete_sweep:"):
         backend.chat_clear(thread_id)
         st.rerun()
 
 
 # ---------- Router: which screen to draw ----------
 # Decided only by where the graph is: paused at which interrupt ("type" set by each node's payload),
-# or finished. Reopening a review from the sidebar therefore lands on exactly the right screen.
+# or finished. Reopening a review from the list therefore lands on exactly the right screen.
 def held_for_lead(held: dict) -> None:
     """An assessor turned a fail into a pass: the ratings wait for a lead (role-aware approval)."""
-    st.warning(f"⏸ Waiting for a lead assessor: {held['submitted_by']} turned a **fail** into a **pass** for "
-               f"{', '.join(held['needs_lead'])}. A pass clears the finding for the client, so a second person decides.")
+    st.warning(f"Waiting for a lead assessor: {held['submitted_by']} turned a **fail** into a **pass** for "
+               f"{', '.join(held['needs_lead'])}. A pass clears the finding for the client, so a second person decides.",
+               icon=":material/pause_circle:")
     by_id = {r["precheck_id"]: r for r in pending[0]["results"]} if pending else {}
     for r in held["ratings"]:
         if r["precheck_id"] in held["needs_lead"]:
             agent = by_id.get(r["precheck_id"], {})
-            with st.container(border=True):
+            with st.container(border=True, key=f"card_fail_{r['precheck_id']}"):
                 st.markdown(f"**{r['precheck_id']}**: agent said **fail** ({agent.get('reason', '')})")
                 st.markdown(f"{r['decided_by']} says **pass**: {r.get('reason') or '(no reason)'}")
                 if agent.get("evidence_quote"):
@@ -463,11 +602,11 @@ def held_for_lead(held: dict) -> None:
     if not user.is_lead:
         st.caption("You're signed in as an assessor: a lead assessor has to approve or reject this.")
         return
-    a, b = st.columns(2)
-    if a.button("Approve the override(s)", type="primary"):
-        run(backend.decide_pending, thread_id, True)
-    if b.button("Reject: keep the agent's fail"):
-        run(backend.decide_pending, thread_id, False)
+    with st.container(horizontal=True):
+        if st.button("Approve the override(s)", type="primary", icon=":material/check:"):
+            run(backend.decide_pending, thread_id, True)
+        if st.button("Reject: keep the agent's fail", icon=":material/close:"):
+            run(backend.decide_pending, thread_id, False)
 
 
 def show_review() -> None:
@@ -492,7 +631,7 @@ TRAIL_ICON = {"request": "📨", "attempt": "⚙️", "llm_call": "🤖", "guard
 
 
 def show_trail() -> None:
-    """🧾 Trail (leads only): everything that happened to this review, for debugging. The data comes from
+    """Trail (leads only): everything that happened to this review, for debugging. The data comes from
     agent/review_service.review_trail: requests, worker attempts, LLM calls with tokens, guardrail decisions,
     all tied together by their request id (components/request_context.py). Prompts and outputs are in Langfuse."""
     try:
@@ -510,10 +649,15 @@ def show_trail() -> None:
                        # effective price per million tokens (input and output together): see review_usage in init.sql
                        "$ / M tokens": u["usd_per_million"] if u.get("usd_per_million") is not None else "—"}
                       for u in usage],
-                     use_container_width=True, hide_index=True)
+                     width="stretch", hide_index=True)
     if trail.get("langfuse"):
         st.markdown(f"[Open the Langfuse session]({trail['langfuse']}) for the prompts and outputs of every call.")
     events = trail["events"]
+    if not events:
+        st.info("Nothing recorded for this review yet. Requests, worker attempts, LLM calls and guardrail "
+                "decisions appear here as they happen (reviews started before the trail existed have none).",
+                icon=":material/receipt_long:")
+        return
     requests_seen = sorted({e["request_id"] for e in events if e.get("request_id")})
     show = st.selectbox("Request", ["All requests", *requests_seen]) if len(requests_seen) > 1 else "All requests"
     rows = []
@@ -535,22 +679,81 @@ def show_trail() -> None:
             detail = f"{e['kind']} · {e['action']}"
         rows.append({"Time": str(e["at"])[11:19], "": TRAIL_ICON[what], "What": what.replace("_", " "),
                      "Detail": detail, "Request": e.get("request_id") or "-"})
-    st.dataframe(rows, use_container_width=True, hide_index=True)
+    st.dataframe(rows, width="stretch", hide_index=True)
 
 
-# The chat needs the review's documents in the vector store and its results: available once the
-# prechecks have run (from the assessor review onwards). Before that, only the review screen is shown.
-# Leads also get the 🧾 Trail of the review, for debugging.
-tabs = ["Review"] + (["💬 Chat"] if values.get("checked_results") else []) + (["🧾 Trail"] if user.is_lead else [])
-if len(tabs) == 1:
-    show_review()
-else:
-    drawn = dict(zip(tabs, st.tabs(tabs)))
-    with drawn["Review"]:
+# ---------- The Reviews page ----------
+
+def review_page() -> None:
+    """No review open: the list (or the upload screen). A review open: its screen, drawn from its saved state."""
+    global thread_id, state, values, pending
+    thread_id = st.session_state.get("thread_id")
+    if not thread_id:
+        if st.session_state.get("new_review"):
+            show_upload()
+        else:
+            show_queue()
+        return
+
+    # Where is this review? (agent/review_service.review_state, directly or through the API)
+    #   values  = the saved state (chunks, results, summary, report, ...)
+    #   pending = the payloads of any interrupt the graph is waiting at (empty if it's running or finished)
+    #   job     = its queued or running step, if any
+    state = backend.state(thread_id)
+    values, pending = state["values"], state["pending"]
+    show_top_bar()
+    if state["job"] is not None:
+        show_job_status(thread_id)
+        return
+    if "flash" in st.session_state:
+        st.info(st.session_state.pop("flash"))
+
+    # The chat needs the review's documents in the vector store and its results: available once the
+    # prechecks have run (from the assessor review onwards). Before that, only the review screen is shown.
+    # Leads also get the Trail of the review, for debugging.
+    tabs = ([":material/fact_check: Review"]
+            + ([":material/chat: Chat"] if values.get("checked_results") else [])
+            + ([":material/receipt_long: Trail"] if user.is_lead else []))
+    if len(tabs) == 1:
         show_review()
-    if "💬 Chat" in drawn:
-        with drawn["💬 Chat"]:
-            show_chat()
-    if "🧾 Trail" in drawn:
-        with drawn["🧾 Trail"]:
-            show_trail()
+        return
+    drawn = dict(zip(tabs, st.tabs(tabs)))
+    for label, draw in ((":material/fact_check: Review", show_review), (":material/chat: Chat", show_chat),
+                        (":material/receipt_long: Trail", show_trail)):
+        if label in drawn:
+            with drawn[label]:
+                draw()
+
+
+# ---------- Navigation ----------
+# Pages that read the database directly (local_only in ui/session.py) are listed only where the app runs
+# next to the agent, not where it talks to it through the API. The UI container (Dockerfile.app) doesn't
+# copy pages/, so a page is listed only if its file is there.
+
+reviews = st.Page(review_page, title="Reviews", icon=":material/fact_check:", default=True)
+nav = {"Reviews": [reviews]}
+if (HERE / "pages" / "assistant.py").is_file():
+    nav["Reviews"].append(st.Page(HERE / "pages" / "assistant.py", title="Assistant", icon=":material/assistant:",
+                                  url_path="assistant"))
+if not ui_backend.api_url():
+    nav["Insights"] = [
+        st.Page(HERE / "pages" / "analytics.py", title="Analytics", icon=":material/monitoring:", url_path="analytics"),
+        st.Page(HERE / "pages" / "thumbs_down_analysis.py", title="Feedback analysis", icon=":material/thumb_down:",
+                url_path="feedback"),
+    ]
+page = st.navigation(nav)
+
+with st.sidebar:
+    if st.button("New review", type="primary", icon=":material/add:", width="stretch", key="sidebar_new"):
+        st.session_state.pop("thread_id", None)
+        st.session_state.new_review = True
+        st.switch_page(reviews)
+    st.divider()
+    st.caption(f":material/account_circle: **{user.name}** · {user.role.replace('_', ' ')}"
+               + (" · via the API" if ui_backend.api_url() else ""))
+    if st.button("Sign out", icon=":material/logout:", type="tertiary"):
+        for key in ("user", "token", "thread_id", "new_review"):
+            st.session_state.pop(key, None)
+        st.rerun()
+
+page.run()
