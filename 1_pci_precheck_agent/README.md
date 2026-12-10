@@ -7,6 +7,10 @@ Built with **LangGraph**, **Docling**, **Nomic embeddings**, **Groq (GPT-OSS 120
 
 > Based on a workflow I worked with at a PCI DSS assessment firm, rebuilt independently. All documents here are synthetic, for two fictional companies. Not affiliated with any assessment firm or with the PCI Security Standards Council.
 
+![A review of a firewall rule screenshot: 5 of 6 prechecks fail, each with the rule it quotes as evidence](screenshots/review.png)
+
+![The last checks of the same review: Telnet allowed into the CDE fails, the export date passes, and the assessor rates each answer before submitting](screenshots/review_checks.png)
+
 ## The problem
 
 Assessors receive hundreds of evidence documents per assessment. Many have the same basic problems: out of date, never approved, missing a required section. An LLM can precheck them, but in practice most wrong answers come from the **wrong passage being retrieved**, not from the LLM's reasoning. This project is built around that:
