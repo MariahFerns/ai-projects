@@ -3,6 +3,10 @@
 
 An agentic AI system for Indian retail investors that answers NSE/BSE stock questions by orchestrating real-time market data tools, web search, and structured MCP endpoints through a LangGraph workflow powered by OpenAI GPT.
 
+![Overview page: key indices with 6-month trends, sector performance over 7 days, and top gainers](screenshots/overview.png)
+
+![Chart analysis: candlestick chart with detected patterns, 20-session moving average and support/resistance levels](screenshots/chart_analysis.png)
+
 ---
 
 ## What It Does

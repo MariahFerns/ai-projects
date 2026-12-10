@@ -7,6 +7,7 @@ from __future__ import annotations
 import concurrent.futures
 import json
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
@@ -172,19 +173,20 @@ def _inject_css() -> None:
     [data-testid="stMetricDelta"] svg {{ display: none; }}
 
     /* Sidebar nav */
-    div[data-testid="stRadio"] label {{ display: none; }}
-    div[data-testid="stRadio"] > div {{ gap: 4px; }}
-    div[data-testid="stRadio"] > div > label {{
+    /* The "nav" label is already hidden by label_visibility="collapsed".
+       Match options by role, not by nesting, which changes between Streamlit versions. */
+    [data-testid="stSidebar"] [role="radiogroup"] {{ gap: 4px; }}
+    [data-testid="stSidebar"] [role="radiogroup"] label {{
         background: transparent; color: {MUTED};
         border: 1px solid transparent; border-radius: 8px;
         padding: 9px 14px; font-size: 14px; font-weight: 500;
         cursor: pointer; width: 100%; display: flex; align-items: center; gap: 8px;
         transition: all .15s;
     }}
-    div[data-testid="stRadio"] > div > label:hover {{
+    [data-testid="stSidebar"] [role="radiogroup"] label:hover {{
         background: #e0f2fe; color: {TEXT}; border-color: {BORDER};
     }}
-    div[data-testid="stRadio"] > div > label[data-checked="true"] {{
+    [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {{
         background: linear-gradient(90deg, rgba(14,165,233,.12), transparent);
         color: {ACCENT}; border-color: rgba(14,165,233,.4);
     }}
@@ -944,8 +946,10 @@ def page_charts() -> None:
     # ── Summary ───────────────────────────────────────────────────────────────
     sec("Market Summary", "📝")
     t_col = BULL if trend == "Bullish" else BEAR if trend == "Bearish" else AMBER
+    # Markdown isn't parsed inside an HTML block, so turn **bold** into <b> here.
+    summary_html = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", summary)
     st.markdown(
-        f'<div class="card card-{t_cls}" style="line-height:1.75;font-size:15px">{summary}</div>',
+        f'<div class="card card-{t_cls}" style="line-height:1.75;font-size:15px">{summary_html}</div>',
         unsafe_allow_html=True,
     )
 

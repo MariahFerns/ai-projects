@@ -3,6 +3,12 @@
 
 A Streamlit dashboard that streams payment transactions through a LangGraph workflow. Each transaction gets a fraud score, risk is set to LOW, MEDIUM or HIGH, and high-risk payments are flagged for human review. An LLM (`openai/gpt-oss-120b` on Groq) explains any transaction when you click **Explain**.
 
+![Dashboard after processing the 20 sample transactions: totals, high-risk alerts and the live list](screenshots/dashboard.png)
+
+![Explain on a high-risk transfer: summary, key signals and the recommended action](screenshots/explain.png)
+
+*Screenshots from `app3.py` with [sample_fraud_transactions.csv](sample_fraud_transactions.csv), which is made-up data.*
+
 There are three versions, each building on the previous one:
 
 | File | Adds |

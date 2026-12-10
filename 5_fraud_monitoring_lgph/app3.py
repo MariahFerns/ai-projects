@@ -309,7 +309,8 @@ if (auto and
         row = st.session_state.stream_df.iloc[st.session_state.current_index] # iloc: indexed location
         process_row(row)
         st.session_state.current_index +=1 # process next transaction
-    
+
+    st.rerun()  # redraw so the totals at the top include the new transactions
 
 
 ### alerts
