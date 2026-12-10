@@ -13,6 +13,10 @@ Built with **LangGraph**, **Docling**, **Nomic embeddings**, **Groq (GPT-OSS 120
 
 ![The last checks of the same review: Telnet allowed into the CDE fails, the export date passes, and the assessor marks each answer Correct or Wrong before submitting](screenshots/review_checks.png)
 
+![Analytics: a question in plain words becomes checked, read-only SQL, with the answer shown as a chart that can be pinned to the dashboard](screenshots/analytics.png)
+
+![Feedback analysis: every thumbs-down counted by cause, and for one day whether each was justified and why the LLM answered that way](screenshots/feedback_analysis.png)
+
 ## The problem
 
 Assessors receive hundreds of evidence documents per assessment. Many have the same basic problems: out of date, never approved, missing a required section. An LLM can precheck them, but in practice most wrong answers come from the **wrong passage being retrieved**, not from the LLM's reasoning. This project is built around that:
