@@ -23,7 +23,7 @@ import os
 import re
 import time
 
-from fastapi import Depends, FastAPI, File, HTTPException, Request, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import PlainTextResponse
@@ -33,7 +33,7 @@ from pydantic import BaseModel
 
 from agent import review_jobs, review_service
 from components import metrics, request_context
-from components.auth import AuthError, User, verify_token
+from components.auth import AuthError, User, analytics_scope, scope_to_list, verify_token
 
 request_context.configure_logging()  # every API log line carries the request id
 
@@ -143,7 +143,14 @@ def prometheus_metrics() -> PlainTextResponse:
 
 @app.get("/me")
 def me(user: User = Depends(current_user)) -> dict:
-    return {"name": user.name, "role": user.role}
+    """Who the token belongs to. clients: the assigned client ids, or null for all (a lead)."""
+    return {"name": user.name, "role": user.role, "clients": scope_to_list(analytics_scope(user))}
+
+
+@app.get("/clients")
+def clients(user: User = Depends(current_user)) -> list[dict]:
+    """The clients this user may start a review for (all for a lead)."""
+    return review_service.clients_for(user)
 
 
 # ---------- reviews ----------
@@ -154,8 +161,10 @@ def list_reviews(limit: int = 20, user: User = Depends(current_user)) -> list[di
 
 
 @app.post("/reviews", status_code=202)
-async def start_review(files: list[UploadFile] = File(...), user: User = Depends(current_user)) -> dict:
-    """Upload one evidence package (PDF, DOCX, PNG, JPG, XLSX or CSV files). 202 Accepted: the review runs in the background."""
+async def start_review(files: list[UploadFile] = File(...), client_id: str = Form(...),
+                       user: User = Depends(current_user)) -> dict:
+    """Upload one evidence package (PDF, DOCX, PNG, JPG, XLSX or CSV files) for one client (GET /clients: the
+    ones this user may choose; 403 for another). 202 Accepted: the review runs in the background."""
     allowed = (".pdf", ".docx", ".png", ".jpg", ".jpeg", ".xlsx", ".csv")  # the same list as components/document_loader.SUPPORTED
     if not all(f.filename and f.filename.lower().endswith(allowed) for f in files):
         raise HTTPException(415, "Only PDF, DOCX, PNG, JPG, XLSX and CSV files")
@@ -165,7 +174,10 @@ async def start_review(files: list[UploadFile] = File(...), user: User = Depends
     # async def (to await the upload), but start_review blocks: it writes files, Postgres and Redis.
     # Called directly it would hold FastAPI's single event loop, and every other request would wait.
     # run_in_threadpool moves it to the same thread pool FastAPI uses for the plain `def` routes.
-    thread_id = await run_in_threadpool(review_service.start_review, content, user)
+    try:
+        thread_id = await run_in_threadpool(review_service.start_review, content, user, "app", client_id)
+    except PermissionError as exc:
+        raise HTTPException(403, str(exc)) from exc
     return {"thread_id": thread_id, "status": "queued"}
 
 

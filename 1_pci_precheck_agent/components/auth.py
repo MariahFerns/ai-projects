@@ -12,6 +12,10 @@ Roles:
                     overriding a "fail" to "pass", approving thumbs-down fixes, creating Jira tickets
 Role-aware approval: an assessor's override of a fail to a pass isn't applied; it waits for a lead
 (review_service.resume), and every decision is saved with who made it and their role.
+
+Clients: the token's "clients" claim lists the clients a user is assigned to (ids from the clients table,
+docker/init.sql). A review is started for one of them, and analytics shows only their rows (row-level security,
+docker/analytics.sql). A lead, or "*" in the list, sees every client. No claim means no clients: it fails closed.
 """
 
 import os
@@ -21,6 +25,8 @@ from pathlib import Path
 
 import jwt
 
+from components.client_scope import (ALL_CLIENTS, Scope, can_see_client, covers,  # noqa: F401  (re-exported)
+                                     scope_from_claims, scope_to_list)
 from config import BASE_DIR
 
 APP_AUDIENCE = os.getenv("APP_JWT_AUDIENCE", "pci-precheck-app")
@@ -38,10 +44,16 @@ class AuthError(Exception):
 class User:
     name: str
     role: str  # "assessor" or "lead_assessor"
+    clients: Scope = frozenset()  # assigned clients; ALL_CLIENTS for a lead. Default: none (fails closed)
 
     @property
     def is_lead(self) -> bool:
         return self.role == "lead_assessor"
+
+
+def analytics_scope(user: User) -> Scope:
+    """What analytics may show this user: the clients they're assigned to (all for a lead)."""
+    return ALL_CLIENTS if user.is_lead else user.clients
 
 
 @lru_cache(maxsize=1)
@@ -63,9 +75,9 @@ def verify_token(token: str) -> User:
         raise AuthError(f"Invalid token: {exc}") from exc
     scopes = set(str(claims.get("scope", "")).split())
     if LEAD_SCOPE in scopes:
-        return User(claims["sub"], "lead_assessor")
+        return User(claims["sub"], "lead_assessor", scope_from_claims(claims, lead=True))
     if ASSESSOR_SCOPE in scopes:
-        return User(claims["sub"], "assessor")
+        return User(claims["sub"], "assessor", scope_from_claims(claims))
     raise AuthError("This token grants no app role (assessor or lead)")
 
 

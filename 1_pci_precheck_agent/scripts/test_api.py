@@ -34,10 +34,12 @@ def check(name: str, ok: bool, detail: str = "") -> None:
         failures.append(name)
 
 
-def token(sub: str, role: str | None = "assessor", audience: str = APP_AUDIENCE, expires_in: int = 600) -> str:
+def token(sub: str, role: str | None = "assessor", audience: str = APP_AUDIENCE, expires_in: int = 600,
+          clients: list[str] | None = None) -> str:
     now = int(time.time())
     claims = {"sub": sub, "iss": ISSUER, "aud": audience, "iat": now, "exp": now + expires_in,
-              "scope": " ".join(ROLES[role]) if role else "precheck:read", "jti": str(uuid.uuid4())}
+              "scope": " ".join(ROLES[role]) if role else "precheck:read", "jti": str(uuid.uuid4()),
+              "clients": clients or []}
     return jwt.encode(claims, PRIVATE_KEY.read_bytes(), algorithm="RS256")
 
 
@@ -53,13 +55,27 @@ def http_checks(client: TestClient) -> None:
     check("an expired token: 401", client.get("/reviews", headers=expired).status_code == 401)
     no_role = {"Authorization": f"Bearer {token('eve', role=None)}"}
     check("a token without an app role: 401", client.get("/reviews", headers=no_role).status_code == 401)
-    assessor = {"Authorization": f"Bearer {token('bob@example.com')}"}
+    assessor = {"Authorization": f"Bearer {token('bob@example.com', clients=['bluepeak'])}"}
     lead = {"Authorization": f"Bearer {token('alice@example.com', role='lead')}"}
-    check("/me: assessor", client.get("/me", headers=assessor).json() == {"name": "bob@example.com", "role": "assessor"})
-    check("/me: lead", client.get("/me", headers=lead).json()["role"] == "lead_assessor")
+    me = client.get("/me", headers=assessor).json()
+    check("/me: assessor, with their clients",
+          me == {"name": "bob@example.com", "role": "assessor", "clients": ["bluepeak"]}, str(me))
+    me = client.get("/me", headers=lead).json()
+    check("/me: lead, all clients (null)", me["role"] == "lead_assessor" and me["clients"] is None, str(me))
     check("GET /reviews lists reviews", isinstance(client.get("/reviews", headers=assessor).json(), list))
-    r = client.post("/reviews", headers=assessor, files=[("files", ("notes.txt", b"hello"))])
+    own = [c["client_id"] for c in client.get("/clients", headers=assessor).json()]
+    every = [c["client_id"] for c in client.get("/clients", headers=lead).json()]
+    check("GET /clients: an assessor gets only theirs, a lead all",
+          own == ["bluepeak"] and {"bluepeak", "harbourline"} <= set(every), f"{own} / {every}")
+    r = client.post("/reviews", headers=assessor, data={"client_id": "bluepeak"},
+                    files=[("files", ("notes.txt", b"hello"))])
     check("upload of a .txt: 415", r.status_code == 415)
+    sample = SAMPLES_DIR / "isp_clean.docx"
+    r = client.post("/reviews", headers=assessor, files=[("files", (sample.name, sample.read_bytes()))])
+    check("POST /reviews without a client: 422", r.status_code == 422, str(r.status_code))
+    r = client.post("/reviews", headers=assessor, data={"client_id": "harbourline"},
+                    files=[("files", (sample.name, sample.read_bytes()))])
+    check("POST /reviews for a client not in the token: 403", r.status_code == 403, str(r.status_code))
     r = client.post("/reviews/x/lead-decision", headers=assessor, json={"approve": True})
     check("lead decision by an assessor: 403", r.status_code == 403)
 
@@ -70,8 +86,8 @@ def http_checks(client: TestClient) -> None:
     test_queue = Queue("api-test", connection=review_jobs.redis_connection())
     original_queue = review_jobs.get_queue
     review_jobs.get_queue = lambda: test_queue
-    sample = SAMPLES_DIR / "isp_clean.docx"
-    r = client.post("/reviews", headers=assessor, files=[("files", (sample.name, sample.read_bytes()))])
+    r = client.post("/reviews", headers=assessor, data={"client_id": "bluepeak"},
+                    files=[("files", (sample.name, sample.read_bytes()))])
     thread_id = r.json().get("thread_id") if r.status_code == 202 else None
     check("POST /reviews: 202 Accepted with a thread_id", bool(thread_id), str(r.json()))
     if not thread_id:
@@ -81,7 +97,10 @@ def http_checks(client: TestClient) -> None:
             state = client.get(f"/reviews/{thread_id}", headers=assessor).json()
             check("GET /reviews/{id}: its first step is queued", (state.get("job") or {}).get("status") in ("queued", "started"),
                   str(state.get("job"))[:80])
-            check("the run is recorded with the file name", (records.get_run(thread_id) or {}).get("file_name") == sample.name)
+            run = records.get_run(thread_id) or {}
+            check("the run is recorded with the file name and the client",
+                  (run.get("file_name"), run.get("client_id")) == (sample.name, "bluepeak"),
+                  f"{run.get('file_name')}, {run.get('client_id')}")
             again = client.post(f"/reviews/{thread_id}/resume", headers=assessor, json={"skip": True})
             check("a second step while one is queued: 409", again.status_code == 409)
         finally:  # remove the queued job, the run and the upload: this test never runs a review

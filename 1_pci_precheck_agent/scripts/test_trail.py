@@ -43,7 +43,7 @@ def check(name: str, ok: bool, detail: str = "") -> None:
 def token(sub: str, role: str) -> str:
     now = int(time.time())
     claims = {"sub": sub, "iss": ISSUER, "aud": APP_AUDIENCE, "iat": now, "exp": now + 600,
-              "scope": " ".join(ROLES[role]), "jti": str(uuid.uuid4())}
+              "scope": " ".join(ROLES[role]), "jti": str(uuid.uuid4()), "clients": ["bluepeak"]}
     return jwt.encode(claims, PRIVATE_KEY.read_bytes(), algorithm="RS256")
 
 
@@ -187,7 +187,7 @@ def api_checks() -> None:
     sample = SAMPLES_DIR / "fw_rules_weak.png"
     tid = None
     try:
-        r = client.post("/reviews", headers={**assessor, "X-Request-ID": request_id},
+        r = client.post("/reviews", headers={**assessor, "X-Request-ID": request_id}, data={"client_id": "bluepeak"},
                         files=[("files", (sample.name, sample.read_bytes()))])
         tid = r.json().get("thread_id")
         threads.append(tid)

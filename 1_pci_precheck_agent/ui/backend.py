@@ -63,9 +63,14 @@ class LocalBackend:
         from storage import pg_records as records
         return records.thumbs_down_by_cause()
 
-    def start_review(self, files: list[tuple[str, bytes]]) -> str:
+    def clients(self) -> list[dict]:
         from agent import review_service
-        return self._recorded("start", None, lambda: review_service.start_review(files, self.user))
+        return review_service.clients_for(self.user)
+
+    def start_review(self, files: list[tuple[str, bytes]], client_id: str) -> str:
+        from agent import review_service
+        return self._recorded("start", None, lambda: self._call(
+            lambda: review_service.start_review(files, self.user, client_id=client_id)))
 
     def trail(self, thread_id: str) -> dict:
         if not self.user.is_lead:
@@ -159,8 +164,12 @@ class RemoteBackend:
     def thumbs_down(self) -> dict:
         return self._send("GET", "/stats/thumbs-down")
 
-    def start_review(self, files: list[tuple[str, bytes]]) -> str:
-        return self._send("POST", "/reviews", files=[("files", (name, content)) for name, content in files])["thread_id"]
+    def clients(self) -> list[dict]:
+        return self._send("GET", "/clients")
+
+    def start_review(self, files: list[tuple[str, bytes]], client_id: str) -> str:
+        return self._send("POST", "/reviews", data={"client_id": client_id},
+                          files=[("files", (name, content)) for name, content in files])["thread_id"]
 
     def state(self, thread_id: str) -> dict:
         return self._send("GET", f"/reviews/{thread_id}")
@@ -205,7 +214,9 @@ def sign_in(token: str) -> User:
     url = api_url()
     if url:
         info = RemoteBackend(url, token).me()
-        return User(info["name"], info["role"])
+        # null = all clients (a lead). An API without the field (older) gives none: fail closed
+        clients = info.get("clients", [])
+        return User(info["name"], info["role"], None if clients is None else frozenset(clients))
     from components.auth import verify_token
     return verify_token(token)
 

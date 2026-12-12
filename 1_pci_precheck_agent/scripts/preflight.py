@@ -67,7 +67,7 @@ def main() -> None:
              r"optional: PDF in data\standard\, then scripts\ingest_standard.py")
         try:
             from agent import analytics
-            analytics.run_sql("SELECT count(*) FROM analytics.reviews")
+            analytics.run_sql("SELECT count(*) FROM analytics.reviews", scope=analytics.ALL_CLIENTS)  # an admin check
             line(True, "analytics_reader can read the analytics views")
         except Exception as exc:  # noqa: BLE001
             line(None, f"analytics_reader ({type(exc).__name__})", r"optional: scripts\setup_analytics_reader.py")

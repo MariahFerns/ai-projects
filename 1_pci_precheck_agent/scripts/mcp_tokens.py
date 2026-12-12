@@ -3,7 +3,9 @@ r"""Access tokens for the remote MCP server: a key pair, then signed, expiring t
     .venv\Scripts\python scripts\mcp_tokens.py keys                          once: creates the key pair
     .venv\Scripts\python scripts\mcp_tokens.py issue alice@example.com       a token valid for 30 days
     .venv\Scripts\python scripts\mcp_tokens.py issue ci-bot --days 1
-    .venv\Scripts\python scripts\mcp_tokens.py issue my-agent --scope analytics    + read-only SQL analytics
+    .venv\Scripts\python scripts\mcp_tokens.py issue my-agent --scope analytics --client bluepeak
+                                                        + read-only SQL analytics over that client's reviews
+    .venv\Scripts\python scripts\mcp_tokens.py issue bob@example.com --for app --client bluepeak   app sign-in
     .venv\Scripts\python scripts\mcp_tokens.py issue staff-me --scope feedback --scope write   a STAFF token
 
 How it works (the same model as any OAuth / OpenID identity provider, just without the login screens):
@@ -53,22 +55,36 @@ def make_keys(force: bool) -> None:
     print("Restart the mcp container to load a new public key:  docker compose --profile mcp up -d --force-recreate mcp")
 
 
-def issue_app(subject: str, days: float, role: str) -> None:
+def _clients_text(clients: list[str], lead: bool = False) -> str:
+    if lead or "*" in clients:
+        return "all"
+    return ", ".join(clients) if clients else "none"
+
+
+def app_claims(subject: str, days: float, role: str, clients: list[str] | None = None) -> dict:
+    """The claims of an app sign-in token. clients: the client ids the user is assigned to ("*" = all); a lead
+    sees every client whatever the list says (components/auth.scope_from_claims)."""
+    from components.auth import APP_AUDIENCE, ISSUER, ROLES
+    now = int(time.time())
+    return {"sub": subject, "iss": ISSUER, "aud": APP_AUDIENCE, "scope": " ".join(ROLES[role]),
+            "clients": list(dict.fromkeys(clients or [])), "iat": now, "exp": now + int(days * 86400),
+            "jti": str(uuid.uuid4())}
+
+
+def issue_app(subject: str, days: float, role: str, clients: list[str] | None = None) -> None:
     """A sign-in token for the review app and API (components/auth.py): another audience than the MCP server's,
     so neither token works on the other service. role: assessor or lead."""
-    from components.auth import APP_AUDIENCE, ISSUER, ROLES
     if not PRIVATE_KEY.exists():
         sys.exit("No signing key yet: run  .venv/Scripts/python scripts/mcp_tokens.py keys  first.")
-    now = int(time.time())
-    claims = {"sub": subject, "iss": ISSUER, "aud": APP_AUDIENCE, "scope": " ".join(ROLES[role]),
-              "iat": now, "exp": now + int(days * 86400), "jti": str(uuid.uuid4())}
+    claims = app_claims(subject, days, role, clients)
     token = jwt.encode(claims, PRIVATE_KEY.read_bytes(), algorithm="RS256")
-    print(f"App token for {subject} ({role}), expires {time.strftime('%Y-%m-%d %H:%M', time.localtime(claims['exp']))}:")
+    print(f"App token for {subject} ({role}; clients: {_clients_text(claims['clients'], role == 'lead')}), "
+          f"expires {time.strftime('%Y-%m-%d %H:%M', time.localtime(claims['exp']))}:")
     print()
     print(token)
 
 
-def issue(subject: str, days: float, extra_scopes: list[str] | None = None) -> None:
+def issue(subject: str, days: float, extra_scopes: list[str] | None = None, clients: list[str] | None = None) -> None:
     # Same values the server checks (mcp_server/common.py); imported so the two can't drift apart
     from mcp_server.common import JWT_AUDIENCE, JWT_ISSUER, READ_SCOPE, SCOPES
     if not PRIVATE_KEY.exists():
@@ -82,12 +98,13 @@ def issue(subject: str, days: float, extra_scopes: list[str] | None = None) -> N
         "iss": JWT_ISSUER,
         "aud": JWT_AUDIENCE,
         "scope": scope,  # space-separated list, the OAuth convention
+        "clients": list(dict.fromkeys(clients or [])),  # whose rows analytics may show ("*" = all, none = none)
         "iat": now,
         "exp": now + int(days * 86400),
         "jti": str(uuid.uuid4()),  # unique id: lets a deny-list revoke one token if ever needed
     }
     token = jwt.encode(claims, PRIVATE_KEY.read_bytes(), algorithm="RS256")
-    print(f"Token for {subject}, scope {scope}, expires {time.strftime('%Y-%m-%d %H:%M', time.localtime(claims['exp']))}:")
+    print(f"Token for {subject}, scope {scope}, clients {_clients_text(claims['clients'])}, expires {time.strftime('%Y-%m-%d %H:%M', time.localtime(claims['exp']))}:")
     staff = [s for s in extras if s != SCOPES["analytics"]]
     if staff:
         print(f"STAFF token ({', '.join(staff)}): never give it to an AI client.")
@@ -110,10 +127,16 @@ if __name__ == "__main__":
                            help="mcp (default): the MCP server. app: sign-in for the review app and API")
     issue_cmd.add_argument("--role", choices=["assessor", "lead"], default="assessor",
                            help="with --for app: assessor, or lead (may approve fail -> pass overrides and fixes)")
+    issue_cmd.add_argument("--client", action="append", default=[], metavar="ID",
+                           help="a client the user is assigned to (repeatable; ids from the clients table). Analytics "
+                                "shows only these clients' reviews, and app reviews can only be started for them")
+    issue_cmd.add_argument("--all-clients", action="store_true", help="every client (a lead has this anyway)")
     args = parser.parse_args()
     if args.command == "keys":
         make_keys(args.force)
-    elif args.service == "app":
-        issue_app(args.subject, args.days, args.role)
     else:
-        issue(args.subject, args.days, args.scope)
+        clients = ["*"] if args.all_clients else args.client
+        if args.service == "app":
+            issue_app(args.subject, args.days, args.role, clients)
+        else:
+            issue(args.subject, args.days, args.scope, clients)

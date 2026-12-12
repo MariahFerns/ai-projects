@@ -7,6 +7,8 @@
 # server only reads, and anything written would be lost on the next start anyway.
 FROM pgvector/pgvector:pg16
 
+# First the roles the snapshot's row-level security policies name (pg_dump never copies roles)
+COPY 00_roles.sh /docker-entrypoint-initdb.d/
 COPY snapshot.sql.gz /docker-entrypoint-initdb.d/
 # Then the read-only user for run_analytics_sql (pg_dump never copies users)
 COPY zz_analytics_reader.sh /docker-entrypoint-initdb.d/

@@ -3,7 +3,8 @@ dashboard, download results (CSV, Excel), and get insights in plain words that c
 
 The LLM writes the SQL (agent/analytics.py). It's checked (one SELECT, analytics views only, no system
 functions, a row limit) and run as the read-only analytics_reader user, which can see only the analytics
-views: verdicts and metadata, never evidence text, assessor feedback or internal tables.
+views: verdicts and metadata, never evidence text, assessor feedback or internal tables. It sees only the
+clients the signed-in user is assigned to (all for a lead): Postgres row-level security, not the prompt.
 Pinned charts store the checked SQL; the dashboard re-runs it through the same check, so it's always current.
 
 Insights (✨): the LLM says what the result shows; code checks every number in it against the data, and
@@ -25,11 +26,16 @@ import psycopg  # noqa: E402
 
 from agent import analytics  # noqa: E402
 from components import exports  # noqa: E402
+from components.auth import analytics_scope, covers, scope_to_list  # noqa: E402
 from storage import pg_records as records  # noqa: E402
 from ui.components import page_header  # noqa: E402
 
+# The clients this user may see: Postgres returns only their rows (row-level security, docker/analytics.sql)
+scope = analytics_scope(user)
+over = ("every client" if scope is None
+        else f"your clients only: {', '.join(sorted(scope))}" if scope else "no clients (none assigned to you)")
 page_header("Analytics", "Ask about the reviews in plain words. The SQL is written by the LLM, checked, and run "
-                         "read-only on the analytics views (verdicts and metadata only).")
+                         f"read-only on the analytics views (verdicts and metadata only), over {over}.")
 
 EXAMPLES = ["How many reviews are there per document type?",
             "Which 5 prechecks fail most often?",
@@ -93,7 +99,7 @@ def set_result(result: dict) -> None:
     st.session_state.pop("analytics_insights", None)
     st.session_state.pop("analytics_saved", None)
     try:
-        st.session_state.analytics_earlier = analytics.earlier_insights(result["question"])
+        st.session_state.analytics_earlier = analytics.earlier_insights(result["question"], scope=scope)
     except Exception:  # noqa: BLE001  (a nice-to-have: the answer is still shown without it)
         st.session_state.analytics_earlier = []
 
@@ -110,7 +116,7 @@ question = question or st.session_state.pop("analytics_question", None)
 if question:
     with st.spinner("Writing and running the query ..."):
         try:
-            set_result(analytics.answer(question))
+            set_result(analytics.answer(question, scope=scope))
         except (ValueError, psycopg.Error) as e:
             st.session_state.pop("analytics_result", None)
             st.error(f"Couldn't answer that: {e}")
@@ -130,7 +136,7 @@ if result:
         report = st.session_state.get("analytics_insights")
         pin, ask, csv_slot, xlsx_slot = st.columns(4)
         if pin.button("📌 Pin to dashboard", type="primary", width="stretch"):
-            records.pin_chart(title, result["question"], result["sql"], result["chart"])
+            records.pin_chart(title, result["question"], result["sql"], result["chart"], scope_to_list(scope))
             st.toast("Pinned")
         if ask.button("✨ Insights", width="stretch", disabled=not result["rows"],
                       help="What the result shows, in plain words. Every number is checked against the data."):
@@ -148,7 +154,8 @@ if result:
             saved = st.session_state.get("analytics_saved")
             if st.button("💾 Saved" if saved else "💾 Save insight", disabled=bool(saved),
                          help="Stores it with today's data, so similar questions find it later"):
-                st.session_state.analytics_saved = analytics.save_insight(result, {**report, "chart": result["chart"]})
+                st.session_state.analytics_saved = analytics.save_insight(result, {**report, "chart": result["chart"]},
+                                                                      scope=scope)
                 st.toast("Insight saved")
                 st.rerun()
 
@@ -163,7 +170,7 @@ if result:
                 rerun, delete = st.columns(2)
                 if rerun.button("Re-run with today's data", key=f"rerun_{e['id']}", width="stretch"):
                     try:
-                        data = analytics.run_sql(e["sql"])  # re-checked and re-run read-only
+                        data = analytics.run_sql(e["sql"], scope=scope)  # re-checked and re-run read-only
                         set_result({"question": e["question"], **data,
                                     "chart": r.get("chart") or {"type": "table", "title": e["question"]},
                                     "explanation": f"The query of the insight saved on {e['created_at']:%Y-%m-%d}, "
@@ -172,13 +179,14 @@ if result:
                     except (ValueError, psycopg.Error) as err:
                         st.error(f"Couldn't re-run it: {err}")
                 if delete.button("Delete", key=f"delete_{e['id']}", width="stretch"):
-                    analytics.delete_insight(e["id"])
+                    analytics.delete_insight(e["id"], scope=scope)
                     st.session_state.analytics_earlier = [x for x in earlier if x["id"] != e["id"]]
                     st.rerun()
 
 # ---------- dashboard ----------
 st.subheader("Dashboard")
-charts = records.dashboard_charts()
+# Only pins made with clients this user covers; each one re-runs over the viewer's own scope anyway
+charts = [c for c in records.dashboard_charts() if covers(scope, c.get("scope"))]
 if not charts:
     st.caption("Pinned charts appear here, refreshed every time the page loads.")
 whole_dashboard = st.container()  # filled after the charts have run (it needs their data)
@@ -187,7 +195,7 @@ grid = st.columns(2)
 for i, c in enumerate(charts):
     with grid[i % 2].container(border=True):
         try:
-            data = analytics.run_sql(c["sql"])  # re-checked and re-run read-only: always current
+            data = analytics.run_sql(c["sql"], scope=scope)  # re-checked and re-run read-only: always current
             draw(data["rows"], data["columns"], c["chart"], key=f"pinned_{c['id']}")
             sheets.append({"name": c["title"], "columns": data["columns"], "rows": data["rows"]})
             about.append({"question": c["question"], "sql": data["sql"], "rows": len(data["rows"])})

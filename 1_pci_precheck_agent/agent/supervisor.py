@@ -102,8 +102,13 @@ def standard(state: AssistantState) -> dict:
 
 def analytics(state: AssistantState) -> dict:
     from agent import analytics as text_to_sql
+    # Whose rows: the asker's clients (row-level security, docker/analytics.sql). "clients" None = all (a lead),
+    # missing = none: it fails closed
+    asker = state.get("user") or {}
+    clients = asker.get("clients", [])
+    scope = None if clients is None or asker.get("role") == "lead_assessor" else frozenset(clients)
     try:
-        result = text_to_sql.answer(state["question"])
+        result = text_to_sql.answer(state["question"], scope=scope)
     except Exception as exc:  # noqa: BLE001  (refused or failing SQL: say so)
         return {"answer": f"Couldn't answer that from the analytics views: {exc}"}
     return {"answer": result["explanation"], "table": {k: result[k] for k in ("columns", "rows", "sql", "chart")},
@@ -223,7 +228,9 @@ def ask(question: str, user, session_id: str, review_thread_id: str | None = Non
     config = _config(user.name, session_id)
     if any(task.interrupts for task in graph.get_state(config).tasks):
         raise ValueError("An action is waiting for approval in this conversation: approve or reject it first")
-    graph.invoke({"question": question, "review_thread_id": review_thread_id, "user": {"name": user.name, "role": user.role},
+    from components.auth import analytics_scope, scope_to_list
+    asker = {"name": user.name, "role": user.role, "clients": scope_to_list(analytics_scope(user))}
+    graph.invoke({"question": question, "review_thread_id": review_thread_id, "user": asker,
                   "route": None, "answer": None, "sources": [], "table": None, "brief": None, "refused": False,
                   "redactions": []}, config)
     return _result(graph.get_state(config))

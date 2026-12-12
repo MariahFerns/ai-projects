@@ -254,6 +254,28 @@ VALUES ('qwen/qwen3.8-27b', 0.80, 4.00, 'Groq model page, 2026-12'),
        ('openai/gpt-oss-120b', 0.33, 0.71, 'console.groq.com/docs/models, 2026-12-04 (cached input 0.17 not modelled)')
 ON CONFLICT (model) DO NOTHING;
 
+-- ---------- Clients: whose evidence a review is (row-level security for analytics, docker/analytics.sql) ----------
+-- The client a review belongs to is chosen when it's started (the upload form, POST /reviews), from the clients
+-- the signed-in user is assigned to (the "clients" claim of the token, components/auth.py). Not the organisation
+-- the LLM read from the document: that's text from the upload, and access control can't rest on it.
+-- Adding a client is one INSERT into this table (the two fictional sample companies are seeded).
+CREATE TABLE IF NOT EXISTS clients (
+    client_id  TEXT PRIMARY KEY,                     -- short id, used in tokens, e.g. bluepeak
+    name       TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+INSERT INTO clients (client_id, name)
+VALUES ('bluepeak', 'Bluepeak Payments Ltd'),
+       ('harbourline', 'Harbourline Retail Group')
+ON CONFLICT (client_id) DO NOTHING;
+-- NULL for reviews started before clients existed and for evaluation runs (scripts/run_samples.py): leads only
+ALTER TABLE runs ADD COLUMN IF NOT EXISTS client_id TEXT REFERENCES clients (client_id);
+CREATE INDEX IF NOT EXISTS runs_client ON runs (client_id);
+-- The clients a saved insight or pinned chart was made with (the saver's scope). Shown only to users whose
+-- scope covers it. NULL = made with every client in scope (a lead), so leads only
+ALTER TABLE analytics_insights ADD COLUMN IF NOT EXISTS scope TEXT[];
+ALTER TABLE dashboard_charts ADD COLUMN IF NOT EXISTS scope TEXT[];
+
 -- Tokens and cost per review and model
 CREATE OR REPLACE VIEW review_usage AS
 SELECT c.thread_id, c.model,

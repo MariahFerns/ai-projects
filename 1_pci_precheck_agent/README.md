@@ -257,15 +257,36 @@ mcp_client_agent\.venv\Scripts\python mcp_client_agent\main.py --ask "Which 5 pr
 
 The **📊 Analytics** page ([pages/analytics.py](pages/analytics.py)) answers questions such as "Which 5 prechecks fail most often?" with a table and a Plotly chart. The LLM writes the SQL and picks the chart ([agent/analytics.py](agent/analytics.py)). **📌 Pin** saves a chart to the dashboard below it; pinned charts re-run their query on every visit, so they're always current.
 
-The LLM's SQL is untrusted input, so three guards stand in its way, and each one holds on its own:
+The LLM's SQL is untrusted input, so four guards stand in its way, and each one holds on its own:
 1. **Only views:** the `analytics` schema ([docker/analytics.sql](docker/analytics.sql)) exposes verdicts and metadata, never evidence text, assessor feedback, internal tables or embeddings.
 2. **The SQL check** (`validate_sql`, with the **sqlglot** parser, not a regex): exactly one `SELECT`; only the analytics views; no `pg_*` or other dangerous functions, `SELECT INTO` or `FOR UPDATE`; a `LIMIT 500` added. A refused query goes back to the LLM with the reason, for one retry.
 3. **The database user `analytics_reader`** ([scripts/setup_analytics_reader.py](scripts/setup_analytics_reader.py)): `SELECT` on the views and nothing else, read-only transactions and a 5-second statement timeout. It can't be talked around.
+4. **Row-level security: which clients' reviews a user sees.** See below.
 ```
-.venv\Scripts\python scripts\setup_analytics_reader.py     once: the views and the read-only user (ANALYTICS_READER_PASSWORD in .env)
-.venv\Scripts\python scripts\test_analytics.py --llm       47 checks: 14 refusals, the user's own limits, exports,
-                                                            the number check, saved insights, 3 questions + 1 insight
+.venv\Scripts\python scripts\setup_analytics_reader.py     once, and after a change to docker/analytics.sql: the views, their
+                                                            owner, the row-level security policy and the read-only user
+                                                            (ANALYTICS_READER_PASSWORD in .env)
+.venv\Scripts\python scripts\test_analytics.py --llm       73 checks: the token's clients, 18 refusals, the user's own limits,
+                                                            row-level security, exports, the number check, saved insights,
+                                                            3 questions + 1 insight
 ```
+
+### Row-level security: each user sees only their clients
+
+The first three guards decide *what kind* of data the LLM's SQL can reach. They can't decide *whose*. An assessor assigned to one client could simply ask "show client B's failures", and the SQL would be valid. Neither the prompt nor the SQL check can enforce "this user sees only client A", so Postgres does it.
+
+- **A trusted client on each review.** A review is started for one client (`runs.client_id`, from the `clients` table in [docker/init.sql](docker/init.sql)). It's chosen in the upload form, or sent as `client_id` with `POST /reviews`. It's never the organisation the LLM read from the document: that's text from the upload, and access control can't rest on it.
+- **The client list in the token.** The sign-in token carries a `clients` claim. `mcp_tokens.py issue bob@example.com --for app --client bluepeak` adds it, and `--all-clients` gives all. A lead sees every client. A token without the claim sees none: it fails closed. A review can only be started for one of your own clients (403 otherwise).
+- **How the scope travels:** token → `run_sql(query, scope=...)` (required, no default) → the transaction's settings `app.clients` / `app.all_clients` → a policy on `runs` ([docker/analytics.sql](docker/analytics.sql)) that returns only those clients' rows.
+  - It covers the Analytics page, the assistant's analytics answers and the MCP tool `run_analytics_sql` (the token's claim).
+  - Reviews without a client (older ones, evaluation runs) are for leads only. `eval_runs` holds no client data and stays visible.
+- **The trap: a superuser skips every policy.** A view reads its tables with its owner's rights. The views were owned by the app's database user, a superuser, so a policy on `runs` would never have applied. They are now owned by `analytics_owner`, a role that can't log in and isn't a superuser. The app's own user still bypasses the policy, so the reviews, the worker and the API work as before.
+- **What it rests on:** only `run_sql` sets the scope. The checked SQL can neither change it nor read it, because `SET`, `set_config` and `current_setting` are refused. `run_sql` also reads the scope back after the query and throws the rows away if it changed.
+- **Saved insights and pinned charts** keep the scope they were made with. They are shown only to users whose clients cover it. A pinned chart re-runs over the viewer's own scope.
+- **Grafana** (`grafana_reader`, the staff's internal dashboard) has a policy that sees every row, on purpose.
+- **Not covered yet:**
+  - Small groups inside your own clients aren't hidden. That only matters once users get counts across all clients.
+  - The Reviews list, the review chat and the MCP read tools still list every review.
 
 **Downloads.** Every answer and every pinned chart has **⬇ CSV** and **⬇ Excel** ([components/exports.py](components/exports.py)), and the dashboard has one **⬇ Dashboard (Excel)** with a sheet per chart:
 - The CSV has a UTF-8 BOM, so Excel shows accents correctly.

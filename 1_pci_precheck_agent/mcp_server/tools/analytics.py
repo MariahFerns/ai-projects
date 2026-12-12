@@ -3,6 +3,10 @@
 Here the CLIENT's LLM writes the SQL (it reads the schema from the resource below first); this server only
 checks it and runs it as the read-only analytics_reader user (agent/analytics.py). So the server needs no LLM
 and no LLM key: least privilege stays as it was.
+
+Whose rows: the token's "clients" claim (scripts/mcp_tokens.py issue ... --client ID, or --all-clients). Postgres
+returns only those clients' reviews (row-level security, docker/analytics.sql). A token without the claim sees
+no client's reviews (evaluation runs still): it fails closed.
 """
 
 from typing import Annotated
@@ -11,10 +15,18 @@ import psycopg
 from fastmcp import FastMCP
 from fastmcp.exceptions import ToolError
 from fastmcp.server.auth import require_scopes
+from fastmcp.server.dependencies import get_access_token
 from pydantic import Field
 
 from agent import analytics
+from components.client_scope import Scope, scope_from_claims
 from mcp_server.common import ANALYTICS_SCOPE, READ_ONLY
+
+
+def caller_scope() -> Scope:
+    """The clients the calling token may see. No token (never the case for these gated tools) = none."""
+    token = get_access_token()
+    return scope_from_claims(token.claims or {}) if token is not None else frozenset()
 
 
 def run_analytics_sql(
@@ -23,9 +35,9 @@ def run_analytics_sql(
 ) -> dict:
     """Run a read-only SQL query over the review analytics views (reviews, check_results, eval_runs) and get
     the rows back. One SELECT only; other tables, writes and system functions are refused with the reason.
-    At most 500 rows."""
+    At most 500 rows. Only the reviews of the clients this token is assigned to are visible."""
     try:
-        return analytics.run_sql(sql)
+        return analytics.run_sql(sql, scope=caller_scope())
     except ValueError as e:  # refused by the SQL check: tell the client why, so its LLM can fix the query
         raise ToolError(str(e)) from e
     except psycopg.errors.Error as e:  # e.g. a column that doesn't exist: also fixable by the client
@@ -39,7 +51,7 @@ def search_insights(
     """Search the insights people saved from the analytics page: dated findings about the reviews (which checks
     fail, trends, shares), each found by meaning. Only findings whose numbers were checked against the data are
     returned. They are as of their date: for current numbers, run_analytics_sql with the insight's SQL."""
-    found = analytics.earlier_insights(query, k)
+    found = analytics.earlier_insights(query, k, scope=caller_scope())
     if not found:
         return "No saved insights on this."
     parts = []

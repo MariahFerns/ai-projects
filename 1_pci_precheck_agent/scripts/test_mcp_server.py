@@ -108,9 +108,10 @@ def unlocked_tools(args) -> set[str]:
     return {tool for tool, scope in GATE_SCOPE.items() if scope in scopes}
 
 
-def signed_token(subject: str, scopes: list[str]) -> str | None:
+def signed_token(subject: str, scopes: list[str], clients: list[str] | None = None) -> str | None:
     """A 10-minute token signed with the real key (None if the key isn't here). A fresh jti every time, so
-    it gets its own rate-limit budget and never shares one with another run or another check."""
+    it gets its own rate-limit budget and never shares one with another run or another check.
+    clients: the clients claim (whose reviews analytics shows; None = no claim at all)."""
     import uuid
 
     import jwt
@@ -120,15 +121,18 @@ def signed_token(subject: str, scopes: list[str]) -> str | None:
     if not real_key.exists():
         return None
     now = int(time.time())
-    return jwt.encode({"sub": subject, "iss": JWT_ISSUER, "aud": JWT_AUDIENCE, "scope": " ".join(scopes),
-                       "iat": now, "exp": now + 600, "jti": str(uuid.uuid4())}, real_key.read_bytes(), algorithm="RS256")
+    claims = {"sub": subject, "iss": JWT_ISSUER, "aud": JWT_AUDIENCE, "scope": " ".join(scopes),
+              "iat": now, "exp": now + 600, "jti": str(uuid.uuid4())}
+    if clients is not None:
+        claims["clients"] = clients
+    return jwt.encode(claims, real_key.read_bytes(), algorithm="RS256")
 
 
-def staff_token() -> str | None:
+def staff_token(clients: list[str] | None = ("*",)) -> str | None:
     """A token with EVERY scope. Stands in for a staff tool: the only kind of client that may read feedback
-    or create tickets."""
+    or create tickets. All clients by default; clients=None leaves the claim out."""
     from mcp_server.common import SCOPES
-    return signed_token("test-staff", list(SCOPES.values()))
+    return signed_token("test-staff", list(SCOPES.values()), None if clients is None else list(clients))
 
 
 async def staff_checks(url: str) -> None:
@@ -173,13 +177,20 @@ async def staff_checks(url: str) -> None:
                   "findings": [{"statement": "Widgets failed 3 times.", "verified": True, "unchecked": []},
                                {"statement": "An invented 99 here.", "verified": False, "unchecked": ["99"]}]}
         insight_id = analytics.save_insight({"question": "How did the zebra-striped quarterly widgets do?",
-                                             "sql": "SELECT 1", "columns": ["n"], "rows": [[3]]}, report)
+                                             "sql": "SELECT 1", "columns": ["n"], "rows": [[3]]}, report,
+                                            scope=analytics.ALL_CLIENTS)
         try:
             out = text(await client.call_tool("search_insights", {"query": "zebra-striped quarterly widgets"}))
             check("search_insights finds a saved insight, verified findings only",
                   "zebra-striped" in out and "failed 3 times" in out and "invented" not in out, out.splitlines()[0][:70])
         finally:
-            analytics.delete_insight(insight_id)
+            analytics.delete_insight(insight_id, scope=analytics.ALL_CLIENTS)
+
+    # Row-level security through the server: a token without a clients claim sees no client's reviews
+    count = "SELECT count(*) AS n FROM analytics.reviews WHERE client_id IS NOT NULL OR source = 'app'"
+    async with Client(url, auth=staff_token(clients=None)) as client:
+        rows = (await client.call_tool("run_analytics_sql", {"sql": count})).structured_content["rows"]
+        check("a token without a clients claim: 0 reviews (row-level security)", rows == [[0]], str(rows))
 
         # Jira: refused for an analysis that isn't approved; for an approved one, a ticket (or a dry run)
         pending = records._execute("SELECT id FROM thumbs_down_analyses WHERE status <> 'approved' LIMIT 1")
@@ -337,7 +348,10 @@ async def main(args) -> None:
             check("schema rejects k=50", True, type(e).__name__)
 
         data = json.loads((await client.read_resource("precheck://catalog"))[0].text)
-        check("catalog resource", len(data["document_types"]) == 7, f"{len(data['document_types'])} document types")
+        from components import catalog  # the count follows the catalog (it grew from 7 to 10 with the table types)
+        expected = len(catalog.load_catalog()["document_types"])
+        check("catalog resource", len(data["document_types"]) == expected,
+              f"{len(data['document_types'])} document types, catalog has {expected}")
         fw = next((t for t in data["document_types"] if t["id"] == "firewall_ruleset"), {})
         check("catalog: a firewall rule export runs only the date common check", fw.get("common_checks") == ["GEN-DATE"],
               str(fw.get("common_checks")))

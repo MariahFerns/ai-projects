@@ -1,5 +1,6 @@
 r"""Tests the text-to-SQL guard rails (agent/analytics.py), the downloads (components/exports.py), the number
-check on insights and saving / finding insights; with --llm, real questions and insights end to end.
+check on insights and saving / finding insights, row-level security (which clients' reviews a query sees,
+docker/analytics.sql); with --llm, real questions and insights end to end.
 
     .venv\Scripts\python scripts\test_analytics.py          no LLM: SQL check, read-only user, exports, insights
     .venv\Scripts\python scripts\test_analytics.py --llm    also 3 questions and 1 insight through the LLM (Groq)
@@ -10,6 +11,7 @@ Needs Postgres running and scripts\setup_analytics_reader.py run once. Exit code
 import argparse
 import csv
 import io
+import os
 import sys
 import uuid
 from pathlib import Path
@@ -23,6 +25,8 @@ import openpyxl  # noqa: E402
 
 from agent import analytics  # noqa: E402
 from components import exports  # noqa: E402
+from components.client_scope import ALL_CLIENTS as ALL  # noqa: E402
+from components.client_scope import can_see_client, covers, scope_from_claims  # noqa: E402
 from storage import pg_records as records  # noqa: E402
 
 failures = []
@@ -53,13 +57,127 @@ REFUSED = {
     "pg_read_file": "SELECT pg_read_file('/etc/passwd')",
     "pg_sleep": "SELECT pg_sleep(60) FROM analytics.reviews",
     "set_config": "SELECT set_config('statement_timeout', '0', false) FROM analytics.reviews",
+    # The client scope of row-level security: the checked SQL can neither change nor read it
+    "set_config on the client scope": "SELECT set_config('app.all_clients', 'on', true), * FROM analytics.reviews",
+    "SET the client scope": "SET app.clients = 'other-client'",
+    "SET LOCAL the client scope": "SET LOCAL app.all_clients = 'on'",
+    "current_setting": "SELECT current_setting('app.clients') FROM analytics.reviews",
     "SELECT INTO (creates a table)": "SELECT * INTO stolen FROM analytics.reviews",
     "FOR UPDATE (locks rows)": "SELECT * FROM analytics.reviews FOR UPDATE",
     "another database": "SELECT * FROM otherdb.public.runs",
 }
 
 
+def row_level_security() -> None:
+    """Postgres decides which clients' reviews a query sees (docker/analytics.sql), whatever the SQL asks for."""
+    print("\nRow-level security (which clients' reviews a query sees)")
+    tag = uuid.uuid4().hex[:8]
+    a, b = f"rls-a-{tag}", f"rls-b-{tag}"
+    threads = {a: f"analytics-test-{tag}-a", b: f"analytics-test-{tag}-b", None: f"analytics-test-{tag}-none"}
+    like = f"analytics-test-{tag}-%"
+    result = [{"precheck_id": "ISP-02", "title": "Annual review", "requirement": "12.1.2", "verdict": "fail",
+               "evidence_verified": True}]
+
+    def seen(query: str, scope) -> list:
+        return sorted(r[0] for r in analytics.run_sql(query, scope=scope)["rows"])
+
+    reviews = f"SELECT client_id FROM analytics.reviews WHERE thread_id LIKE '{like}'"
+    checks = f"SELECT thread_id FROM analytics.check_results WHERE thread_id LIKE '{like}'"
+    try:
+        records._execute("INSERT INTO clients (client_id, name) VALUES (%s, 'Test client A'), (%s, 'Test client B')",
+                         (a, b))
+        for client, thread in threads.items():
+            records.start_run(thread, "policy.docx", source="test", client_id=client)
+            records.update_run(thread, status="needs rework", doc_type="policy", results=result)
+
+        check("scope {A}: only A's review", seen(reviews, frozenset({a})) == [a], str(seen(reviews, frozenset({a}))))
+        check("scope {A}: only A's check rows", seen(checks, frozenset({a})) == [threads[a]])
+        check("scope {A, B}: both, not the one without a client", seen(reviews, frozenset({a, b})) == [a, b])
+        everything = analytics.run_sql(f"SELECT count(*) FROM analytics.reviews WHERE thread_id LIKE '{like}'",
+                                       scope=ALL)["rows"]
+        check("all clients (a lead): all three, including no client", everything == [[3]], str(everything))
+        check("no clients: nothing", seen(reviews, frozenset()) == [])
+        asked_for_b = f"SELECT client_id FROM analytics.reviews WHERE client_id = '{b}'"
+        check("scope {A} asking for B by name: 0 rows", seen(asked_for_b, frozenset({a})) == [])
+        try:
+            analytics.run_sql(reviews, scope=frozenset({"a,b"}))
+            check("a client id with a comma is refused", False, "it ran")
+        except ValueError:
+            check("a client id with a comma is refused", True)
+
+        # Straight to the database as analytics_reader, without run_sql (so no scope set): fails closed
+        with psycopg.connect(analytics._reader_conninfo()) as conn:
+            n = conn.execute(f"SELECT count(*) FROM analytics.reviews WHERE thread_id LIKE '{like}'").fetchone()[0]
+            check("analytics_reader without a scope: 0 rows (fails closed)", n == 0, f"{n} rows")
+            conn.rollback()
+            # The tamper check, with a statement validate_sql would refuse: changing the scope mid-query
+            with conn.cursor() as cur:
+                try:
+                    analytics._execute_scoped(
+                        cur, "SELECT set_config('app.all_clients', 'on', true), client_id FROM analytics.reviews",
+                        frozenset({a}))
+                    check("a query that changes its own scope is discarded", False, "rows returned")
+                except PermissionError:
+                    check("a query that changes its own scope is discarded", True)
+            conn.rollback()
+
+        owners = records._execute(
+            "SELECT c.relname, r.rolname, r.rolsuper, r.rolbypassrls FROM pg_class c "
+            "JOIN pg_namespace n ON n.oid = c.relnamespace JOIN pg_roles r ON r.oid = c.relowner "
+            "WHERE n.nspname = 'analytics'")
+        check("the views' owner is analytics_owner, not a superuser",
+              len(owners) == 3 and all(o["rolname"] == "analytics_owner" and not o["rolsuper"]
+                                       and not o["rolbypassrls"] for o in owners),
+              str([(o["relname"], o["rolname"]) for o in owners]))
+        grafana_password = os.getenv("GRAFANA_READER_PASSWORD")
+        if grafana_password and records._execute("SELECT 1 FROM pg_roles WHERE rolname = 'grafana_reader'"):
+            info = psycopg.conninfo.conninfo_to_dict(analytics._reader_conninfo())
+            info.update(user="grafana_reader", password=grafana_password)
+            with psycopg.connect(**info) as conn:
+                n = conn.execute("SELECT count(*) FROM runs WHERE thread_id LIKE %s", (like,)).fetchone()[0]
+            check("Grafana still sees every review", n == 3, f"{n} rows")
+        else:
+            print("SKIP  Grafana's policy (no grafana_reader, or GRAFANA_READER_PASSWORD unset)")
+
+        print("\nSaved insights are shown only to users whose scope covers them")
+        saved = records.save_insight("rls test question", "SELECT 1", ["n"], [[1]], {"headline": "x"}, [a])
+        try:
+            check("saved for {A}: hidden from {B}", not covers(frozenset({b}), saved_scope(saved["id"])))
+            check("saved for {A}: shown to {A} and to a lead",
+                  covers(frozenset({a}), saved_scope(saved["id"])) and covers(ALL, saved_scope(saved["id"])))
+            check("saved by a lead (all): hidden from an assessor", not covers(frozenset({a, b}), None))
+            try:
+                analytics.delete_insight(saved["id"], scope=frozenset({b}))
+                check("B can't delete A's insight", False, "deleted")
+            except PermissionError:
+                check("B can't delete A's insight", True)
+        finally:
+            records.delete_insight(saved["id"])
+    finally:
+        records._execute("DELETE FROM runs WHERE thread_id LIKE %s", (like,))
+        records._execute("DELETE FROM clients WHERE client_id IN (%s, %s)", (a, b))
+
+
+def saved_scope(insight_id: int):
+    return records.get_insights([insight_id])[0]["scope"]
+
+
+def tokens() -> None:
+    """The clients claim of the sign-in tokens (components/client_scope.py, scripts/mcp_tokens.py)."""
+    print("\nClients in the token")
+    check("listed clients", scope_from_claims({"clients": ["bluepeak", "harbourline"]}) == {"bluepeak", "harbourline"})
+    check("no claim: no clients (fails closed)", scope_from_claims({}) == frozenset())
+    check('"*": all clients', scope_from_claims({"clients": ["*"]}) is ALL)
+    check("a lead: all clients whatever the list", scope_from_claims({"clients": ["bluepeak"]}, lead=True) is ALL)
+    check("a client without a client_id is for leads only",
+          not can_see_client(frozenset({"bluepeak"}), None) and can_see_client(ALL, None))
+    from scripts.mcp_tokens import app_claims
+    claims = app_claims("bob@example.com", 1, "assessor", ["bluepeak", "bluepeak"])
+    check("mcp_tokens --client puts the claim in the token", claims["clients"] == ["bluepeak"], str(claims["clients"]))
+
+
 def main(args) -> None:
+    tokens()
     print("SQL check (validate_sql)")
     for query in ALLOWED:
         try:
@@ -84,7 +202,7 @@ def main(args) -> None:
                            results=[{"precheck_id": "ISP-02", "title": "Annual review", "requirement": "12.1.2",
                                      "verdict": "fail", "evidence_verified": True}])
         result = analytics.run_sql("SELECT final_verdict, count(*) AS n FROM analytics.check_results "
-                                   f"WHERE thread_id = '{thread}' GROUP BY 1")
+                                   f"WHERE thread_id = '{thread}' GROUP BY 1", scope=ALL)
         check("a query on the views returns rows", [list(r) for r in result["rows"]] == [["fail", 1]],
               f"{result['columns']} {result['rows'][:3]}")
     finally:
@@ -103,6 +221,8 @@ def main(args) -> None:
         timeout = conn.execute("SHOW statement_timeout").fetchone()[0]
         read_only = conn.execute("SHOW default_transaction_read_only").fetchone()[0]
         check("statement_timeout and read-only default", (timeout, read_only) == ("5s", "on"), f"{timeout}, {read_only}")
+
+    row_level_security()
 
     print("\nDownloads (components/exports.py)")
     columns, rows = ["precheck_id", "title", "fails"], [["ISP-02", "Revue annuelle", 12], ["IRP-01", "Rôles", 6]]
@@ -152,20 +272,24 @@ def main(args) -> None:
                            {"statement": "Probably 99 next year.", "verified": False, "unchecked": ["99"]}]}
     check("only verified findings are embedded", "99" not in analytics.insight_text(question, report))
     insight_id = analytics.save_insight({"question": question, "sql": "SELECT 1", "columns": ["n"], "rows": [[3]]},
-                                        report)
+                                        report, scope=ALL)
     try:
-        found = analytics.earlier_insights("how many times did the zebra striped widgets fail each quarter")
+        found = analytics.earlier_insights("how many times did the zebra striped widgets fail each quarter", scope=ALL)
         check("a reworded question finds the saved insight", bool(found) and found[0]["id"] == insight_id,
               f"{[(f['id'], f['score']) for f in found]}")
         check("it comes back with its saved data", bool(found) and found[0]["rows"] == [[3]]
               and found[0]["report"]["headline"] == report["headline"])
-        unrelated = analytics.earlier_insights("penetration test segmentation scope coverage")
+        assessor = analytics.earlier_insights("how many times did the zebra striped widgets fail each quarter",
+                                              scope=frozenset({"bluepeak"}))
+        check("an assessor doesn't find an insight a lead saved (all clients)",
+              insight_id not in [f["id"] for f in assessor], f"{[f['id'] for f in assessor]}")
+        unrelated = analytics.earlier_insights("penetration test segmentation scope coverage", scope=ALL)
         check("an unrelated question doesn't find it", insight_id not in [f["id"] for f in unrelated],
               f"{[(f['id'], f['score']) for f in unrelated]}")
     finally:
-        analytics.delete_insight(insight_id)
+        analytics.delete_insight(insight_id, scope=ALL)
     check("deleted from the table and the vector store",
-          insight_id not in [f["id"] for f in analytics.earlier_insights(question)])
+          insight_id not in [f["id"] for f in analytics.earlier_insights(question, scope=ALL)])
 
     if args.llm:
         print("\nQuestions through the LLM (answer)")
@@ -173,7 +297,7 @@ def main(args) -> None:
                          "Which 5 prechecks fail most often (final verdict)?",
                          "Show the verdict agreement of evaluation runs over time"]:
             try:
-                a = analytics.answer(question)
+                a = analytics.answer(question, scope=ALL)
                 check(f"answered: {question}", bool(a["rows"]) and a["chart"]["type"] in ("bar", "line", "pie", "table"),
                       f"{a['chart']['type']}, {len(a['rows'])} rows")
             except Exception as e:  # noqa: BLE001
@@ -181,7 +305,7 @@ def main(args) -> None:
 
         print("\nInsights through the LLM")
         try:
-            a = analytics.answer("Which 5 prechecks fail most often (final verdict)?")
+            a = analytics.answer("Which 5 prechecks fail most often (final verdict)?", scope=ALL)
             report = analytics.insights(a)
             for f in report["findings"]:
                 print(f"   {'ok' if f['verified'] else 'UNCHECKED ' + ', '.join(f['unchecked'])}  {f['statement']}")

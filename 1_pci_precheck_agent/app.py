@@ -191,6 +191,16 @@ def show_upload() -> None:
         st.rerun()
     ui.page_header("New review", "Upload the files of one evidence submission. Each precheck searches all of them.")
     with st.container(border=True):
+        # Whose evidence it is: one of the signed-in user's clients (the token's clients claim; all for a lead).
+        # Analytics shows the review only to users assigned to that client (row-level security, docker/analytics.sql)
+        clients = backend.clients()
+        if not clients:
+            st.warning("Your sign-in has no clients assigned, so you can't start a review. Ask a lead for a token "
+                       "with your clients (scripts/mcp_tokens.py issue ... --client ID).")
+            return
+        names = {c["client_id"]: c["name"] for c in clients}
+        client_id = st.selectbox("Client", list(names), format_func=names.get,
+                                 index=0 if len(names) == 1 else None, placeholder="Choose the client")
         # accept_multiple_files: one review can cover an evidence package (e.g. a policy + its signed approval page)
         # Images (screenshots of firewall rules, photos of a signed page) are read with OCR, like a scanned PDF;
         # spreadsheets (an Excel register, a CSV export) are read cell by cell and their rows checked by code
@@ -203,12 +213,14 @@ def show_upload() -> None:
         st.caption("What happens next: the agent reads the files, works out the document type (it asks you if "
                    "unsure), runs every precheck for that type, and then waits for your review. It takes a few "
                    "minutes; you can leave this page and come back.")
-        if st.button("Run prechecks", type="primary", icon=":material/play_arrow:", disabled=not uploads):
+        if st.button("Run prechecks", type="primary", icon=":material/play_arrow:", disabled=not uploads or not client_id):
             # agent/review_service.start_review saves the files, records the run and queues the first step
             # (a worker runs the graph until the first pause, or the end)
             try:
-                open_review(backend.start_review([(u.name, u.getvalue()) for u in uploads]))
+                open_review(backend.start_review([(u.name, u.getvalue()) for u in uploads], client_id))
                 st.rerun()
+            except Forbidden as e:
+                st.error(str(e))
             except Exception as e:  # noqa: BLE001  (Redis or the API down)
                 st.error(f"Couldn't start the review ({type(e).__name__}: {e}). Is Redis running, and a worker?")
 

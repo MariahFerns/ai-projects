@@ -26,7 +26,7 @@ from storage.postgres_store import get_pool
 # The columns update_run may set (protects against typos and against writing to a column that
 # doesn't exist), and the columns that hold nested data (stored as JSONB)
 RUN_COLUMNS = {"file_name", "source", "status", "doc_type", "classification", "results", "review", "summary", "report",
-               "pending_review"}
+               "pending_review", "client_id"}
 JSON_COLUMNS = {"classification", "results", "review", "summary", "report", "retrieved", "correct_passage",
                 "pending_review"}
 _dumps = partial(json.dumps, default=str, ensure_ascii=False)  # dates inside nested data become text
@@ -67,16 +67,23 @@ def _now() -> datetime:
 
 # ---------- runs ----------
 
-def start_run(thread_id: str, file_name: str, source: str = "app") -> None:
+def start_run(thread_id: str, file_name: str, source: str = "app", client_id: str | None = None) -> None:
     """A new row when a review starts. source: "app", "run_samples" or "test" (the sidebar shows only app runs).
+    client_id: whose evidence it is (the clients table); analytics shows the row only to users assigned to it.
 
     ON CONFLICT ... DO UPDATE = an "upsert": insert, or update the row if this thread_id already exists."""
     _execute(
-        """INSERT INTO runs (thread_id, file_name, source, status) VALUES (%s, %s, %s, 'running')
+        """INSERT INTO runs (thread_id, file_name, source, status, client_id) VALUES (%s, %s, %s, 'running', %s)
            ON CONFLICT (thread_id) DO UPDATE
-           SET file_name = EXCLUDED.file_name, source = EXCLUDED.source, status = 'running', updated_at = now()""",
-        (thread_id, file_name, source),
+           SET file_name = EXCLUDED.file_name, source = EXCLUDED.source, status = 'running',
+               client_id = EXCLUDED.client_id, updated_at = now()""",
+        (thread_id, file_name, source, client_id),
     )
+
+
+def list_clients() -> list[dict]:
+    """Every client: [{"client_id", "name"}], by name."""
+    return _execute("SELECT client_id, name FROM clients ORDER BY name")
 
 
 def update_run(thread_id: str, **fields) -> None:
@@ -303,10 +310,11 @@ def set_jira_ticket(analysis_id: int, key: str, url: str) -> None:
 
 # ---------- analytics dashboard (pages/analytics.py) ----------
 
-def pin_chart(title: str, question: str, query: str, chart: dict) -> None:
-    """Saves a chart to the dashboard. The SQL is stored already checked, and re-checked when it's run."""
-    _execute("INSERT INTO dashboard_charts (title, question, sql, chart) VALUES (%s, %s, %s, %s)",
-             (title, question, query, Jsonb(chart)))
+def pin_chart(title: str, question: str, query: str, chart: dict, scope: list[str] | None = None) -> None:
+    """Saves a chart to the dashboard. The SQL is stored already checked, and re-checked when it's run.
+    scope: the pinner's clients (None = all); only users whose scope covers it see the pin (auth.covers)."""
+    _execute("INSERT INTO dashboard_charts (title, question, sql, chart, scope) VALUES (%s, %s, %s, %s, %s)",
+             (title, question, query, Jsonb(chart), scope))
 
 
 def dashboard_charts() -> list[dict]:
@@ -319,11 +327,13 @@ def unpin_chart(chart_id: int) -> None:
 
 # ---------- saved analytics insights (agent/analytics.py) ----------
 
-def save_insight(question: str, query: str, columns: list, rows: list, report: dict) -> dict:
-    """Stores an insight with the data it was made from. Returns the row (id, created_at)."""
-    return _execute("INSERT INTO analytics_insights (question, sql, columns, rows, report) "
-                    "VALUES (%s, %s, %s, %s, %s) RETURNING id, created_at",
-                    (question, query, Jsonb(columns), Jsonb(rows), Jsonb(report)))[0]
+def save_insight(question: str, query: str, columns: list, rows: list, report: dict,
+                 scope: list[str] | None = None) -> dict:
+    """Stores an insight with the data it was made from. Returns the row (id, created_at).
+    scope: the saver's clients (None = all): its rows came from them, so only users covering them see it."""
+    return _execute("INSERT INTO analytics_insights (question, sql, columns, rows, report, scope) "
+                    "VALUES (%s, %s, %s, %s, %s, %s) RETURNING id, created_at",
+                    (question, query, Jsonb(columns), Jsonb(rows), Jsonb(report), scope))[0]
 
 
 def get_insights(ids: list[int]) -> list[dict]:

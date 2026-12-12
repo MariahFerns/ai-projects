@@ -3,7 +3,7 @@
 Used by the Analytics page (pages/analytics.py) and, without the LLM part, by the MCP tool run_analytics_sql
 (there the CLIENT's LLM writes the SQL; this module only checks and runs it).
 
-The LLM writes the SQL, so it's treated as untrusted input. Three guards, each enough on its own for most
+The LLM writes the SQL, so it's treated as untrusted input. Four guards, each enough on its own for most
 mistakes, together for the rest:
     1. Only views: the analytics schema (docker/analytics.sql) exposes verdicts and metadata, never evidence
        text, assessor feedback or internal tables.
@@ -11,6 +11,13 @@ mistakes, together for the rest:
        analytics views, no dangerous functions, a row limit added.
     3. The database user analytics_reader (scripts/setup_analytics_reader.py): can SELECT the views and
        nothing else, read-only transactions, 5-second timeout. It holds even if the check above had a gap.
+    4. Row-level security: which clients' rows a user may see. The LLM, the prompt and the SQL check can't
+       enforce "this user sees only client A" (a question can simply ask for client B), so Postgres does:
+       run_sql sets the caller's client list as a setting of the transaction, and a policy on `runs` returns
+       only those clients' rows (docker/analytics.sql). Every caller must pass `scope` (no default).
+       What it rests on: only run_sql sets that setting, and the checked SQL can't change it (validate_sql
+       refuses SET, set_config and current_setting). run_sql also reads it back after the query and throws the
+       rows away if it changed. Small groups inside a scope aren't hidden (TODO: small aggregates).
 
 Compared with LangChain's SQLDatabaseToolkit / create_sql_agent (the usual "analytics agent" pattern), and why
 this design fits better here:
@@ -41,6 +48,7 @@ import sqlglot
 from pydantic import BaseModel, Field
 from sqlglot import exp
 
+from components.client_scope import ALL_CLIENTS, Scope, covers, scope_to_list
 from config import ANALYTICS_MAX_ROWS, ANALYTICS_READER
 
 VIEWS = {"reviews", "check_results", "eval_runs"}
@@ -53,10 +61,11 @@ analytics.reviews: one row per evidence review
   others = tests), status TEXT ('needs rework', 'ready for assessor', 'awaiting review', 'unreadable',
   'unsupported', 'running'), doc_type TEXT ('information_security_policy', 'incident_response_plan',
   'penetration_test_report', 'security_awareness_training', 'unsupported', NULL), created_at TIMESTAMPTZ,
-  checks_passed INT, checks_failed INT, checks_insufficient INT
+  checks_passed INT, checks_failed INT, checks_insufficient INT, client_id TEXT (whose evidence, e.g.
+  'bluepeak'; NULL for evaluation runs and older reviews)
 
 analytics.check_results: one row per precheck of a review
-  thread_id TEXT, source TEXT, doc_type TEXT, created_at TIMESTAMPTZ, precheck_id TEXT (e.g. 'ISP-02',
+  thread_id TEXT, source TEXT, doc_type TEXT, created_at TIMESTAMPTZ, client_id TEXT, precheck_id TEXT (e.g. 'ISP-02',
   'IRP-01', 'GEN-APPROVAL'), title TEXT, requirement TEXT (PCI DSS number, e.g. '12.10.1'),
   agent_verdict TEXT ('pass', 'fail', 'insufficient'), final_verdict TEXT (after the assessor's review, same
   values), evidence_verified BOOLEAN (the quoted evidence was found in the document)
@@ -66,7 +75,9 @@ analytics.eval_runs: one row per evaluation run
   checks INT, doc_type_accuracy REAL (0-1), verdict_agreement REAL (0-1), retrieval_hit_rate REAL (0-1),
   sample_set TEXT ('main' = the standard samples, 'hard' = the harder realistic set), llm_model TEXT
 
-Rules: one SELECT statement (CTEs allowed). No other schemas or tables. A LIMIT is added if missing."""
+Rules: one SELECT statement (CTEs allowed). No other schemas or tables. A LIMIT is added if missing.
+Only the clients the caller may see are in reviews and check_results: there's no need to filter by client
+for access."""
 
 # Statements and clauses that write, change the schema or lock: refused anywhere in the tree
 _FORBIDDEN_NODES = tuple(getattr(exp, name) for name in (
@@ -135,8 +146,37 @@ def _jsonable(value):
     return value
 
 
-def run_sql(query: str) -> dict:
-    """Checks the query, then runs it as analytics_reader in a read-only transaction.
+_CLIENT_ID = re.compile(r"^[A-Za-z0-9_.-]+$")  # ids are joined with commas into the setting: no commas in them
+
+
+def scope_settings(scope: Scope) -> tuple[str, str]:
+    """(app.clients, app.all_clients) for a scope: the values the policy in docker/analytics.sql reads."""
+    if scope is ALL_CLIENTS:
+        return "", "on"
+    bad = [c for c in scope if not _CLIENT_ID.match(c)]
+    if bad:
+        raise ValueError(f"Not a valid client id: {bad[0]!r}")
+    return ",".join(sorted(scope)), "off"
+
+
+def _execute_scoped(cur, checked: str, scope: Scope) -> tuple[list[str], list[list]]:
+    """Sets the scope for this transaction, runs the (already checked) query, then checks the scope wasn't
+    changed while it ran. Separate from run_sql so the test can give it a query validate_sql would refuse."""
+    expected = scope_settings(scope)
+    # set_config(..., true) = SET LOCAL: it ends with the transaction. Parameters, never string formatting
+    cur.execute("SELECT set_config('app.clients', %s, true), set_config('app.all_clients', %s, true)", expected)
+    cur.execute(checked)
+    columns = [c.name for c in cur.description]
+    rows = [[_jsonable(v) for v in row] for row in cur.fetchall()]
+    cur.execute("SELECT current_setting('app.clients', true), current_setting('app.all_clients', true)")
+    if tuple(cur.fetchone()) != expected:
+        raise PermissionError("The query changed its own client scope; its rows were discarded.")
+    return columns, rows
+
+
+def run_sql(query: str, *, scope: Scope) -> dict:
+    """Checks the query, then runs it as analytics_reader in a read-only transaction, seeing only the clients
+    in `scope` (a set of client ids, or auth.ALL_CLIENTS). There's no default on purpose: every caller decides.
     Returns {"sql": the query as run, "columns": [...], "rows": [[...], ...]}."""
     checked = validate_sql(query)
     # A separate connection per query (not the app's pool): the app's user can write, this one can't
@@ -144,9 +184,7 @@ def run_sql(query: str) -> dict:
         conn.read_only = True  # BEGIN READ ONLY, on top of the user's own read-only default
         with conn.cursor() as cur:
             cur.execute("SET LOCAL statement_timeout = '5s'")
-            cur.execute(checked)
-            columns = [c.name for c in cur.description]
-            rows = [[_jsonable(v) for v in row] for row in cur.fetchall()]
+            columns, rows = _execute_scoped(cur, checked, scope)
         conn.rollback()  # nothing to keep: a read-only transaction
     return {"sql": checked, "columns": columns, "rows": rows}
 
@@ -179,16 +217,17 @@ def _prompt(question: str, error: str | None, previous_sql: str | None) -> str:
             f"be column names of your result.\n{retry}\nQuestion: {question}")
 
 
-def answer(question: str) -> dict:
-    """Question -> SQL + chart spec (LLM) -> checked, read-only run. One retry with the error if it fails.
-    Returns {"question", "sql", "columns", "rows", "chart", "explanation"}; raises ValueError if both fail."""
+def answer(question: str, *, scope: Scope) -> dict:
+    """Question -> SQL + chart spec (LLM) -> checked, read-only run over the clients in `scope`. One retry with
+    the error if it fails. Returns {"question", "sql", "columns", "rows", "chart", "explanation"}; raises
+    ValueError if both fail."""
     from agent.llm import ask_structured  # imported here: it creates the LLM, which the MCP server never needs
 
     error = previous = None
     for _ in range(2):
         plan = ask_structured(AnalyticsQuery, _prompt(question, error, previous))
         try:
-            result = run_sql(plan.sql)
+            result = run_sql(plan.sql, scope=scope)
             return {"question": question, **result, "chart": plan.chart.model_dump(), "explanation": plan.explanation}
         except (ValueError, psycopg.Error) as e:  # refused by the check, or a SQL error from Postgres
             error, previous = str(e).splitlines()[0], plan.sql
@@ -335,12 +374,14 @@ def insight_text(question: str, report: dict) -> str:
     return "\n".join([f"Question: {question}", f"Insight: {report['headline']}", *verified])
 
 
-def save_insight(result: dict, report: dict) -> int:
-    """Stores the insight with its data (table analytics_insights), then embeds its text. Returns its id."""
+def save_insight(result: dict, report: dict, *, scope: Scope) -> int:
+    """Stores the insight with its data (table analytics_insights), then embeds its text. Returns its id.
+    scope: the saver's, i.e. the clients its rows came from. Only users whose scope covers it see it later."""
     from components import vector_store
     from storage import pg_records as records
 
-    row = records.save_insight(result["question"], result["sql"], result["columns"], result["rows"], report)
+    row = records.save_insight(result["question"], result["sql"], result["columns"], result["rows"], report,
+                               scope_to_list(scope))
     vector_store.add_insight(row["id"], insight_text(result["question"], report), result["question"],
                              row["created_at"].isoformat(timespec="minutes"))
     return row["id"]
@@ -353,20 +394,27 @@ MIN_SCORE = 0.67
 NEAR_BEST = 0.06
 
 
-def earlier_insights(question: str, k: int = 3, min_score: float = MIN_SCORE) -> list[dict]:
-    """Saved insights on similar questions, best match first, each with its "score" (0-1)."""
+def earlier_insights(question: str, k: int = 3, min_score: float = MIN_SCORE, *, scope: Scope) -> list[dict]:
+    """Saved insights on similar questions that `scope` covers, best match first, each with its "score" (0-1).
+    The vector search can't filter by scope (it's in the table, not the embedding's metadata), so it fetches
+    more and the table's scope column decides."""
     from components import vector_store
     from storage import pg_records as records
 
-    hits = vector_store.search_insights(question, k, min_score)
+    hits = vector_store.search_insights(question, k * 3, min_score)
+    found = {r["id"]: r for r in records.get_insights([i for i, _ in hits])}
+    hits = [(i, s) for i, s in hits if i in found and covers(scope, found[i].get("scope"))][:k]
     hits = [(i, s) for i, s in hits if s >= hits[0][1] - NEAR_BEST] if hits else []
-    scores = dict(hits)
-    return [{**r, "score": scores[r["id"]]} for r in records.get_insights([i for i, _ in hits])]
+    return [{**found[i], "score": s} for i, s in hits]
 
 
-def delete_insight(insight_id: int) -> None:
+def delete_insight(insight_id: int, *, scope: Scope) -> None:
+    """Deletes a saved insight, if `scope` covers it (PermissionError otherwise)."""
     from components import vector_store
     from storage import pg_records as records
 
+    saved = records.get_insights([insight_id])
+    if saved and not covers(scope, saved[0].get("scope")):
+        raise PermissionError("This insight was saved for clients you can't see.")
     vector_store.delete_insight(insight_id)
     records.delete_insight(insight_id)

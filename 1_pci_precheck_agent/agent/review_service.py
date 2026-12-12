@@ -16,7 +16,7 @@ from functools import lru_cache
 
 from agent import review_jobs
 from components import request_context
-from components.auth import User, overrides_needing_lead
+from components.auth import User, analytics_scope, can_see_client, overrides_needing_lead
 from config import BASE_DIR, UPLOAD_DIR
 from storage import pg_records as records
 
@@ -34,10 +34,24 @@ def list_reviews(limit: int = 20) -> list[dict]:
     return records.list_runs(limit)
 
 
-def start_review(files: list[tuple[str, bytes]], user: User | None = None, source: str = "app") -> str:
-    """files: [(file name, content)]. Returns the new review's thread_id; the first step is queued."""
+def clients_for(user: User) -> list[dict]:
+    """The clients this user may start a review for (all of them for a lead): [{"client_id", "name"}]."""
+    scope = analytics_scope(user)
+    return [c for c in records.list_clients() if can_see_client(scope, c["client_id"])]
+
+
+def start_review(files: list[tuple[str, bytes]], user: User | None = None, source: str = "app",
+                 client_id: str | None = None) -> str:
+    """files: [(file name, content)]. Returns the new review's thread_id; the first step is queued.
+    client_id: whose evidence this is. With a user it must be one of their clients (PermissionError otherwise);
+    analytics shows the review only to users assigned to that client (docker/analytics.sql)."""
     if not files:
         raise ValueError("No files")
+    if user is not None:
+        if not client_id:
+            raise ValueError("Choose the client this evidence belongs to")
+        if client_id not in {c["client_id"] for c in clients_for(user)}:
+            raise PermissionError(f"You can't start a review for client {client_id!r}")
     thread_id = str(uuid.uuid4())  # one review = one thread
     UPLOAD_DIR.mkdir(exist_ok=True)
     saved = []
@@ -48,7 +62,7 @@ def start_review(files: list[tuple[str, bytes]], user: User | None = None, sourc
         # Relative to the project ("uploads/..."), so a worker container finds the same file under its /app
         saved.append({"path": path.relative_to(BASE_DIR).as_posix(), "name": safe_name})
     package_name = " + ".join(f["name"] for f in saved)
-    records.start_run(thread_id, package_name, source=source)
+    records.start_run(thread_id, package_name, source=source, client_id=client_id)
     # The request that started the review only now has a review id: link them, so the trail starts here
     request_context.attach_thread(thread_id)
     review_jobs.enqueue(thread_id, "start", {"files": saved, "file_name": package_name})
