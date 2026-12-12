@@ -19,6 +19,9 @@ common_checks:
     question: Is the document dated, or recorded as reviewed, within the last 12 months?
     pass_criteria: An effective, issue or last-review date within 12 months of today is stated. Older dates in a revision history do not matter if the latest one is recent.
     retrieval_query: document effective date, issue date, last reviewed date, revision history
+    # Also shown each file's first chunk (and each sheet's, for spreadsheets): the title block, where an export
+    # puts "Exported 07 Dec 2026" above the table. The search never returned it on two spreadsheets (agent/nodes._front_chunks).
+    front_matter: true
   - id: GEN-APPROVAL
     requirement: "General"
     title: Approved by management
@@ -300,7 +303,10 @@ document_types:
         requirement: "1.3.1"
         title: All other traffic denied
         question: Does the ruleset end with an explicit rule that denies all traffic not allowed by an earlier rule?
-        pass_criteria: A final deny-all (or drop-all) rule for any source, any destination and any service. No such rule, or a final allow-all rule, does not pass.
+        # 1.3.1 is about traffic INTO the CDE, so a final deny of any source and any service to the CDE is enough;
+        # outbound traffic from the CDE is 1.3.2. Until 2026-12-11 this asked for any destination too, and an
+        # export ending "DENY Any -> CDE, any service, inbound" on the CDE edge firewall was failed for it.
+        pass_criteria: A final deny rule for all traffic into the CDE (any source and any service to the CDE); a deny-all (or drop-all) for any destination also passes. No such rule, or a final allow-all rule, does not pass.
         retrieval_query: default deny all rule, drop any any, final cleanup rule
       - id: FW-04
         requirement: "1.2.5"

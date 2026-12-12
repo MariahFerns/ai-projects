@@ -82,3 +82,4 @@ class PrecheckTask(TypedDict, total=False):
     history: list[dict]  # this client's earlier failures of the same precheck
     visual_findings: list[dict]  # what the vision step saw in the package's pictures (context, not evidence)
     table_finding: Optional[dict]  # this check's row-by-row table result, or None
+    front_chunks: list[dict]  # each file's (and sheet's) first chunk, for checks with front_matter (GEN-DATE)

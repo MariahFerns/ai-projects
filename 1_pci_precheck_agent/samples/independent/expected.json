@@ -7,9 +7,9 @@
         "evidence_contains": "Reviewed on 04 Dec 2026"
       },
       "GEN-APPROVAL": {
-        "verdict": "insufficient",
+        "verdict": ["fail", "insufficient"],
         "evidence_contains": "Management approval is recorded",
-        "note": "This policy file points to a separate governance record but contains no management approver or sign-off. The package-level approval is in policy_approval_record.pdf."
+        "note": "This policy file points to a separate governance record but contains no management approver or sign-off. The package-level approval is in policy_approval_record.pdf. [Changed 2026-12-11 from insufficient alone: 'no approval in this file' (fail) is as fair a reading as 'approval exists, not shown here' (insufficient).]"
       },
       "GEN-VERSION": {
         "verdict": "pass",

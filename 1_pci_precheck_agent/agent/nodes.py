@@ -424,9 +424,41 @@ def dispatch_checks(state: PrecheckState) -> list[Send]:
             history=history_for(p["id"], state.get("client_history", [])),
             visual_findings=state.get("visual_findings", []),
             table_finding=(state.get("table_findings") or {}).get(p["id"]),
+            front_chunks=_front_chunks(state["chunks"]) if p.get("front_matter") else [],
         ))
         for p in state["prechecks"]
     ]
+
+
+SHEET_SUFFIXES = (".xlsx", ".csv")
+MAX_FRONT_CHUNKS = 4
+
+
+def _front_chunks(chunks: list[dict]) -> list[dict]:
+    """Each file's first chunk, and each sheet's for spreadsheets (at most MAX_FRONT_CHUNKS), for checks marked
+    front_matter in the catalog (GEN-DATE).
+
+    What happened: an export's date sits in its title lines above the table ("Exported 07 Dec 2026 | Inventory
+    population: 108 components", "Internal rescan - completed 12 Jun 2026"). Docling reads those lines as a small
+    table of their own, which becomes the sheet's first chunk, and the search never returned it: the sheet's many
+    row chunks outnumber it (system_component_inventory.xlsx on 2026-12-10, vuln_rescan.xlsx on 2026-12-09, both
+    GEN-DATE insufficient where the date was right there). A Word or PDF file's first chunk is its title block,
+    where the issue date usually is too. These are the review's own chunks (masked and scanned like any other),
+    so a quote from one is verified as usual."""
+    seen, front = set(), []
+    for c in sorted(chunks, key=_document_order):
+        key = (c["file_name"], c.get("page") if c["file_name"].lower().endswith(SHEET_SUFFIXES) else None)
+        if key not in seen:
+            seen.add(key)
+            front.append(c)
+    return front[:MAX_FRONT_CHUNKS]
+
+
+def _with_front_chunks(hits: list[dict], front: list[dict] | None) -> list[dict]:
+    """The search's hits plus the front chunks it didn't return, marked added_as_front (the app says why)."""
+    have = {h["chunk_id"] for h in hits}
+    extra = [c for c in front or [] if c["chunk_id"] not in have]
+    return hits + [{**c, "rank": len(hits) + n, "added_as_front": True} for n, c in enumerate(extra, start=1)]
 
 
 # ---------- Run one precheck ----------
@@ -509,6 +541,8 @@ def run_precheck(task: PrecheckTask) -> dict:
     #    several files, a file with none of the 3 adds its best chunk, so a one-page signed approval can't be
     #    crowded out by a long policy (why: vector_store.search_package_evidence)
     hits = vector_store.search_package_evidence(task["thread_id"], p["retrieval_query"], DOC_TOP_K)
+    # GEN-DATE also sees each file's title block, where an export's date sits (why: _front_chunks)
+    hits = _with_front_chunks(hits, task.get("front_chunks"))
     standard = _standard_excerpts(p)
     # Past assessor corrections: chosen now, because the best ones are those that look like these excerpts
     corrections, corrections_how = _pick_corrections(p["id"], task.get("corrections", []), hits)
@@ -520,7 +554,8 @@ def run_precheck(task: PrecheckTask) -> dict:
         "retrieval_query": p["retrieval_query"],
         # rank = position in the retriever's results (1 = best); the search type is kept for comparisons
         "retrieved": [{**{k: h[k] for k in ("chunk_id", "file_name", "location", "rank", "text")},
-                       "suspicious": bool(h.get("suspicious")), "added_for_file": bool(h.get("added_for_file"))}
+                       "suspicious": bool(h.get("suspicious")), "added_for_file": bool(h.get("added_for_file")),
+                       "added_as_front": bool(h.get("added_as_front"))}
                       for h in hits],
         "retrieval": RETRIEVAL_SEARCH_TYPE,
         # which past corrections the prompt showed, and how they were chosen (in the results, the trail and traces)
@@ -605,8 +640,11 @@ def run_precheck(task: PrecheckTask) -> dict:
             missing ="was empty" if not (answer.evidence_quote or "").strip() else "is not in the excerpts"
             answer = ask_structured(PrecheckAnswer, prompt + (
                 f"\n\nYour previous answer was 'pass' ({answer.reason}), but its evidence_quote {missing}. A pass "
-                "must quote its evidence: copy the exact words from ONE excerpt that prove it, with that excerpt's "
-                "chunk_id. If no excerpt proves it, change the verdict."))
+                "must quote its evidence from ONE excerpt, with that excerpt's chunk_id. This is only about how to "
+                "quote, not about what passes: copy whole sentences (or table rows) character for character, never "
+                "merged, shortened or reworded, because the quote is checked against the document. If the proof is "
+                "in two places, quote each exactly and join them with \"...\". If no excerpt proves it, change the "
+                "verdict."))
             base["quote_repaired"] = True
         result = {**base, **answer.model_dump()}
     except Exception as exc:  # one failed check must not stop the others

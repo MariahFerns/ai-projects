@@ -372,6 +372,70 @@ def graph_rails() -> None:
           "the verdict \"\n                   \"is fail" in source or "is fail, however many other rows comply" in source)
 
 
+def front_matter() -> None:
+    print("\nGEN-DATE sees each file's title block (the date above an export's table)")
+    import inspect
+
+    from agent import nodes
+
+    def chunk(cid: str, file_name: str, page: int | None, text: str = "t") -> dict:
+        return {"chunk_id": cid, "file_name": file_name, "page": page, "location": f"{file_name}, page {page}",
+                "text": text}
+
+    chunks = [chunk("d1-c001", "policy.docx", 1), chunk("d1-c000", "policy.docx", 1), chunk("d1-c002", "policy.docx", 2),
+              chunk("d2-c000", "inv.xlsx", 1), chunk("d2-c001", "inv.xlsx", 1), chunk("d2-c002", "inv.xlsx", 2)]
+    got = [c["chunk_id"] for c in nodes._front_chunks(chunks)]
+    check("one first chunk per Word file, one per sheet of a spreadsheet, in document order",
+          got == ["d1-c000", "d2-c000", "d2-c002"], str(got))
+    many = [chunk(f"d{n}-c000", f"f{n}.pdf", 1) for n in range(1, 8)]
+    check(f"at most {nodes.MAX_FRONT_CHUNKS} front chunks", len(nodes._front_chunks(many)) == nodes.MAX_FRONT_CHUNKS)
+    hits = [{**chunks[3], "rank": 1}, {**chunks[2], "rank": 2}]
+    out = nodes._with_front_chunks(hits, nodes._front_chunks(chunks))
+    check("only the front chunks the search missed are added, marked and ranked after the hits",
+          [(h["chunk_id"], h["rank"], bool(h.get("added_as_front"))) for h in out]
+          == [("d2-c000", 1, False), ("d1-c002", 2, False), ("d1-c000", 3, True), ("d2-c002", 4, True)], str(out))
+    check("no front chunks: the hits unchanged", nodes._with_front_chunks(hits, []) == hits)
+
+    state = {"prechecks": [{"id": "GEN-DATE", "front_matter": True}, {"id": "GEN-APPROVAL"}], "chunks": chunks,
+             "thread_id": "t", "classification": {}, "corrections": {}}
+    sends = {s.arg["precheck"]["id"]: s.arg for s in nodes.dispatch_checks(state)}
+    check("dispatch_checks gives front chunks only to a check marked front_matter",
+          len(sends["GEN-DATE"]["front_chunks"]) == 3 and sends["GEN-APPROVAL"]["front_chunks"] == [])
+    common = {c["id"]: c for c in load_catalog()["common_checks"]}
+    check("the catalog marks GEN-DATE (only) as front_matter",
+          common["GEN-DATE"].get("front_matter") is True
+          and not any(c.get("front_matter") for i, c in common.items() if i != "GEN-DATE"))
+    check("run_precheck adds them to the search's hits",
+          "_with_front_chunks(hits" in inspect.getsource(nodes.run_precheck))
+    # 2026-12-11: "copy ONE sentence" fixed IRP-01's merged quote but the model read it as a pass rule ("no
+    # single sentence states both") and ISP-01 on bluepeak_policy_package went pass -> insufficient
+    repair = re.sub(r'"\s*\n\s*"', "", inspect.getsource(nodes.run_precheck))  # the prompt's lines joined
+    check("the repair call asks for whole sentences copied exactly, two places joined with '...', and says it's "
+          "about quoting, not about what passes",
+          "never merged, shortened or reworded" in repair and 'join them with \\"...\\"' in repair
+          and "not about what passes" in repair and "copy ONE sentence" not in repair)
+
+    # The two real misses: the date line is in the sheet's first chunk, which the search never returned
+    from components.chunker import chunk_document
+    from components.document_loader import convert
+    from config import SAMPLES_DIR
+    for path, date_text in [(SAMPLES_DIR / "independent" / "system_component_inventory.xlsx", "Exported 07 Dec 2026"),
+                            (SAMPLES_DIR / "hard" / "vuln_rescan.xlsx", "completed 12 Jun 2026")]:
+        file_chunks = [{**c, "file_name": path.name, "chunk_id": f"d1-{c['chunk_id']}"}
+                       for c in chunk_document(convert(path))]
+        front = nodes._front_chunks(file_chunks)
+        check(f"{path.name}: a front chunk holds '{date_text}'", any(date_text in c["text"] for c in front),
+              str([c["chunk_id"] for c in front]))
+
+
+def fw03_criterion() -> None:
+    print("\nFW-03 asks for a final deny of everything INTO the CDE (1.3.1), not of every destination")
+    fw03 = next(c for t in load_catalog()["document_types"] for c in t.get("checks", []) if c["id"] == "FW-03")
+    check("FW-03's pass criterion: any source and any service to the CDE",
+          "into the CDE" in fw03["pass_criteria"] and "any destination also passes" in fw03["pass_criteria"],
+          fw03["pass_criteria"])
+
+
 # ---------- Catalog ----------
 
 def catalog() -> None:
@@ -553,6 +617,8 @@ def main() -> None:
     plumbing()
     mapping_model()
     graph_rails()
+    front_matter()
+    fw03_criterion()
     catalog()
     spreadsheets()
     samples(SPREADSHEETS_ONLY if args.quick else SAMPLE_CASES)

@@ -423,6 +423,8 @@ def check_card(r: dict, passages: dict, chunks: list[dict], ratings: list, missi
                 flag = " · ⚠ flagged as possible prompt injection" if c.get("suspicious") else ""
                 # search_package_evidence: this file had none of the top 3, so its best passage was added
                 flag += " · added so every file in the package is seen" if c.get("added_for_file") else ""
+                # nodes._front_chunks: the file's title block, where an export's date sits (GEN-DATE)
+                flag += " · the file's title block, added for the date" if c.get("added_as_front") else ""
                 st.caption(f"#{c.get('rank', '-')} · {c['chunk_id']} · {c['location']}{flag}")
                 st.text(c["text"])
         # key=...: every widget needs a unique key, since the same widgets repeat for each check.
