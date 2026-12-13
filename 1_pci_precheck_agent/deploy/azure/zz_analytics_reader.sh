@@ -6,7 +6,6 @@ set -e
 # The snapshot is made with --no-owner, so the views now belong to the database's superuser, which skips
 # row-level security. Give them back to analytics_owner (created by 00_roles.sh), as scripts/setup_analytics_reader.py does
 psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" <<'SQL'
-GRANT USAGE ON SCHEMA analytics TO analytics_owner;
 GRANT SELECT ON runs, eval_runs, clients TO analytics_owner;
 ALTER VIEW analytics.reviews OWNER TO analytics_owner;
 ALTER VIEW analytics.check_results OWNER TO analytics_owner;

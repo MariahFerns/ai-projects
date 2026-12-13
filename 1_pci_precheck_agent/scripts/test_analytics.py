@@ -130,14 +130,17 @@ def row_level_security() -> None:
                                        and not o["rolbypassrls"] for o in owners),
               str([(o["relname"], o["rolname"]) for o in owners]))
         grafana_password = os.getenv("GRAFANA_READER_PASSWORD")
-        if grafana_password and records._execute("SELECT 1 FROM pg_roles WHERE rolname = 'grafana_reader'"):
+        # Roles belong to the whole server, grants to one database: check it can read runs HERE
+        set_up = records._execute("SELECT 1 FROM pg_roles WHERE rolname = 'grafana_reader' "
+                                  "AND has_table_privilege('grafana_reader', 'runs', 'SELECT')")
+        if grafana_password and set_up:
             info = psycopg.conninfo.conninfo_to_dict(analytics._reader_conninfo())
             info.update(user="grafana_reader", password=grafana_password)
             with psycopg.connect(**info) as conn:
                 n = conn.execute("SELECT count(*) FROM runs WHERE thread_id LIKE %s", (like,)).fetchone()[0]
             check("Grafana still sees every review", n == 3, f"{n} rows")
         else:
-            print("SKIP  Grafana's policy (no grafana_reader, or GRAFANA_READER_PASSWORD unset)")
+            print("SKIP  Grafana's policy (grafana_reader not set up in this database, or GRAFANA_READER_PASSWORD unset)")
 
         print("\nSaved insights are shown only to users whose scope covers them")
         saved = records.save_insight("rls test question", "SELECT 1", ["n"], [[1]], {"headline": "x"}, [a])

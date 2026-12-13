@@ -47,7 +47,8 @@ def main() -> None:
         owner = sql.Identifier(OWNER)
         if not conn.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (OWNER,)).fetchone():
             conn.execute(sql.SQL("CREATE ROLE {} NOLOGIN NOSUPERUSER NOBYPASSRLS").format(owner))
-        conn.execute(sql.SQL("GRANT USAGE ON SCHEMA analytics TO {}").format(owner))
+        # Only the tables the views read (in public, which every role can use). Nothing on the analytics schema
+        # itself: it doesn't exist yet on a new database, and an owner doesn't need it
         conn.execute(sql.SQL("GRANT SELECT ON runs, eval_runs, clients TO {}").format(owner))
         # The views, their owner and the row-level security policy
         # prepare=False: several statements in one go (the pool prepares statements, which allows only one)
