@@ -130,9 +130,10 @@ def row_level_security() -> None:
                                        and not o["rolbypassrls"] for o in owners),
               str([(o["relname"], o["rolname"]) for o in owners]))
         grafana_password = os.getenv("GRAFANA_READER_PASSWORD")
-        # Roles belong to the whole server, grants to one database: check it can read runs HERE
-        set_up = records._execute("SELECT 1 FROM pg_roles WHERE rolname = 'grafana_reader' "
-                                  "AND has_table_privilege('grafana_reader', 'runs', 'SELECT')")
+        # Roles belong to the whole server, grants to one database: check it can read runs HERE. By oid, so a
+        # missing role gives no row (has_table_privilege with a role NAME raises when the role doesn't exist)
+        set_up = records._execute("SELECT 1 FROM pg_roles r WHERE r.rolname = 'grafana_reader' "
+                                  "AND has_table_privilege(r.oid, 'runs', 'SELECT')")
         if grafana_password and set_up:
             info = psycopg.conninfo.conninfo_to_dict(analytics._reader_conninfo())
             info.update(user="grafana_reader", password=grafana_password)
