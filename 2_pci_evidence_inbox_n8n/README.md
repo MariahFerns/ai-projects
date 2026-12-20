@@ -22,6 +22,23 @@ During an assessment, clients send hundreds of evidence files by email, plus a s
 - **Tracking is manual.** Someone reads each email, works out what the file is, finds the matching line on the evidence request list, and writes back.
 - **Answers need care.** Clients want quick answers, but assessors must stay independent: they may explain what the standard requires, but not design the client's controls or pre-judge compliance.
 
+## Impact
+
+**Measured** (tests and live runs with fictional clients):
+- **Card data never reaches the AI:** every card-data case in the tests was quarantined before any LLM call: a CSV with 3 card numbers, a Word file with a card number and CVV split across text runs, and a card number in the email body. No card number appears in any output, and the router saves no execution data.
+- **End to end on real Gmail:** evidence logged against the request list with an automatic receipt; a client question answered by the agent and approved by the assessor from their phone (3 model calls).
+- **Quality:** 19 unit tests and 7 scenarios in the real n8n image run in CI on every push, plus 9 end-to-end cases through Gmail.
+
+**Estimated time saved** (from the assumptions below; put in your own numbers):
+
+| | By hand | With the inbox |
+|---|---|---|
+| One evidence email: read it, identify the file, find it on the request list, reply | ~5 min | automatic; a person only for held files (~1 in 5, ~2 min each) |
+| One client question: look up the requirement, write a careful answer | ~15 min | ~2 min to approve or edit the draft |
+| One assessment: 300 evidence emails and 40 questions | ~35 hours | ~3.5 hours |
+
+About **30 hours saved per assessment (around 90%)**, and a lower chance of a card-data incident in the assessor's own systems.
+
 ## How it works
 
 ```mermaid

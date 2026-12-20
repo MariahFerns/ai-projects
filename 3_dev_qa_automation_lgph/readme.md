@@ -30,6 +30,26 @@ JIRA ticket ─► 1 Spike analysis ─HIL─► 2 Test cases ─HIL─► 3 Aut
 - **Local test runs need Playwright:** set AUTOMATION_PYTHON to your automation repo's own Python environment, with Playwright and its browsers installed.
 - **Jenkins:** the job must take a branch parameter and publish JUnit results.
 
+## Impact
+
+**What it does in numbers:**
+- **4 stages, 4 review gates:** a person approves, edits or rejects each stage; a rejection reruns that agent with the feedback, up to 3 times.
+- **Broken scripts never reach the reviewer:** every generated file is compiled and collected by pytest before stage 3 is shown.
+- **One run, 6 outputs:** spike, test cases (JSON and Markdown), scripts on a branch, JUnit results, and an HTML/Markdown report with each failure classified.
+- **Quality:** 14 tests (graph routing, chunking, path safety, JUnit and Jenkins parsing) run in CI on every push.
+
+**Estimated time saved per feature** (from the assumptions below; put in your own numbers):
+
+| Stage | By hand | With the pipeline (review and edit) |
+|---|---|---|
+| Spike analysis | ~2 h | ~20 min |
+| Test case design | ~3 h | ~30 min |
+| Automation scripts | ~6 h | ~1.5 h |
+| Run and report | ~1 h | ~10 min |
+| **Total** | **~12 h** | **~2.5 h** |
+
+About **9 hours saved per feature (around 80%)**. A team that tests 8 features a sprint would get back about 75 hours.
+
 ## Setup
 
 ```powershell

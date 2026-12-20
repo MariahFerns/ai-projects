@@ -5,6 +5,22 @@ A Streamlit app that takes a website URL, inspects the page with Playwright, and
 
 The steps are wired together as a LangGraph workflow.
 
+## Impact
+
+**Measured** (one run on a public demo login page):
+- From one URL: **10 test cases** (functional, negative and edge), **10 Playwright tests in about 200 lines of TypeScript**, a full-page screenshot, and an HTML and PDF report.
+- **Quality:** 5 tests run the whole flow with a fake LLM and a fake browser in CI on every push.
+
+**Estimated time saved per page** (from the assumptions below; put in your own numbers):
+
+| | By hand | With the agent |
+|---|---|---|
+| Write 10 test cases for a page | ~1.5 h | generated |
+| Automate them in Playwright | ~3 h | ~1 h to review and fix the script |
+| **Total** | **~4.5 h** | **~1 h** |
+
+About **3.5 hours saved per page (around 75%)**. The generated script still needs a review: see *Known limitations*.
+
 ## How it works
 
 ```

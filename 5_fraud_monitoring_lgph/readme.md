@@ -17,6 +17,23 @@ There are three versions, each building on the previous one:
 | [app2.py](app2.py) | Real data and RAG. Load transactions from a CSV or from an HTML table on a web page, then step through one at a time or process them all. Every row is embedded into Chroma, and similar rows are added to the LLM explanation. |
 | [app3.py](app3.py) | LangSmith tracing for every LLM and graph call (project `RTMS`). |
 
+## Impact
+
+**Measured** (the 20 sample transactions, processed in order as **Process All** does):
+- **10 of 20 cleared as LOW (50%), 5 MEDIUM, 5 HIGH.** A person reviews 5 transactions instead of 20: **75% fewer manual reviews**.
+- **The 5 escalated transactions carry 72% of the money** (13.5 lakh of 18.75 lakh INR), so review time goes where the exposure is.
+- **One click explains any transaction** in plain words, with similar past transactions as context (RAG).
+- **Quality:** 20 tests of the scoring rules run in CI on every push.
+- **Not measured:** the sample has no fraud labels, so detection accuracy (how many frauds are caught or missed) isn't claimed.
+
+**Estimated time saved** (from the assumptions below; put in your own numbers):
+
+| | Every transaction reviewed by hand | Only HIGH reviewed (a quarter, as in the sample) |
+|---|---|---|
+| 1,000 transactions, ~3 min each | ~50 hours | ~12.5 hours |
+
+About **37 analyst hours saved per 1,000 transactions (75%)**.
+
 ## How it works
 
 ```

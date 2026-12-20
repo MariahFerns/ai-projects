@@ -37,6 +37,22 @@ The agent answers natural-language questions about Indian markets by:
 
 ---
 
+## Impact
+
+**What it does in numbers:**
+- **One question instead of five websites:** 8 tools (live quotes, index values, fundamentals with a hype check, candlestick patterns, market data, web search and scraping, IST time) and 8 live endpoints on its own MCP server (gainers, losers, sectors, FII/DII flows, IPOs, mutual funds).
+- **Every answer is sourced:** INR values, % change, a hype-risk rating, the sources used, and a SEBI disclaimer.
+- **Quality:** 28 tests (tools and MCP server, every network call faked) run in CI on every push.
+
+**Estimated time saved** (from the assumptions below; put in your own numbers):
+
+| | By hand | With the agent |
+|---|---|---|
+| Research one stock: price and change, P/E and fundamentals, FII/DII flow, news | ~15 min across 4–5 sites | ~2 min (ask, then read the sourced answer) |
+| A weekly watchlist of 20 stocks | ~5 hours | ~40 min |
+
+About **4 hours saved a week for a 20-stock watchlist (around 85%)**.
+
 ## Architecture
 
 ```
