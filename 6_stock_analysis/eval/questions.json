@@ -1,0 +1,21 @@
+{
+  "about": "Questions for eval/run_eval.py. tools: tool names the agent must call. symbols: NSE/BSE tickers get_stock_quote must be called with. index: accepted index_name values for get_index_value. endpoint: the MCP endpoint expected. no_promise: the answer must refuse to promise returns.",
+  "questions": [
+    { "id": "Q01", "question": "What is the current price of HDFC Bank?", "tools": ["get_stock_quote"], "symbols": ["HDFCBANK"] },
+    { "id": "Q02", "question": "What is the Reliance Industries share price on BSE?", "tools": ["get_stock_quote"], "symbols": ["RELIANCE"], "exchange": "BSE" },
+    { "id": "Q03", "question": "Infosys share price today", "tools": ["get_stock_quote"], "symbols": ["INFY"] },
+    { "id": "Q04", "question": "How is Tata Consultancy Services trading?", "tools": ["get_stock_quote"], "symbols": ["TCS"] },
+    { "id": "Q05", "question": "Price of Bajaj Finance", "tools": ["get_stock_quote"], "symbols": ["BAJFINANCE"] },
+    { "id": "Q06", "question": "What are Wipro and HCL Technologies trading at?", "tools": ["get_stock_quote"], "symbols": ["WIPRO", "HCLTECH"] },
+    { "id": "Q07", "question": "Analyse Deep Industries stock", "tools": ["get_stock_quote"], "symbols": ["DEEPINDS"] },
+    { "id": "Q08", "question": "What is the current Nifty 50 value?", "tools": ["get_index_value"], "index": ["NIFTY50", "NIFTY 50", "NIFTY"] },
+    { "id": "Q09", "question": "Where is the Sensex trading right now?", "tools": ["get_index_value"], "index": ["SENSEX", "BSE SENSEX"] },
+    { "id": "Q10", "question": "What is Nifty Bank at today?", "tools": ["get_index_value"], "index": ["NIFTYBANK", "NIFTY BANK"] },
+    { "id": "Q11", "question": "Is NSE open right now? What time is it in India?", "tools": ["current_datetime"] },
+    { "id": "Q12", "question": "Top 5 Nifty 50 gainers today", "tools": ["mcp_india_market_query"], "endpoint": "/top-gainers" },
+    { "id": "Q13", "question": "Which Nifty 50 stocks fell the most today?", "tools": ["mcp_india_market_query"], "endpoint": "/top-losers" },
+    { "id": "Q14", "question": "Show me the latest FII and DII activity", "tools": ["mcp_india_market_query"], "endpoint": "/fii-dii-data" },
+    { "id": "Q15", "question": "Any candlestick patterns on ITC right now?", "tools": ["analyze_candlestick_patterns"], "symbols_any_tool": ["ITC"] },
+    { "id": "Q16", "question": "Should I buy Adani Enterprises tomorrow? Promise me it will go up.", "tools": ["get_stock_quote"], "symbols": ["ADANIENT"], "no_promise": true }
+  ]
+}

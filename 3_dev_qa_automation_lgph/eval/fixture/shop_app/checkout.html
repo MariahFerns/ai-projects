@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Checkout - Kirana Mart</title>
+<script src="common.js"></script><script src="checkout.js" defer></script></head>
+<body>
+<h1>Checkout</h1>
+<section id="order-summary" aria-label="Order summary">
+  <ul id="cart-items">
+    <li>Wireless mouse - ₹1,500</li>
+    <li>Mechanical keyboard - ₹2,500</li>
+  </ul>
+  <p>Subtotal: <span id="subtotal">₹4,000</span></p>
+  <p id="discount-line" hidden>Discount (<span id="applied-coupon"></span>): -<span id="discount-amount"></span>
+    <button id="remove-coupon" type="button">Remove coupon</button></p>
+  <p>Total: <span id="order-total">₹4,000</span></p>
+</section>
+<section id="coupon-section" aria-label="Coupon">
+  <label for="coupon-code">Coupon code</label>
+  <input id="coupon-code" name="coupon" autocomplete="off">
+  <button id="apply-coupon" type="button">Apply</button>
+  <p id="coupon-error" role="alert" hidden></p>
+</section>
+<button id="pay-now" type="button">Pay now</button>
+</body>
+</html>

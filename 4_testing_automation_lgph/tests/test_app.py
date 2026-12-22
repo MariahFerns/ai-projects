@@ -6,6 +6,7 @@ Each test works in its own temporary folder, because the app writes to a relativ
 from types import SimpleNamespace
 
 import pytest
+from langchain_core.messages import AIMessage
 
 import graph
 from agents import website_analyzer
@@ -13,7 +14,10 @@ from report_generator import generate_report
 
 
 class FakeLLM:
-    """Answers every prompt with a fixed reply and remembers the prompts it got."""
+    """Answers every prompt with a fixed reply and remembers the prompts it got.
+
+    The reply comes as a list of content parts, as langchain-google-genai 4.x returns it, so the agents must read
+    `.text` (reading `.content` would pass a Python list on to the next step and into the report)."""
 
     def __init__(self, reply):
         self.reply = reply
@@ -21,7 +25,7 @@ class FakeLLM:
 
     def invoke(self, prompt):
         self.prompts.append(prompt)
-        return SimpleNamespace(content=self.reply)
+        return AIMessage(content=[{"type": "text", "text": self.reply, "extras": {}}])
 
 
 class FakePage:

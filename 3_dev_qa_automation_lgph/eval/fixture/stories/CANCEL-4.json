@@ -1,0 +1,12 @@
+{
+  "key": "CANCEL-4",
+  "summary": "Let customers cancel recent orders",
+  "type": "Story",
+  "status": "In Progress",
+  "description": "As a customer I want to cancel an order I placed by mistake, as long as it has not been processed yet, and get my money back.\n\nThe My orders page lists orders with their status and how long ago they were placed.",
+  "acceptance_criteria": "1. An order with status 'Placed' that was placed less than 30 minutes ago shows a Cancel button.\n2. Orders placed 30 minutes ago or more, and orders that are Shipped or Delivered, show no Cancel button.\n3. Clicking Cancel asks for confirmation ('Cancel order <id>?'); dismissing it leaves the order unchanged.\n4. Confirming sets the status to 'Cancelled' and shows 'Refund of <amount> initiated'.",
+  "labels": ["orders"],
+  "components": ["web-account"],
+  "subtasks": [],
+  "links": []
+}

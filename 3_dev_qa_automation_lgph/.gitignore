@@ -5,3 +5,4 @@ outputs/
 sources/
 __pycache__/
 .pytest_cache/
+eval/.work/

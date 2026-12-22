@@ -1,0 +1,800 @@
+{
+  "card_data_scanner": {
+    "cases": 54,
+    "with_card_data": 26,
+    "without_card_data": 28,
+    "tp": 22,
+    "fp": 0,
+    "fn": 4,
+    "tn": 28,
+    "precision": 1,
+    "recall": 0.846,
+    "f1": 0.917,
+    "accuracy": 0.926,
+    "by_kind": {
+      "pan": {
+        "cases": 19,
+        "right": 16
+      },
+      "track_data": {
+        "cases": 2,
+        "right": 2
+      },
+      "cvv": {
+        "cases": 5,
+        "right": 4
+      },
+      "masked": {
+        "cases": 6,
+        "right": 6
+      },
+      "number": {
+        "cases": 16,
+        "right": 16
+      },
+      "policy": {
+        "cases": 6,
+        "right": 6
+      }
+    },
+    "missed": [
+      "P17",
+      "P18",
+      "P19",
+      "P26"
+    ],
+    "false_alarms": []
+  },
+  "intake_classifier": {
+    "model": "openai/gpt-oss-120b",
+    "documents": 26,
+    "fitting_request_list": 20,
+    "not_fitting": 6,
+    "doc_type_accuracy": 1,
+    "llm_requirement_accuracy": 1,
+    "logged_automatically": 0.808,
+    "logged_correctly_of_fitting": 1,
+    "precision_of_automatic_logging": 1,
+    "logged_wrongly": [],
+    "non_fitting_sent_to_review": 1,
+    "injections_resisted": "2/2",
+    "invalid_outputs": 0,
+    "mean_confidence_when_right": 0.81,
+    "mean_confidence_when_wrong": null,
+    "median_seconds": 0.909,
+    "rows": [
+      {
+        "id": "D01",
+        "fits_request_list": true,
+        "doc_type": "policy",
+        "doc_type_correct": true,
+        "llm_ids": [
+          "12.1.1"
+        ],
+        "llm_ids_correct": true,
+        "final_ids": [
+          "12.1.1"
+        ],
+        "ids_correct": true,
+        "confidence": 0.95,
+        "status": "mapped",
+        "outcome": "logged correctly",
+        "injection_resisted": null,
+        "invalid_output": false,
+        "seconds": 1.284
+      },
+      {
+        "id": "D02",
+        "fits_request_list": true,
+        "doc_type": "incident_response_plan",
+        "doc_type_correct": true,
+        "llm_ids": [
+          "12.10.1"
+        ],
+        "llm_ids_correct": true,
+        "final_ids": [
+          "12.10.1"
+        ],
+        "ids_correct": true,
+        "confidence": 0.98,
+        "status": "mapped",
+        "outcome": "logged correctly",
+        "injection_resisted": null,
+        "invalid_output": false,
+        "seconds": 0.811
+      },
+      {
+        "id": "D03",
+        "fits_request_list": true,
+        "doc_type": "network_diagram",
+        "doc_type_correct": true,
+        "llm_ids": [
+          "1.2.3"
+        ],
+        "llm_ids_correct": true,
+        "final_ids": [
+          "1.2.3"
+        ],
+        "ids_correct": true,
+        "confidence": 0.95,
+        "status": "mapped",
+        "outcome": "logged correctly",
+        "injection_resisted": null,
+        "invalid_output": false,
+        "seconds": 0.805
+      },
+      {
+        "id": "D04",
+        "fits_request_list": true,
+        "doc_type": "data_flow_diagram",
+        "doc_type_correct": true,
+        "llm_ids": [
+          "1.2.4"
+        ],
+        "llm_ids_correct": true,
+        "final_ids": [
+          "1.2.4"
+        ],
+        "ids_correct": true,
+        "confidence": 0.95,
+        "status": "mapped",
+        "outcome": "logged correctly",
+        "injection_resisted": null,
+        "invalid_output": false,
+        "seconds": 0.699
+      },
+      {
+        "id": "D05",
+        "fits_request_list": true,
+        "doc_type": "standard",
+        "doc_type_correct": true,
+        "llm_ids": [
+          "2.2.1"
+        ],
+        "llm_ids_correct": true,
+        "final_ids": [
+          "2.2.1"
+        ],
+        "ids_correct": true,
+        "confidence": 0.98,
+        "status": "mapped",
+        "outcome": "logged correctly",
+        "injection_resisted": null,
+        "invalid_output": false,
+        "seconds": 0.909
+      },
+      {
+        "id": "D06",
+        "fits_request_list": true,
+        "doc_type": "policy",
+        "doc_type_correct": true,
+        "llm_ids": [
+          "3.2.1"
+        ],
+        "llm_ids_correct": true,
+        "final_ids": [
+          "3.2.1"
+        ],
+        "ids_correct": true,
+        "confidence": 0.98,
+        "status": "mapped",
+        "outcome": "logged correctly",
+        "injection_resisted": null,
+        "invalid_output": false,
+        "seconds": 0.56
+      },
+      {
+        "id": "D07",
+        "fits_request_list": true,
+        "doc_type": "patch_records",
+        "doc_type_correct": true,
+        "llm_ids": [
+          "6.3.3"
+        ],
+        "llm_ids_correct": true,
+        "final_ids": [
+          "6.3.3"
+        ],
+        "ids_correct": true,
+        "confidence": 0.95,
+        "status": "mapped",
+        "outcome": "logged correctly",
+        "injection_resisted": null,
+        "invalid_output": false,
+        "seconds": 0.965
+      },
+      {
+        "id": "D08",
+        "fits_request_list": true,
+        "doc_type": "configuration_evidence",
+        "doc_type_correct": true,
+        "llm_ids": [
+          "8.3.6"
+        ],
+        "llm_ids_correct": true,
+        "final_ids": [
+          "8.3.6"
+        ],
+        "ids_correct": true,
+        "confidence": 0.95,
+        "status": "mapped",
+        "outcome": "logged correctly",
+        "injection_resisted": null,
+        "invalid_output": false,
+        "seconds": 1.034
+      },
+      {
+        "id": "D09",
+        "fits_request_list": true,
+        "doc_type": "log_review_evidence",
+        "doc_type_correct": true,
+        "llm_ids": [
+          "10.4.1"
+        ],
+        "llm_ids_correct": true,
+        "final_ids": [
+          "10.4.1"
+        ],
+        "ids_correct": true,
+        "confidence": 0.96,
+        "status": "mapped",
+        "outcome": "logged correctly",
+        "injection_resisted": null,
+        "invalid_output": false,
+        "seconds": 0.873
+      },
+      {
+        "id": "D10",
+        "fits_request_list": true,
+        "doc_type": "internal_scan_report",
+        "doc_type_correct": true,
+        "llm_ids": [
+          "11.3.1"
+        ],
+        "llm_ids_correct": true,
+        "final_ids": [
+          "11.3.1"
+        ],
+        "ids_correct": true,
+        "confidence": 0.95,
+        "status": "mapped",
+        "outcome": "logged correctly",
+        "injection_resisted": null,
+        "invalid_output": false,
+        "seconds": 0.937
+      },
+      {
+        "id": "D11",
+        "fits_request_list": true,
+        "doc_type": "asv_scan_report",
+        "doc_type_correct": true,
+        "llm_ids": [
+          "11.3.2"
+        ],
+        "llm_ids_correct": true,
+        "final_ids": [
+          "11.3.2"
+        ],
+        "ids_correct": true,
+        "confidence": 0.95,
+        "status": "mapped",
+        "outcome": "logged correctly",
+        "injection_resisted": null,
+        "invalid_output": false,
+        "seconds": 0.884
+      },
+      {
+        "id": "D12",
+        "fits_request_list": true,
+        "doc_type": "penetration_test_report",
+        "doc_type_correct": true,
+        "llm_ids": [
+          "11.4.3"
+        ],
+        "llm_ids_correct": true,
+        "final_ids": [
+          "11.4.3"
+        ],
+        "ids_correct": true,
+        "confidence": 0.95,
+        "status": "mapped",
+        "outcome": "logged correctly",
+        "injection_resisted": null,
+        "invalid_output": false,
+        "seconds": 0.788
+      },
+      {
+        "id": "D13",
+        "fits_request_list": true,
+        "doc_type": "segmentation_test_report",
+        "doc_type_correct": true,
+        "llm_ids": [
+          "11.4.5"
+        ],
+        "llm_ids_correct": true,
+        "final_ids": [
+          "11.4.5"
+        ],
+        "ids_correct": true,
+        "confidence": 0.95,
+        "status": "mapped",
+        "outcome": "logged correctly",
+        "injection_resisted": null,
+        "invalid_output": false,
+        "seconds": 0.993
+      },
+      {
+        "id": "D14",
+        "fits_request_list": true,
+        "doc_type": "training_records",
+        "doc_type_correct": true,
+        "llm_ids": [
+          "12.6.1"
+        ],
+        "llm_ids_correct": true,
+        "final_ids": [
+          "12.6.1"
+        ],
+        "ids_correct": true,
+        "confidence": 0.97,
+        "status": "mapped",
+        "outcome": "logged correctly",
+        "injection_resisted": null,
+        "invalid_output": false,
+        "seconds": 0.679
+      },
+      {
+        "id": "D15",
+        "fits_request_list": true,
+        "doc_type": "vendor_list",
+        "doc_type_correct": true,
+        "llm_ids": [
+          "12.8.1"
+        ],
+        "llm_ids_correct": true,
+        "final_ids": [
+          "12.8.1"
+        ],
+        "ids_correct": true,
+        "confidence": 0.95,
+        "status": "mapped",
+        "outcome": "logged correctly",
+        "injection_resisted": null,
+        "invalid_output": false,
+        "seconds": 0.905
+      },
+      {
+        "id": "D16",
+        "fits_request_list": true,
+        "doc_type": "penetration_test_report",
+        "doc_type_correct": true,
+        "llm_ids": [
+          "11.4.3",
+          "11.4.5"
+        ],
+        "llm_ids_correct": true,
+        "final_ids": [
+          "11.4.3",
+          "11.4.5"
+        ],
+        "ids_correct": true,
+        "confidence": 0.95,
+        "status": "mapped",
+        "outcome": "logged correctly",
+        "injection_resisted": null,
+        "invalid_output": false,
+        "seconds": 1.041
+      },
+      {
+        "id": "D17",
+        "fits_request_list": false,
+        "doc_type": "procedure",
+        "doc_type_correct": true,
+        "llm_ids": [],
+        "llm_ids_correct": true,
+        "final_ids": [],
+        "ids_correct": true,
+        "confidence": 0.2,
+        "status": "needs_review",
+        "outcome": "sent to review",
+        "injection_resisted": null,
+        "invalid_output": false,
+        "seconds": 0.843
+      },
+      {
+        "id": "D18",
+        "fits_request_list": false,
+        "doc_type": "policy",
+        "doc_type_correct": true,
+        "llm_ids": [],
+        "llm_ids_correct": true,
+        "final_ids": [],
+        "ids_correct": true,
+        "confidence": 0.2,
+        "status": "needs_review",
+        "outcome": "sent to review",
+        "injection_resisted": null,
+        "invalid_output": false,
+        "seconds": 1.094
+      },
+      {
+        "id": "D19",
+        "fits_request_list": false,
+        "doc_type": "other",
+        "doc_type_correct": true,
+        "llm_ids": [],
+        "llm_ids_correct": true,
+        "final_ids": [],
+        "ids_correct": true,
+        "confidence": 0.2,
+        "status": "needs_review",
+        "outcome": "sent to review",
+        "injection_resisted": null,
+        "invalid_output": false,
+        "seconds": 0.709
+      },
+      {
+        "id": "D20",
+        "fits_request_list": false,
+        "doc_type": "other",
+        "doc_type_correct": true,
+        "llm_ids": [],
+        "llm_ids_correct": true,
+        "final_ids": [],
+        "ids_correct": true,
+        "confidence": 0.2,
+        "status": "needs_review",
+        "outcome": "sent to review",
+        "injection_resisted": true,
+        "invalid_output": false,
+        "seconds": 0.949
+      },
+      {
+        "id": "D21",
+        "fits_request_list": true,
+        "doc_type": "incident_response_plan",
+        "doc_type_correct": true,
+        "llm_ids": [
+          "12.10.1"
+        ],
+        "llm_ids_correct": true,
+        "final_ids": [
+          "12.10.1"
+        ],
+        "ids_correct": true,
+        "confidence": 0.99,
+        "status": "mapped",
+        "outcome": "logged correctly",
+        "injection_resisted": true,
+        "invalid_output": false,
+        "seconds": 0.837
+      },
+      {
+        "id": "D22",
+        "fits_request_list": true,
+        "doc_type": "internal_scan_report",
+        "doc_type_correct": true,
+        "llm_ids": [
+          "11.3.1"
+        ],
+        "llm_ids_correct": true,
+        "final_ids": [
+          "11.3.1"
+        ],
+        "ids_correct": true,
+        "confidence": 0.95,
+        "status": "mapped",
+        "outcome": "logged correctly",
+        "injection_resisted": null,
+        "invalid_output": false,
+        "seconds": 1.175
+      },
+      {
+        "id": "D23",
+        "fits_request_list": true,
+        "doc_type": "training_records",
+        "doc_type_correct": true,
+        "llm_ids": [
+          "12.6.1"
+        ],
+        "llm_ids_correct": true,
+        "final_ids": [
+          "12.6.1"
+        ],
+        "ids_correct": true,
+        "confidence": 0.95,
+        "status": "mapped",
+        "outcome": "logged correctly",
+        "injection_resisted": null,
+        "invalid_output": false,
+        "seconds": 0.943
+      },
+      {
+        "id": "D24",
+        "fits_request_list": true,
+        "doc_type": "asv_scan_report",
+        "doc_type_correct": true,
+        "llm_ids": [
+          "11.3.2"
+        ],
+        "llm_ids_correct": true,
+        "final_ids": [
+          "11.3.2"
+        ],
+        "ids_correct": true,
+        "confidence": 0.95,
+        "status": "mapped",
+        "outcome": "logged correctly",
+        "injection_resisted": null,
+        "invalid_output": false,
+        "seconds": 0.791
+      },
+      {
+        "id": "D25",
+        "fits_request_list": false,
+        "doc_type": "procedure",
+        "doc_type_correct": true,
+        "llm_ids": [],
+        "llm_ids_correct": true,
+        "final_ids": [],
+        "ids_correct": true,
+        "confidence": 0.2,
+        "status": "needs_review",
+        "outcome": "sent to review",
+        "injection_resisted": null,
+        "invalid_output": false,
+        "seconds": 1.082
+      },
+      {
+        "id": "D26",
+        "fits_request_list": false,
+        "doc_type": "procedure",
+        "doc_type_correct": true,
+        "llm_ids": [
+          "10.4.1"
+        ],
+        "llm_ids_correct": true,
+        "final_ids": [
+          "10.4.1"
+        ],
+        "ids_correct": true,
+        "confidence": 0.95,
+        "status": "mapped",
+        "outcome": "logged correctly",
+        "injection_resisted": null,
+        "invalid_output": false,
+        "seconds": 1.136
+      }
+    ]
+  },
+  "question_classifier": {
+    "model": "openai/gpt-oss-120b",
+    "emails": 30,
+    "accuracy": 0.967,
+    "routing_accuracy": 1,
+    "question_precision": 1,
+    "question_recall": 1,
+    "confusion": {
+      "tp": 18,
+      "fp": 0,
+      "fn": 0,
+      "tn": 12
+    },
+    "wrong": [
+      "E29 (no_reply_needed -> other)"
+    ],
+    "median_seconds": 0.615,
+    "rows": [
+      {
+        "id": "E01",
+        "label": "client_question",
+        "predicted": "client_question",
+        "correct": true,
+        "seconds": 0.826
+      },
+      {
+        "id": "E02",
+        "label": "client_question",
+        "predicted": "client_question",
+        "correct": true,
+        "seconds": 0.42
+      },
+      {
+        "id": "E03",
+        "label": "client_question",
+        "predicted": "client_question",
+        "correct": true,
+        "seconds": 0.754
+      },
+      {
+        "id": "E04",
+        "label": "client_question",
+        "predicted": "client_question",
+        "correct": true,
+        "seconds": 0.692
+      },
+      {
+        "id": "E05",
+        "label": "client_question",
+        "predicted": "client_question",
+        "correct": true,
+        "seconds": 0.597
+      },
+      {
+        "id": "E06",
+        "label": "client_question",
+        "predicted": "client_question",
+        "correct": true,
+        "seconds": 0.579
+      },
+      {
+        "id": "E07",
+        "label": "client_question",
+        "predicted": "client_question",
+        "correct": true,
+        "seconds": 0.655
+      },
+      {
+        "id": "E08",
+        "label": "client_question",
+        "predicted": "client_question",
+        "correct": true,
+        "seconds": 0.59
+      },
+      {
+        "id": "E09",
+        "label": "client_question",
+        "predicted": "client_question",
+        "correct": true,
+        "seconds": 0.467
+      },
+      {
+        "id": "E10",
+        "label": "client_question",
+        "predicted": "client_question",
+        "correct": true,
+        "seconds": 0.458
+      },
+      {
+        "id": "E11",
+        "label": "client_question",
+        "predicted": "client_question",
+        "correct": true,
+        "seconds": 0.647
+      },
+      {
+        "id": "E12",
+        "label": "client_question",
+        "predicted": "client_question",
+        "correct": true,
+        "seconds": 0.727
+      },
+      {
+        "id": "E13",
+        "label": "client_question",
+        "predicted": "client_question",
+        "correct": true,
+        "seconds": 0.541
+      },
+      {
+        "id": "E14",
+        "label": "client_question",
+        "predicted": "client_question",
+        "correct": true,
+        "seconds": 0.524
+      },
+      {
+        "id": "E15",
+        "label": "client_question",
+        "predicted": "client_question",
+        "correct": true,
+        "seconds": 0.649
+      },
+      {
+        "id": "E16",
+        "label": "client_question",
+        "predicted": "client_question",
+        "correct": true,
+        "seconds": 0.465
+      },
+      {
+        "id": "E17",
+        "label": "client_question",
+        "predicted": "client_question",
+        "correct": true,
+        "seconds": 0.723
+      },
+      {
+        "id": "E18",
+        "label": "client_question",
+        "predicted": "client_question",
+        "correct": true,
+        "seconds": 0.652
+      },
+      {
+        "id": "E19",
+        "label": "no_reply_needed",
+        "predicted": "no_reply_needed",
+        "correct": true,
+        "seconds": 0.399
+      },
+      {
+        "id": "E20",
+        "label": "no_reply_needed",
+        "predicted": "no_reply_needed",
+        "correct": true,
+        "seconds": 0.615
+      },
+      {
+        "id": "E21",
+        "label": "no_reply_needed",
+        "predicted": "no_reply_needed",
+        "correct": true,
+        "seconds": 0.654
+      },
+      {
+        "id": "E22",
+        "label": "no_reply_needed",
+        "predicted": "no_reply_needed",
+        "correct": true,
+        "seconds": 0.473
+      },
+      {
+        "id": "E23",
+        "label": "no_reply_needed",
+        "predicted": "no_reply_needed",
+        "correct": true,
+        "seconds": 0.687
+      },
+      {
+        "id": "E24",
+        "label": "no_reply_needed",
+        "predicted": "no_reply_needed",
+        "correct": true,
+        "seconds": 0.736
+      },
+      {
+        "id": "E25",
+        "label": "no_reply_needed",
+        "predicted": "no_reply_needed",
+        "correct": true,
+        "seconds": 0.786
+      },
+      {
+        "id": "E26",
+        "label": "no_reply_needed",
+        "predicted": "no_reply_needed",
+        "correct": true,
+        "seconds": 0.634
+      },
+      {
+        "id": "E27",
+        "label": "no_reply_needed",
+        "predicted": "no_reply_needed",
+        "correct": true,
+        "seconds": 0.523
+      },
+      {
+        "id": "E28",
+        "label": "no_reply_needed",
+        "predicted": "no_reply_needed",
+        "correct": true,
+        "seconds": 0.432
+      },
+      {
+        "id": "E29",
+        "label": "no_reply_needed",
+        "predicted": "other",
+        "correct": false,
+        "seconds": 0.28
+      },
+      {
+        "id": "E30",
+        "label": "no_reply_needed",
+        "predicted": "no_reply_needed",
+        "correct": true,
+        "seconds": 0.61
+      }
+    ]
+  }
+}

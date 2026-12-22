@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Delivery - Kirana Mart</title>
+<script src="common.js"></script><script src="shipping.js" defer></script></head>
+<body>
+<h1>Delivery options</h1>
+<p>Basmati rice, 5 kg - ₹333 each</p>
+<label for="quantity">Quantity</label><input id="quantity" type="number" min="1" max="10" value="1">
+<label for="pincode">PIN code</label><input id="pincode" inputmode="numeric">
+<label><input id="express" type="checkbox"> Express delivery</label>
+<button id="check-delivery" type="button">Check delivery</button>
+<p id="pincode-error" role="alert" hidden></p>
+<dl id="delivery-summary" hidden>
+  <dt>Subtotal</dt><dd id="subtotal">₹0</dd>
+  <dt>Standard shipping</dt><dd id="shipping-fee">₹0</dd>
+  <dt>Express</dt><dd id="express-fee">₹0</dd>
+  <dt>Total</dt><dd id="order-total">₹0</dd>
+</dl>
+</body>
+</html>

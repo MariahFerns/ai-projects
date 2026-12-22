@@ -1,0 +1,12 @@
+{
+  "key": "DEMO-1",
+  "summary": "Apply a discount coupon at checkout",
+  "type": "Story",
+  "status": "In Progress",
+  "description": "As a shopper I want to enter a coupon code on the checkout page so that the discount is applied to my order total before I pay.\n\nThe coupon field sits under the order summary. Valid codes reduce the total by a percentage or a fixed amount. Only one coupon may be applied per order.",
+  "acceptance_criteria": "1. A valid percentage coupon reduces the order subtotal by that percentage and shows the discount line.\n2. A valid fixed-amount coupon reduces the subtotal by that amount, never below 0.\n3. An expired or unknown code shows the error 'This coupon is not valid' and the total is unchanged.\n4. Applying a second coupon replaces the first.\n5. The coupon can be removed, restoring the original total.",
+  "labels": ["checkout", "promotions"],
+  "components": ["web-checkout"],
+  "subtasks": [],
+  "links": []
+}

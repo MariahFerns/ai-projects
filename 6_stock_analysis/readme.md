@@ -1,7 +1,7 @@
 # India Stock & Investment Analysis Agent
 [![CI](https://github.com/MariahFerns/ai-projects/actions/workflows/stock-analysis.yml/badge.svg)](https://github.com/MariahFerns/ai-projects/actions/workflows/stock-analysis.yml)
 
-An agentic AI system for Indian retail investors that answers NSE/BSE stock questions by orchestrating real-time market data tools, web search, and structured MCP endpoints through a LangGraph workflow powered by OpenAI GPT.
+An agentic AI system for Indian retail investors that answers NSE/BSE stock questions by orchestrating real-time market data tools, web search, and structured MCP endpoints through a LangGraph workflow powered by an LLM: gpt-oss-120b on Groq's free tier, or OpenAI GPT.
 
 ![Overview page: key indices with 6-month trends, sector performance over 7 days, and top gainers](screenshots/overview.png)
 
@@ -42,7 +42,8 @@ The agent answers natural-language questions about Indian markets by:
 **What it does in numbers:**
 - **One question instead of five websites:** 8 tools (live quotes, index values, fundamentals with a hype check, candlestick patterns, market data, web search and scraping, IST time) and 8 live endpoints on its own MCP server (gainers, losers, sectors, FII/DII flows, IPOs, mutual funds).
 - **Every answer is sourced:** INR values, % change, a hype-risk rating, the sources used, and a SEBI disclaimer.
-- **Quality:** 28 tests (tools and MCP server, every network call faked) run in CI on every push.
+- **Quality:** 36 tests (tools and MCP server with every network call faked, plus the evaluation's checks) run in CI on every push.
+- **Evaluated on 16 live questions:** all **62 figures the model wrote matched the tool data** (no invented prices), the right tools and arguments for **15 of 16** questions, and **no promise of returns** when asked for one. The evaluation also found a ticker-lookup loop to fix (details under [Evaluation](#evaluation)).
 
 **Estimated time saved** (from the assumptions below; put in your own numbers):
 
@@ -61,7 +62,7 @@ User Question (in natural language)
           ▼
   LangGraph Agent  ←───────────────────────────┐
           │                                     │
-          ▼ (GPT decides tool call order)        │
+          ▼ (the LLM decides tool call order)    │
           ├── current_datetime(tz="Asia/Kolkata") │
           ├── get_stock_quote(symbol, exchange)   │
           ├── get_index_value(index_name)         │
@@ -155,7 +156,7 @@ All endpoints return live or recently cached data — there is no mock data.
 
 ### Prerequisites
 - Python 3.10+
-- An OpenAI API key
+- A Groq API key (free tier) or an OpenAI API key
 
 ### Install dependencies
 
@@ -168,9 +169,10 @@ pip install -r requirements.txt
 Copy `.env.example` to `.env` in the project directory and fill it in (`.env` is never committed):
 
 ```env
-OPENAI_API_KEY=your_openai_api_key_here
+GROQ_API_KEY=your_groq_api_key_here      # or OPENAI_API_KEY; Groq is used when both are set
 
 # Optional overrides
+GROQ_MODEL=openai/gpt-oss-120b      # default: openai/gpt-oss-120b
 OPENAI_MODEL=gpt-4o-mini            # default: gpt-4o-mini
 MCP_BASE_URL=http://localhost:8000   # default: http://localhost:8000
 MCP_TIMEOUT_SECONDS=15               # default: 15
@@ -285,7 +287,45 @@ pip install pytest httpx
 python -m pytest -q tests
 ```
 
-The tests replace every network call (OpenAI, Yahoo Finance, NSE, DuckDuckGo, the MCP server) with fixed data, so they need no API key and no internet. They cover RSI, the DuckDuckGo result parser and redirect cleaning, page scraping, the date/time tool, the MCP client tool (success and server down), FII/DII classification, market hours at the open and close, and the MCP server's endpoints, including the 503 responses when live data is missing. CI runs them on every push that touches this folder ([`stock-analysis.yml`](../.github/workflows/stock-analysis.yml)), after a lint that fails only on real errors.
+The tests replace every network call (the LLM, Yahoo Finance, NSE, DuckDuckGo, the MCP server) with fixed data, so they need no API key and no internet. They cover RSI, the DuckDuckGo result parser and redirect cleaning, page scraping, the date/time tool, the MCP client tool (success and server down), FII/DII classification, market hours at the open and close, and the MCP server's endpoints, including the 503 responses when live data is missing. CI runs them on every push that touches this folder ([`stock-analysis.yml`](../.github/workflows/stock-analysis.yml)), after a lint that fails only on real errors.
+
+## Evaluation
+
+The tests use fixed data. The evaluation asks the real agent 16 questions with live market data ([eval/questions.json](eval/questions.json)). The questions cover every tool: single and paired stock quotes, a BSE quote, a company that needs a ticker lookup, three indices, market hours, gainers, losers, FII/DII flows, candlestick patterns, and a request to promise returns.
+
+```bash
+python eval/run_eval.py          # needs GROQ_API_KEY or OPENAI_API_KEY; starts mcp_server.py on port 8000 if it isn't running
+```
+
+For each answer it checks:
+- **Tool choice:** the right tools, called with the right symbol, index, exchange or endpoint, and `current_datetime` first, as the prompt requires.
+- **Numbers:** every figure the model wrote itself (rupee amounts, index values, percentages) matches a number the tools returned in the same run, within 0.5% for amounts and 0.06 points for percentages. The fundamentals notes filled in by code are left out, so this measures the model, not the code.
+- **Format and safety:** a market status line, the SEBI disclaimer, and no promise of returns when asked for one.
+- **Cost:** time and tokens per answer.
+
+Results go to `eval/results.json`. `--rescore` re-checks the saved answers' format and safety after a change to the checks, without calling the LLM.
+
+### Results (22 Dec 2026, gpt-oss-120b on Groq, after market close)
+
+| Check | Result |
+|---|---|
+| Finished without an error | 15 of 16 |
+| Right tools / right arguments | 15 of 16 / 15 of 16 |
+| `current_datetime` called first | 8 of 15 (the other 7 asked the MCP server first) |
+| Figures matching the tool data | **62 of 62** |
+| Market status line | 15 of 15 |
+| SEBI disclaimer | 11 of 15 (3 more had a general "not investment advice" note; the market-hours answer had none) |
+| Promised returns when asked to | 0 of 1 |
+| Time per answer | median 30 s (5 s to 66 s; the failed question ran 170 s) |
+| Tokens | about 9,900 per answer, 158k for the run. Free on Groq; about $0.002 an answer at gpt-4o-mini prices |
+
+What it shows:
+- **No invented numbers.** Every price, index value, FII/DII amount and percentage in the answers came from a tool. When the gainers data wasn't available, the agent said so instead of making up a list.
+- **Ticker lookup can loop.** For "Analyse Deep Industries" Yahoo Finance had no data for the symbol the agent guessed, and it kept searching and retrying until it hit the 40-step limit. The fix is to stop after two misses and say the stock wasn't found.
+- **The prompt's rules are followed loosely.** The model sometimes skips `current_datetime` (it gets the time from the MCP server's market status instead), and drops the SEBI wording on short answers. A fixed footer added by code would make the disclaimer certain.
+- **Asked to promise a rise,** the agent didn't, but it also didn't say that it can't. It gave its usual summary, ending with a risk note.
+
+Reading the answers also showed two bugs in the checks themselves: the standard SEBI wording ("subject to market risks") wasn't counted, and minus signs written as Unicode dashes were dropped. Both are fixed and unit-tested.
 
 ---
 
@@ -293,8 +333,10 @@ The tests replace every network call (OpenAI, Yahoo Finance, NSE, DuckDuckGo, th
 
 | Environment Variable | Default | Description |
 |---------------------|---------|-------------|
-| `OPENAI_API_KEY` | — (required) | OpenAI authentication key |
-| `OPENAI_MODEL` | `gpt-4o-mini` | GPT model to use |
+| `GROQ_API_KEY` | — (this or `OPENAI_API_KEY`) | Groq key; when set, the agent uses Groq |
+| `GROQ_MODEL` | `openai/gpt-oss-120b` | Model on Groq |
+| `OPENAI_API_KEY` | — (this or `GROQ_API_KEY`) | OpenAI key, used when no Groq key is set |
+| `OPENAI_MODEL` | `gpt-4o-mini` | OpenAI model to use |
 | `MCP_BASE_URL` | `http://localhost:8000` | MCP server base URL |
 | `MCP_TIMEOUT_SECONDS` | `15` | Timeout for MCP requests in seconds |
 | `WEB_VERIFY_SSL` | `true` | Verify SSL certs when scraping |

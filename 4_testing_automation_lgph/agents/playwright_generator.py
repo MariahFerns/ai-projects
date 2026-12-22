@@ -7,6 +7,6 @@ def generate_playwright_code(state, llm):
 
             Return code only.
             """
-    state["playwright_code"] = llm.invoke(prompt).content
+    state["playwright_code"] = llm.invoke(prompt).text  # .text: Gemini returns content as a list of parts
     return state
 

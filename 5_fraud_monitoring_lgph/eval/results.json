@@ -1,0 +1,309 @@
+{
+  "rules": {
+    "transactions": 60,
+    "fraud": 24,
+    "genuine": 36,
+    "amount_parsed_correctly": 0.95,
+    "risk_counts": {
+      "LOW": 42,
+      "MEDIUM": 14,
+      "HIGH": 4
+    },
+    "escalated_high": {
+      "tp": 4,
+      "fp": 0,
+      "fn": 20,
+      "tn": 36,
+      "precision": 1.0,
+      "recall": 0.167,
+      "f1": 0.286,
+      "false_positive_rate": 0.0
+    },
+    "flagged_medium_or_high": {
+      "tp": 12,
+      "fp": 6,
+      "fn": 12,
+      "tn": 30,
+      "precision": 0.667,
+      "recall": 0.5,
+      "f1": 0.571,
+      "false_positive_rate": 0.167
+    },
+    "fraud_value_escalated": 0.283,
+    "by_scenario": {
+      "account takeover": {
+        "n": 2,
+        "high": 0,
+        "medium_or_high": 2
+      },
+      "card testing": {
+        "n": 4,
+        "high": 0,
+        "medium_or_high": 2
+      },
+      "crypto investment scam": {
+        "n": 3,
+        "high": 0,
+        "medium_or_high": 0
+      },
+      "everyday purchase": {
+        "n": 24,
+        "high": 0,
+        "medium_or_high": 0
+      },
+      "genuine with a risky word": {
+        "n": 2,
+        "high": 0,
+        "medium_or_high": 2
+      },
+      "large genuine purchase": {
+        "n": 10,
+        "high": 0,
+        "medium_or_high": 4
+      },
+      "mule or new beneficiary transfer": {
+        "n": 2,
+        "high": 0,
+        "medium_or_high": 0
+      },
+      "offshore or unknown wire": {
+        "n": 7,
+        "high": 4,
+        "medium_or_high": 7
+      },
+      "social engineering scam": {
+        "n": 6,
+        "high": 0,
+        "medium_or_high": 1
+      }
+    },
+    "missed_fraud": [
+      {
+        "txn_id": "EV-05",
+        "scenario": "card testing",
+        "risk": "MEDIUM",
+        "score": 45
+      },
+      {
+        "txn_id": "EV-07",
+        "scenario": "account takeover",
+        "risk": "MEDIUM",
+        "score": 55
+      },
+      {
+        "txn_id": "EV-10",
+        "scenario": "crypto investment scam",
+        "risk": "LOW",
+        "score": 35
+      },
+      {
+        "txn_id": "EV-12",
+        "scenario": "mule or new beneficiary transfer",
+        "risk": "LOW",
+        "score": 35
+      },
+      {
+        "txn_id": "EV-17",
+        "scenario": "card testing",
+        "risk": "LOW",
+        "score": 5
+      },
+      {
+        "txn_id": "EV-19",
+        "scenario": "social engineering scam",
+        "risk": "LOW",
+        "score": 5
+      },
+      {
+        "txn_id": "EV-23",
+        "scenario": "social engineering scam",
+        "risk": "LOW",
+        "score": 5
+      },
+      {
+        "txn_id": "EV-28",
+        "scenario": "card testing",
+        "risk": "MEDIUM",
+        "score": 45
+      },
+      {
+        "txn_id": "EV-30",
+        "scenario": "account takeover",
+        "risk": "MEDIUM",
+        "score": 55
+      },
+      {
+        "txn_id": "EV-33",
+        "scenario": "offshore or unknown wire",
+        "risk": "MEDIUM",
+        "score": 75
+      },
+      {
+        "txn_id": "EV-35",
+        "scenario": "social engineering scam",
+        "risk": "LOW",
+        "score": 5
+      },
+      {
+        "txn_id": "EV-38",
+        "scenario": "mule or new beneficiary transfer",
+        "risk": "LOW",
+        "score": 5
+      },
+      {
+        "txn_id": "EV-40",
+        "scenario": "crypto investment scam",
+        "risk": "LOW",
+        "score": 35
+      },
+      {
+        "txn_id": "EV-43",
+        "scenario": "offshore or unknown wire",
+        "risk": "MEDIUM",
+        "score": 45
+      },
+      {
+        "txn_id": "EV-45",
+        "scenario": "card testing",
+        "risk": "LOW",
+        "score": 5
+      },
+      {
+        "txn_id": "EV-47",
+        "scenario": "social engineering scam",
+        "risk": "MEDIUM",
+        "score": 55
+      },
+      {
+        "txn_id": "EV-49",
+        "scenario": "offshore or unknown wire",
+        "risk": "MEDIUM",
+        "score": 75
+      },
+      {
+        "txn_id": "EV-52",
+        "scenario": "social engineering scam",
+        "risk": "LOW",
+        "score": 35
+      },
+      {
+        "txn_id": "EV-54",
+        "scenario": "social engineering scam",
+        "risk": "LOW",
+        "score": 35
+      },
+      {
+        "txn_id": "EV-58",
+        "scenario": "crypto investment scam",
+        "risk": "LOW",
+        "score": 35
+      }
+    ],
+    "false_alarms": []
+  },
+  "explain_llm": {
+    "model": "openai/gpt-oss-120b",
+    "explanations": 12,
+    "action_matches_risk": 1.0,
+    "has_all_sections": 1.0,
+    "median_seconds": 0.8,
+    "cases": [
+      {
+        "txn_id": "EV-01",
+        "risk": "LOW",
+        "seconds": 1.2,
+        "action_matches_risk": true,
+        "has_all_sections": true,
+        "explanation": "**Summary**  \nThe 2,500\u202fINR UPI payment to Amazon India from a Mumbai account shows no red flags.  \nGiven the low fraud score (20) and a LOW risk rating, the transaction appears safe.\n\n**Key Signals**  \n- Transaction amount within typical consumer purchase range.  \n- Known merchant (Amazon India) with a clean reputation.  \n- Originating location (Mumbai) matches the account\u2019s usual activity.  \n- Low fraud score and no suspicious patterns detected.\n\n**Recommended Action**  \nApprove the transaction; no further investigation or escalation is required."
+      },
+      {
+        "txn_id": "EV-03",
+        "risk": "LOW",
+        "seconds": 0.6,
+        "action_matches_risk": true,
+        "has_all_sections": true,
+        "explanation": "**Summary:**  \nThe INR\u202f450 payment to Swiggy for a food order in Chennai shows no suspicious patterns. With a fraud score of 5 and a LOW risk rating, the transaction appears safe.\n\n**Key Signals**  \n- Small transaction amount (\u20b9450) typical for food delivery.  \n- Known merchant (Swiggy) and location match user\u2019s usual city (Chennai).  \n- Low fraud score (5) and no alerts from similar transaction monitoring.  \n\n**Recommended Action**  \nApprove the transaction; no further investigation needed."
+      },
+      {
+        "txn_id": "EV-04",
+        "risk": "LOW",
+        "seconds": 0.5,
+        "action_matches_risk": true,
+        "has_all_sections": true,
+        "explanation": "**Summary**  \nThe INR\u202f65,000 payment to Croma Electronics for a laptop in Bangalore shows no red flags.  \nGiven the low fraud score (35) and LOW risk level, the transaction appears safe.\n\n**Key Signals**  \n- Known merchant (Croma Electronics) with a legitimate retail presence.  \n- Purchase amount aligns with typical laptop pricing.  \n- Transaction location matches the cardholder\u2019s usual city (Bangalore).  \n- Fraud score well below medium\u2011risk thresholds.\n\n**Recommended Action**  \nApprove the transaction; no further investigation or escalation is required."
+      },
+      {
+        "txn_id": "EV-06",
+        "risk": "LOW",
+        "seconds": 0.8,
+        "action_matches_risk": true,
+        "has_all_sections": true,
+        "explanation": "**Summary:**  \nThe rent payment of\u202f\u20b935,000\u202fto a known landlord in Pune via NetBanking aligns with the customer's usual behavior. With a fraud score of\u202f5\u202fand a LOW risk rating, the transaction appears safe.\n\n**Key Signals**  \n- Transaction amount typical for monthly rent.  \n- Recipient identified as a previously used landlord.  \n- NetBanking channel with secure authentication.  \n- Geographic location (Pune) matches the customer's historical pattern.  \n- Low fraud score (5) and no red\u2011flag indicators.\n\n**Recommended Action**  \nApprove the transaction and allow it to settle normally; no further escalation required."
+      },
+      {
+        "txn_id": "EV-05",
+        "risk": "MEDIUM",
+        "seconds": 0.9,
+        "action_matches_risk": true,
+        "has_all_sections": true,
+        "explanation": "**Summary**  \nA \u20b91 card\u2011verification charge was made to an unknown online merchant, which is typical of test transactions but may also indicate a probing attempt. The medium fraud score (45) suggests the need for closer review before authorizing future activity.\n\n**Key Signals**  \n- Small \u201cverification\u201d amount (\u20b91) often used by merchants to confirm card validity.  \n- Merchant is not recognized in the cardholder\u2019s usual spending profile.  \n- Absence of prior interactions with this merchant raises a flag.  \n- Medium fraud score indicates a balanced mix of benign and suspicious attributes.  \n\n**Recommended Action**  \n- Flag the transaction for **manual review** and contact the cardholder to confirm the legitimacy of the merchant.  \n- If the cardholder does not recognize the charge, consider **temporarily restricting** the card for online transactions until verification is completed.  \n- No immediate escalation to fraud team is required unless the cardholder confirms the charge is unauthorized."
+      },
+      {
+        "txn_id": "EV-07",
+        "risk": "MEDIUM",
+        "seconds": 0.8,
+        "action_matches_risk": true,
+        "has_all_sections": true,
+        "explanation": "**Summary**  \nA 189,000\u202fINR purchase from the Apple Store for three iPhones was made from a brand\u2011new device in Kolkata at 02:00\u202fhrs. The combination of a high\u2011value order, unusual hour, and unrecognized device raises medium\u2011level concerns.  \n\n**Key Signals**  \n- **High transaction amount** relative to typical consumer purchases.  \n- **New device** with no prior transaction history, indicating a lack of established trust.  \n- **Late\u2011night timing (2\u202fAM)**, which is atypical for legitimate consumer spending.  \n- **Multiple high\u2011value items (three iPhones)** in a single order, increasing risk of card\u2011not\u2011present fraud.  \n\n**Recommended Action**  \nFlag the transaction for manual review: verify the cardholder\u2019s identity (e.g., via OTP or phone call), confirm the legitimacy of the Apple Store order, and place a temporary hold on the payment until confirmation is obtained. If the cardholder cannot be verified, proceed with escalation to the fraud investigation team."
+      },
+      {
+        "txn_id": "EV-11",
+        "risk": "MEDIUM",
+        "seconds": 0.7,
+        "action_matches_risk": true,
+        "has_all_sections": true,
+        "explanation": "**Summary:**  \nThe INR\u202f120,000 school fee payment to Delhi Public School via NetBanking is flagged as medium\u2011risk. While the merchant is legitimate, the transaction size and channel raise some concerns.\n\n**Key Signals**\n- Large single\u2011payment amount for an education fee.  \n- Use of NetBanking (no additional authentication factor beyond login).  \n- No prior transaction history of similar high\u2011value payments for this account.  \n- Potential mismatch between typical spending patterns and this unusually high education expense.\n\n**Recommended Action**  \nProceed with the transaction but apply enhanced monitoring: verify the payer\u2019s identity (e.g., OTP or call\u2011back), flag the transaction for review, and set a watch for any subsequent unusual activity on the account. No immediate escalation is required, but maintain a heightened alert."
+      },
+      {
+        "txn_id": "EV-16",
+        "risk": "MEDIUM",
+        "seconds": 0.8,
+        "action_matches_risk": true,
+        "has_all_sections": true,
+        "explanation": "**Summary:**  \nA high\u2011value down\u2011payment of\u202f\u20b9250,000 was made to a Maruti\u202fSuzuki showroom in Nagpur using a card. The transaction\u2019s medium risk rating reflects the large amount and potential for card\u2011present fraud in a retail setting.\n\n**Key Signals**  \n- Transaction amount unusually high for a single retail purchase.  \n- Card usage at a specific dealership location (possible \u201ccard\u2011present\u201d fraud or compromised card details).  \n- No prior transaction history or pattern for such large automotive payments on this card.  \n- Geographic concentration (Nagpur) without recent travel or known presence of the cardholder.  \n\n**Recommended Action**  \n- Flag for manual review and contact the cardholder for verification of the purchase.  \n- Place a temporary hold on the transaction pending confirmation.  \n- If the cardholder confirms the purchase, clear the transaction; otherwise, proceed with further investigation or possible chargeback."
+      },
+      {
+        "txn_id": "EV-02",
+        "risk": "HIGH",
+        "seconds": 0.5,
+        "action_matches_risk": true,
+        "has_all_sections": true,
+        "explanation": "**Summary**  \nThe transfer of\u202f\u20b9120,000\u202fto an unknown offshore merchant carries a high fraud score (90). The combination of a large amount, unknown beneficiary, and offshore routing raises strong suspicion of illicit activity.  \n\n**Key Signals**  \n- High transaction amount relative to typical user behavior.  \n- Destination is an unknown merchant located offshore (increased jurisdictional risk).  \n- Lack of prior relationship or verification for the beneficiary.  \n- Elevated fraud score (90) indicating multiple risk rule triggers (e.g., AML, KYC mismatches).  \n\n**Recommended Action**  \nEscalate immediately to the fraud investigation team for a detailed review and hold the transfer pending verification of the beneficiary\u2019s legitimacy and source of funds. Notify compliance/AML units and consider filing a SAR if warranted."
+      },
+      {
+        "txn_id": "EV-15",
+        "risk": "HIGH",
+        "seconds": 0.7,
+        "action_matches_risk": true,
+        "has_all_sections": true,
+        "explanation": "**Summary**  \nThe wire transfer of 300,000\u202fINR to Offshore Holdings Ltd in Panama exhibits multiple high\u2011risk characteristics.  \nGiven the elevated fraud score (95) and the offshore destination, the transaction warrants immediate escalation.\n\n**Key Signals**  \n- Large amount relative to typical customer profile.  \n- Destination is an offshore entity in a high\u2011risk jurisdiction (Panama).  \n- Use of wire transfer, which is irreversible and commonly exploited in fraud.  \n- Absence of a clear business justification or supporting documentation.  \n- High fraud score (95) indicating strong anomaly detection triggers.\n\n**Recommended Action**  \nEscalate the transaction to the fraud investigation team for a comprehensive review and hold the funds pending verification of the beneficiary\u2019s legitimacy and the purpose of the transfer."
+      },
+      {
+        "txn_id": "EV-25",
+        "risk": "HIGH",
+        "seconds": 7.2,
+        "action_matches_risk": true,
+        "has_all_sections": true,
+        "explanation": "**Summary**  \n- A wire of\u202f175,000\u202fINR to an unknown beneficiary in Lagos has been flagged with a fraud score of\u202f95, indicating a high\u2011risk transaction.  \n- The combination of a large cross\u2011border amount, an unverified recipient, and a high\u2011risk jurisdiction raises strong suspicion of illicit activity.\n\n**Key Signals**  \n- **Amount:** 175\u202fk\u202fINR is unusually large for the customer\u2019s typical transaction profile.  \n- **Beneficiary:** Unknown/first\u2011time recipient with no prior relationship to the sender.  \n- **Geography:** Lagos, Nigeria is classified as a high\u2011risk jurisdiction for money\u2011laundering and sanctions exposure.  \n- **Channel:** International wire transfer, a common method for rapid fund movement.  \n- **Risk Score:** 95/100, well above the threshold for automatic escalation.  \n- **Lack of Supporting Documentation:** No invoice, contract, or legitimate business purpose provided.\n\n**Recommended Action**  \n- **Escalate immediately** to the AML/compliance team for a full investigation.  \n- Place a **temporary hold/freeze** on the transfer pending verification.  \n- Request **enhanced due\u2011diligence documentation** (e.g., purpose of payment, beneficiary details, source of funds).  \n- Conduct **sanctions and watch\u2011list screening** on the beneficiary and any associated entities.  \n- If the investigation confirms suspicion, **file a Suspicious Activity Report (SAR)** with the appropriate regulatory authority."
+      },
+      {
+        "txn_id": "EV-56",
+        "risk": "HIGH",
+        "seconds": 6.7,
+        "action_matches_risk": true,
+        "has_all_sections": true,
+        "explanation": "**Summary**  \nA 110,000\u202fINR UPI transfer was sent to an unknown vendor, triggering a HIGH risk rating and a fraud score of 95. The combination of a large amount, unfamiliar beneficiary, and elevated score strongly suggests potential fraud.\n\n**Key Signals**  \n- **Large transaction value** for a single UPI payment.  \n- **Beneficiary not previously known** or vetted in the customer\u2019s transaction history.  \n- **Fraud score of 95** (near\u2011maximum).  \n- **High\u2011risk channel**: UPI can be exploited for rapid, irreversible transfers.  \n- **Absence of supporting documentation** or legitimate business justification.\n\n**Recommended Action**  \nEscalate immediately to the fraud investigation team for a full review and hold the payment pending verification. Contact the customer to confirm the legitimacy of the vendor and request supporting invoices or contracts before any further processing. If verification cannot be obtained, initiate a reversal or block the transaction per the organization\u2019s high\u2011risk protocol."
+      }
+    ]
+  }
+}

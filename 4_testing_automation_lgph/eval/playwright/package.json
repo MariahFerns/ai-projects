@@ -1,0 +1,8 @@
+{
+  "name": "testing-agent-eval-runner",
+  "private": true,
+  "description": "Runs the Playwright tests the agent generates (eval/run_eval.py). Install once: npm install",
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
+  }
+}

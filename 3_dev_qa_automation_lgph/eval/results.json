@@ -1,0 +1,160 @@
+{
+  "pipeline_model": "openai/gpt-oss-120b",
+  "judge_model": "qwen/qwen3.8-27b",
+  "reference_tests": {
+    "tests": 19,
+    "passed": 19,
+    "bugs_caught": {
+      "stack_coupons": true,
+      "no_reset_on_success": true,
+      "free_shipping_boundary": true,
+      "shipped_cancellable": true
+    }
+  },
+  "summary": {
+    "stories": 4,
+    "acceptance_criteria": 19,
+    "spikes_listing_every_ac": 4,
+    "ac_traceability": 1.0,
+    "ac_coverage_by_judge": 1.0,
+    "stories_with_negative_and_edge_cases": 4,
+    "test_cases": 59,
+    "script_bundles_compiling_and_collecting": 0,
+    "tests_generated": 0,
+    "test_pass_rate_on_correct_app": 0.0,
+    "planted_bugs_caught": 0,
+    "invalid_json_outputs": 12,
+    "stories_with_a_failed_stage": 4,
+    "minutes_per_story": 3.5
+  },
+  "stories": [
+    {
+      "story": "DEMO-1",
+      "failed_stage": "scripts",
+      "acceptance_criteria": 5,
+      "spike_lists_all_acs": true,
+      "test_cases": 15,
+      "case_mix": {
+        "positive": 11,
+        "negative": 2,
+        "edge": 2
+      },
+      "has_negative_and_edge": true,
+      "acs_traced": 5,
+      "acs_covered_by_judge": 5,
+      "uncovered_by_judge": [],
+      "script_files": 0,
+      "compiles_and_collects": false,
+      "tests_generated": 0,
+      "tests_passed_on_correct_app": 0,
+      "planted_bug": "stack_coupons",
+      "tests_failed_with_bug": 0,
+      "bug_caught": false,
+      "invalid_json_outputs": {
+        "scripts": 3
+      },
+      "seconds": {
+        "spike": 39.5,
+        "test_cases": 35.7,
+        "scripts": 103.3
+      },
+      "model": "openai/gpt-oss-120b"
+    },
+    {
+      "story": "LOGIN-2",
+      "failed_stage": "scripts",
+      "acceptance_criteria": 5,
+      "spike_lists_all_acs": true,
+      "test_cases": 12,
+      "case_mix": {
+        "positive": 4,
+        "negative": 5,
+        "edge": 3
+      },
+      "has_negative_and_edge": true,
+      "acs_traced": 5,
+      "acs_covered_by_judge": 5,
+      "uncovered_by_judge": [],
+      "script_files": 0,
+      "compiles_and_collects": false,
+      "tests_generated": 0,
+      "tests_passed_on_correct_app": 0,
+      "planted_bug": "no_reset_on_success",
+      "tests_failed_with_bug": 0,
+      "bug_caught": false,
+      "invalid_json_outputs": {
+        "scripts": 3
+      },
+      "seconds": {
+        "spike": 22.3,
+        "test_cases": 52.1,
+        "scripts": 106.0
+      },
+      "model": "openai/gpt-oss-120b"
+    },
+    {
+      "story": "SHIP-3",
+      "failed_stage": "scripts",
+      "acceptance_criteria": 5,
+      "spike_lists_all_acs": true,
+      "test_cases": 16,
+      "case_mix": {
+        "positive": 10,
+        "negative": 4,
+        "edge": 2
+      },
+      "has_negative_and_edge": true,
+      "acs_traced": 5,
+      "acs_covered_by_judge": 5,
+      "uncovered_by_judge": [],
+      "script_files": 0,
+      "compiles_and_collects": false,
+      "tests_generated": 0,
+      "tests_passed_on_correct_app": 0,
+      "planted_bug": "free_shipping_boundary",
+      "tests_failed_with_bug": 0,
+      "bug_caught": false,
+      "invalid_json_outputs": {
+        "scripts": 3
+      },
+      "seconds": {
+        "spike": 22.4,
+        "test_cases": 43.0,
+        "scripts": 134.5
+      },
+      "model": "openai/gpt-oss-120b"
+    },
+    {
+      "story": "CANCEL-4",
+      "failed_stage": "scripts",
+      "acceptance_criteria": 4,
+      "spike_lists_all_acs": true,
+      "test_cases": 16,
+      "case_mix": {
+        "positive": 8,
+        "negative": 5,
+        "edge": 3
+      },
+      "has_negative_and_edge": true,
+      "acs_traced": 4,
+      "acs_covered_by_judge": 4,
+      "uncovered_by_judge": [],
+      "script_files": 0,
+      "compiles_and_collects": false,
+      "tests_generated": 0,
+      "tests_passed_on_correct_app": 0,
+      "planted_bug": "shipped_cancellable",
+      "tests_failed_with_bug": 0,
+      "bug_caught": false,
+      "invalid_json_outputs": {
+        "scripts": 3
+      },
+      "seconds": {
+        "spike": 29.8,
+        "test_cases": 33.2,
+        "scripts": 218.6
+      },
+      "model": "openai/gpt-oss-120b"
+    }
+  ]
+}

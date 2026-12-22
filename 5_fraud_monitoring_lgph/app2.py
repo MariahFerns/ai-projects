@@ -5,7 +5,7 @@ import pandas as pd
 import os
 
 from dotenv import load_dotenv
-from fraud_rules import compute_fraud_score, get_risk, parse_amount
+from fraud_rules import compute_fraud_score, explain_prompt, get_risk, parse_amount
 
 from langchain_groq import ChatGroq
 from langgraph.graph import END # to define end of the flow
@@ -334,31 +334,7 @@ for txn in reversed(txns): # show first txn first
 
         if explain_pressed:
             with st.spinner("Analyzing...."):
-                prompt = f"""
-                        You are a fraud analyst. 
-
-                        Transaction:
-                        {txn['text']}
-
-                        Risk Level:
-                        {txn['risk']}
-
-                        Fraud Score:
-                        {txn['score']}
-
-                        Similar Transactions:
-                        {txn['context']}
-
-                        Instructions:
-                        - If risk is LOW -> say transaction appears safe
-                        - If risk is MEDIUM -> explain concerns
-                        - If risk is HIGH -> explain fraud indicators and recommend escalation
-
-                        Output:
-                        - Summary in 2 lines
-                        - Key Signals
-                        - Recommended action (MUST align with risk level)
-                        """
+                prompt = explain_prompt(txn['text'], txn['risk'], txn['score'], txn['context'])
                 
                 explanation = ask_llm(prompt)
                 st.session_state.explanations[txn["id"]] = explanation

@@ -40,8 +40,8 @@ except Exception:
     MCP_OK = False
 
 try:
-    from agent import analyze_fundamentals, answer_question, enrich_symbol
-    AGENT_OK = bool(os.getenv("OPENAI_API_KEY"))
+    from agent import analyze_fundamentals, answer_question, enrich_symbol, llm_provider
+    AGENT_OK = llm_provider() is not None
 except Exception:
     AGENT_OK = False
     enrich_symbol = None  # type: ignore
@@ -785,7 +785,7 @@ def page_movers() -> None:
 
                 elif not AGENT_OK:
                     st.markdown("<br>", unsafe_allow_html=True)
-                    st.info("Add `OPENAI_API_KEY` to `.env` to enable fundamentals.")
+                    st.info("Add `GROQ_API_KEY` (or `OPENAI_API_KEY`) to `.env` to enable fundamentals.")
 
                 # View Chart button — navigates to Chart Analysis tab with symbol pre-filled
                 st.markdown("<br>", unsafe_allow_html=True)
@@ -817,7 +817,7 @@ def page_movers() -> None:
     )
 
     if not AGENT_OK:
-        st.info("Add `OPENAI_API_KEY` to `.env` to enable the AI assistant.")
+        st.info("Add `GROQ_API_KEY` (or `OPENAI_API_KEY`) to `.env` to enable the AI assistant.")
     else:
         if "movers_chat" not in st.session_state:
             st.session_state.movers_chat = []
@@ -1061,8 +1061,8 @@ def page_ai_chat() -> None:
     if not AGENT_OK:
         st.markdown(
             f'<div class="card card-bear">'
-            f'<b style="color:{BEAR}">⚠️ OpenAI API key not configured</b><br>'
-            f'<span style="color:{MUTED}">Add <code>OPENAI_API_KEY=sk-…</code> to your '
+            f'<b style="color:{BEAR}">⚠️ LLM API key not configured</b><br>'
+            f'<span style="color:{MUTED}">Add <code>GROQ_API_KEY=gsk_…</code> (or <code>OPENAI_API_KEY</code>) to your '
             f'<code>.env</code> file and restart the app.</span>'
             f'</div>',
             unsafe_allow_html=True,
@@ -1335,7 +1335,7 @@ def _sidebar() -> str:
         st.markdown("<br>", unsafe_allow_html=True)
 
         # Status pills
-        ai_ok  = bool(os.getenv("OPENAI_API_KEY"))
+        ai_ok  = AGENT_OK
         ai_col = BULL if ai_ok else BEAR
         dt_col = BULL if MCP_OK else AMBER
         st.markdown(

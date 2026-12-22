@@ -1,0 +1,12 @@
+{
+  "key": "LOGIN-2",
+  "summary": "Lock the account after repeated failed sign-ins",
+  "type": "Story",
+  "status": "In Progress",
+  "description": "As the security team we want accounts to lock after repeated wrong passwords so that password guessing is slowed down.\n\nApplies to the sign-in page. The message must not reveal whether the email or the password was wrong.",
+  "acceptance_criteria": "1. Signing in with the right email and password shows 'Welcome, <name>'.\n2. A wrong password shows 'Invalid email or password'.\n3. After 5 consecutive failed attempts the account is locked: 'Account locked. Try again in 15 minutes.' is shown, and even the correct password is refused.\n4. A successful sign-in resets the failure count, so 4 failures, a success and 4 more failures do not lock the account.\n5. The email is not case-sensitive.",
+  "labels": ["security", "login"],
+  "components": ["web-auth"],
+  "subtasks": [],
+  "links": []
+}

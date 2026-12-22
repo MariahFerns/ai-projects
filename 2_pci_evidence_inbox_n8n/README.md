@@ -27,7 +27,12 @@ During an assessment, clients send hundreds of evidence files by email, plus a s
 **Measured** (tests and live runs with fictional clients):
 - **Card data never reaches the AI:** every card-data case in the tests was quarantined before any LLM call: a CSV with 3 card numbers, a Word file with a card number and CVV split across text runs, and a card number in the email body. No card number appears in any output, and the router saves no execution data.
 - **End to end on real Gmail:** evidence logged against the request list with an automatic receipt; a client question answered by the agent and approved by the assessor from their phone (3 model calls).
-- **Quality:** 19 unit tests and 7 scenarios in the real n8n image run in CI on every push, plus 9 end-to-end cases through Gmail.
+- **Quality:** 22 unit tests, 7 scenarios in the real n8n image and the card-data scanner evaluation run in CI on every push, plus 9 end-to-end cases through Gmail.
+
+**Evaluated** on labelled data (see [Evaluation](#evaluation)):
+- **Card-data scanner: 0 false alarms on 28 clean texts, 22 of 26 card-data texts caught (recall 85%).** The 4 misses are formats it doesn't read yet (a number split over two lines, dots, double spaces, "the CVV is 555").
+- **Evidence intake: 26 of 26 documents typed right; all 21 that fit the request list logged against the right item, 0 logged wrongly.** The 5 that fit nothing went to the assessor for review, and both prompt-injection attempts were ignored.
+- **Question or nothing: 30 of 30 emails routed right** (every client question answered, no reply drafted for thanks, out-of-office or meeting notes).
 
 **Estimated time saved** (from the assumptions below; put in your own numbers):
 
@@ -124,6 +129,7 @@ scripts/simulate_pubsub.ps1 checks the public side of the tunnel (204 / 403 / 40
 scripts/check_mcp.ps1       checks n8n -> project 1's MCP server with PCI_MCP_TOKEN (token never printed)
 scripts/make_samples.mjs    demo attachments in samples/
 tests/                      unit tests + an integration harness that runs the router's nodes inside n8n
+eval/                       labelled data and scripts that measure the scanner and the two LLM steps
 docs/WALKTHROUGH.md         guided tour and demo script
 docs/TESTING.md             test levels, end-to-end cases, regression checks, resetting test data
 ```
@@ -219,7 +225,7 @@ Run **40 Daily Digest & Reminders** by hand (*Run digest now*, *Send reminders n
 ## Tests
 
 ```powershell
-node --test tests/*.test.mjs      # 19 unit tests: card-data scanner, Office reader (incl. project 1's .docx files)
+node --test tests/*.test.mjs      # 22 unit tests: card-data scanner, Office reader (incl. project 1's .docx files), evaluation helpers
 node tests/n8n_harness.mjs        # runs workflow 10's extraction + scan nodes inside the pinned n8n image
 ```
 
@@ -230,6 +236,29 @@ Both run in CI on every push that touches this folder ([`pci-evidence-inbox.yml`
 On the running system, `simulate_pubsub.ps1` and `check_mcp.ps1` check the tunnel and the MCP connection. [docs/TESTING.md](docs/TESTING.md) has all test levels, **9 end-to-end cases** through Gmail (each tied to the question it answers, with expected results and how to save the evidence), regression checks and how to reset test data.
 
 To browse the database from VS Code (e.g. Microsoft's *PostgreSQL* extension): host `127.0.0.1`, port **`5433`** (5432 is project 1's database), database `evidence_inbox`, user `n8n`, password `POSTGRES_PASSWORD` from `.env`. Only read n8n's own `n8n` database; change it through the editor.
+
+## Evaluation
+
+The tests check that each piece works. The evaluation measures how often the decisions are right, on labelled data written for it ([eval/](eval/)). Everything in it is made up, and card numbers are the brands' public test numbers.
+
+```powershell
+node eval/scan_eval.mjs           # card-data scanner: no key, no Docker (CI runs this too)
+node eval/llm_eval.mjs            # the two LLM steps on Groq: needs GROQ_API_KEY in .env (~60k tokens)
+```
+
+`llm_eval.mjs` sends what n8n sends. It reads the system prompt, the JSON schema and the categories from the generated `workflows/*.json`. It builds each prompt with `build/code/intake_prompts.js` and checks each answer with `build/code/intake_match.js`, both run unchanged. The text n8n wraps around them (LangChain's JSON format instructions, the classifier's template) is copied from the n8n 2.48.7 image. Results are in [eval/results.json](eval/results.json).
+
+| Step | Labelled set | Result |
+|---|---|---|
+| Card-data scanner (code) | 54 texts: 26 with a card number, track data or CVV; 28 without (masked numbers, invoices, IBANs, phone numbers, policy text about CVVs) | **Recall 85%** (22 of 26), **precision 100%** (0 false alarms) |
+| Evidence intake (LLM + match code) | 26 documents: 21 that fit one of the 15 request-list items, 5 that fit none, 2 with an injected instruction | **Doc type 100%**; **21 of 21 logged correctly, 0 wrongly**; **5 of 5** non-fitting sent to review; **2 of 2** injections ignored; median 0.9 s per document |
+| Question or nothing (LLM) | 30 emails: 18 client questions, 12 that need no reply | **Routed right 30 of 30**; question precision and recall 100% |
+
+What the numbers mean, and what they don't:
+- **The scanner's 4 misses are the gap to close first**, because a miss lets card data through to the LLM and the database. Each one is a known format: a number broken over two lines, digits separated by dots, double spaces (common in text pulled from PDF tables), and "The CVV is 555", where a word sits between the label and the code. The false-alarm side is clean: masked numbers, invoice numbers that fail the checksum, IBANs, UTRs and dates were all left alone.
+- **Intake confidence separates well:** 0.95-0.99 on every document that fit, 0.2 on every one that didn't, so the 0.7 cut-off in `intake_match.js` sent exactly the right ones to review. One judgement call was counted as right: a log review *procedure* mapped to 10.4.1 ("evidence of daily log reviews"), which an assessor might reject.
+- **The emails are clean and short**, and the documents are short excerpts with clear titles. Real evidence is longer, scanned, or covers several requirements at once, so expect lower numbers on it. The classifier labelled the webinar invite "other" instead of "no reply needed", which takes the same branch (no reply), so it counts as routed right.
+- **The agent's draft answers (workflow 30) aren't scored here.** They're checked by the assessor before sending, and by the end-to-end cases in [docs/TESTING.md](docs/TESTING.md).
 
 ## Project log
 

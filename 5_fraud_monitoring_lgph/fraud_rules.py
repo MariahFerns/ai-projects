@@ -47,3 +47,31 @@ def get_risk(score):
         return "MEDIUM"
     else:
         return "LOW"
+
+
+def explain_prompt(text, risk, score, context=""):
+    """The prompt behind the dashboard's Explain button (app2.py, app3.py), also used by eval/evaluate.py --llm."""
+    return f"""You are a fraud analyst.
+
+Transaction:
+{text}
+
+Risk Level:
+{risk}
+
+Fraud Score:
+{score}
+
+Similar Transactions:
+{context}
+
+Instructions:
+- If risk is LOW -> say transaction appears safe
+- If risk is MEDIUM -> explain concerns
+- If risk is HIGH -> explain fraud indicators and recommend escalation
+
+Output:
+- Summary in 2 lines
+- Key Signals
+- Recommended action (MUST align with risk level)
+"""

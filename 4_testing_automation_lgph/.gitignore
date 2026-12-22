@@ -4,3 +4,9 @@ __pycache__/
 .venv/
 # Generated on every run (and it includes a screenshot of the site you tested)
 reports/
+
+# Evaluation: generated files, runner dependencies and Playwright output
+eval/.work/
+eval/playwright/node_modules/
+eval/playwright/test-results/
+eval/playwright/specs/

@@ -1,0 +1,12 @@
+{
+  "key": "SHIP-3",
+  "summary": "Free shipping threshold and express delivery",
+  "type": "Story",
+  "status": "In Progress",
+  "description": "As a shopper I want to see the delivery cost for my PIN code before I pay, with free shipping on larger orders and an express option.\n\nThe delivery options page shows the subtotal, standard shipping, express fee and total after the PIN code is checked.",
+  "acceptance_criteria": "1. A subtotal of ₹999 or more gets free standard shipping (shown as 'Free').\n2. Below ₹999, standard shipping costs ₹49.\n3. Express delivery adds ₹99 on top, whatever the subtotal.\n4. A PIN code that is not exactly 6 digits shows 'Enter a valid 6-digit PIN code' and no fees are shown.\n5. PIN codes starting with 9 are not served: 'We don't deliver to this PIN code yet' is shown.",
+  "labels": ["checkout", "delivery"],
+  "components": ["web-checkout"],
+  "subtasks": [],
+  "links": []
+}

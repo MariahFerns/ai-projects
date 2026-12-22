@@ -1,6 +1,7 @@
 # Continuous integration for the PCI DSS evidence inbox (n8n). On every push and pull request:
 #   1. the unit tests (card-data scanner, Office reader, email templates), and a check that the
-#      committed workflows/*.json are exactly what build/build_workflows.mjs generates;
+#      committed workflows/*.json are exactly what build/build_workflows.mjs generates; then the evaluation
+#      of the card-data scanner on the labelled cases in eval/ (recall and precision, printed in the log);
 #   2. the n8n harness: workflow 10's real attachment and card-data nodes run inside the pinned n8n
 #      Docker image on the files in samples/ (7 scenarios, Gmail replaced by "read files from disk").
 # Nothing here calls Gmail, Groq or the MCP server, and no secret is needed.
@@ -41,6 +42,8 @@ jobs:
             echo "::error::workflows/*.json differ from what build/build_workflows.mjs generates. Run it and commit the result."
             exit 1
           }
+      - name: Evaluate the card-data scanner
+        run: node eval/scan_eval.mjs
 
   n8n-harness:
     runs-on: ubuntu-latest

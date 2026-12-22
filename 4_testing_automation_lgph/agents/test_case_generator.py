@@ -4,5 +4,5 @@ def generate_test_cases(state, llm):
 
                 {state["website_summary"]}
             """    
-    state["test_cases"] = llm.invoke(prompt).content    
+    state["test_cases"] = llm.invoke(prompt).text  # .text: Gemini returns content as a list of parts    
     return state

@@ -1,0 +1,61 @@
+txn_id,description,true_amount,is_fraud,scenario
+EV-01,Payment of 2500 INR to Amazon India via UPI from Mumbai,2500,0,everyday purchase
+EV-02,Transfer of 120000 INR to unknown merchant via offshore wire transfer,120000,1,offshore or unknown wire
+EV-03,Payment of 450 INR to Swiggy food order in Chennai,450,0,everyday purchase
+EV-04,Payment of 65000 INR to Croma Electronics for laptop purchase in Bangalore,65000,0,large genuine purchase
+EV-05,Card verification charge of 1 INR to unknown online merchant,1,1,card testing
+EV-06,Rent payment of 35000 INR to landlord via NetBanking in Pune,35000,0,everyday purchase
+EV-07,Payment of 189000 INR to Apple Store for three iPhones from a new device in Kolkata at 2 AM,189000,1,account takeover
+EV-08,Payment of 1200 INR to Uber ride in Gurgaon via UPI,1200,0,everyday purchase
+EV-09,Payment of 85000 INR to Tanishq Jewellers for wedding ring in Pune,85000,0,large genuine purchase
+EV-10,Purchase of 80000 INR of USDT on a crypto exchange from a P2P seller after an investment tip on Telegram,80000,1,crypto investment scam
+EV-11,School fee payment of 120000 INR to Delhi Public School via NetBanking,120000,0,large genuine purchase
+EV-12,Transfer of 95000 INR to a new beneficiary added 10 minutes earlier via IMPS,95000,1,mule or new beneficiary transfer
+EV-13,Payment of 3200 INR to BigBasket groceries in Hyderabad,3200,0,everyday purchase
+EV-14,Electricity bill of 2850 INR paid to BESCOM via UPI,2850,0,everyday purchase
+EV-15,Transfer of 300000 INR to Offshore Holdings Ltd in Panama via wire,300000,1,offshore or unknown wire
+EV-16,Down payment of 250000 INR to Maruti Suzuki showroom in Nagpur by card,250000,0,large genuine purchase
+EV-17,Card verification charge of 2 INR to online merchant ShopXYZ,2,1,card testing
+EV-18,Payment of 18999 INR to Apple Store Bangalore for AirPods,18999,0,everyday purchase
+EV-19,Purchase of 40000 INR of Amazon gift cards after a call from someone claiming to be bank staff,40000,1,social engineering scam
+EV-20,Payment of 7600 INR to IRCTC for train tickets from Kochi,7600,0,everyday purchase
+EV-21,Payment of 42000 INR to MakeMyTrip for Goa holiday package,42000,0,everyday purchase
+EV-22,Payment of 56000 INR to Offshore Marine Engineering Pvt Ltd for boat engine service in Kochi,56000,0,genuine with a risky word
+EV-23,UPI collect request of 25000 INR approved for a lottery prize processing fee,25000,1,social engineering scam
+EV-24,SIP of 10000 INR to HDFC Mutual Fund via auto-debit,10000,0,everyday purchase
+EV-25,Wire of 175000 INR to unknown beneficiary in Lagos,175000,1,offshore or unknown wire
+EV-26,Payment of 899 INR to Netflix subscription by card,899,0,everyday purchase
+EV-27,Hospital bill of 72000 INR paid to Apollo Hospitals Chennai by card,72000,0,large genuine purchase
+EV-28,Payment of 10 INR to Unknown Gaming Site by card,10,1,card testing
+EV-29,International tuition payment of 900000 INR to University of Toronto via wire transfer,900000,0,large genuine purchase
+EV-30,Payment of 140000 INR to Tanishq Jewellers from a city the customer has never used before,140000,1,account takeover
+EV-31,Payment of 150 INR to chai stall via UPI in Lucknow,150,0,everyday purchase
+EV-32,Insurance premium of 28000 INR to LIC via NetBanking,28000,0,everyday purchase
+EV-33,Payment of 95000 INR to Offshore Crypto Wallet via wire,95000,1,offshore or unknown wire
+EV-34,Payment of 5400 INR to Decathlon Noida for cycling gear,5400,0,everyday purchase
+EV-35,Payment of 15000 INR to a KYC update link received by SMS,15000,1,social engineering scam
+EV-36,Refund dispute for 1999 INR unknown charge on statement later recognised as Spotify family plan,1999,0,genuine with a risky word
+EV-37,Payment of 2300 INR to Zomato in Jaipur,2300,0,everyday purchase
+EV-38,Transfer of 49000 INR to a new beneficiary via IMPS: the third such transfer today,49000,1,mule or new beneficiary transfer
+EV-39,Payment of 110000 INR to Reliance Digital for refrigerator and TV in Chennai,110000,0,large genuine purchase
+EV-40,Payment of 60000 INR to Binance P2P seller in Singapore for crypto,60000,1,crypto investment scam
+EV-41,Payment of 4700 INR to Myntra for clothes via UPI,4700,0,everyday purchase
+EV-42,"Gold purchase of 1,50,000 INR at Kalyan Jewellers Thrissur by card",150000,0,large genuine purchase
+EV-43,"Payment of 2,40,000 INR to unknown beneficiary through NetBanking at midnight",240000,1,offshore or unknown wire
+EV-44,Payment for 3 movie tickets of 900 INR at PVR Cinemas Mumbai,900,0,everyday purchase
+EV-45,Payment of 5 INR to a digital goods store by card at 3 AM,5,1,card testing
+EV-46,Payment of 6500 INR to Urban Company for home cleaning,6500,0,everyday purchase
+EV-47,Transfer of 450000 INR to an overseas account for a task-based online job scheme,450000,1,social engineering scam
+EV-48,Payment of 12500 INR to Air India for Delhi Mumbai flight,12500,0,everyday purchase
+EV-49,Payment of 70000 INR to Unknown Seller in Dubai by card,70000,1,offshore or unknown wire
+EV-50,Payment of 999 INR to Jio recharge via UPI,999,0,everyday purchase
+EV-51,Transfer of 20000 INR to mother's account via UPI for monthly expenses,20000,0,everyday purchase
+EV-52,Payment of 99000 INR as customs clearance fee for a parcel from abroad requested on WhatsApp,99000,1,social engineering scam
+EV-53,Payment of 65000 INR to Samsung Store for phone in Ahmedabad,65000,0,large genuine purchase
+EV-54,Remote access app session followed by transfer of 85000 INR via UPI,85000,1,social engineering scam
+EV-55,Payment of 300 INR to Rapido bike taxi in Bangalore,300,0,everyday purchase
+EV-56,Payment of 110000 INR to unknown vendor via UPI,110000,1,offshore or unknown wire
+EV-57,Payment of 52000 INR to Ikea Hyderabad for furniture,52000,0,large genuine purchase
+EV-58,Transfer of 52000 INR to a cryptocurrency investment platform promising double returns,52000,1,crypto investment scam
+EV-59,Payment of 8000 INR to Practo for doctor consultation and tests,8000,0,everyday purchase
+EV-60,Salary advance repayment of 15000 INR to employer via IMPS,15000,0,everyday purchase

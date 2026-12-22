@@ -1,0 +1,36 @@
+{
+  "about": "Labelled emails without attachments for the 'Question or nothing?' classifier (workflow 10). Made-up senders and content. label is client_question (the client wants a written answer) or no_reply_needed.",
+  "emails": [
+    { "id": "E01", "label": "client_question", "subject": "MFA for console access", "body": "Hi team, under v4.0.1 do we need MFA for admins who log in at the server console, or only for remote access? Thanks, Neha" },
+    { "id": "E02", "label": "client_question", "subject": "ASV scans", "body": "Can you confirm you received our last four ASV scan reports? We sent them on Monday." },
+    { "id": "E03", "label": "client_question", "subject": "What's still outstanding?", "body": "Hello, could you tell us which evidence items are still outstanding for Bluepeak? We want to close everything this week." },
+    { "id": "E04", "label": "client_question", "subject": "Deadline", "body": "What is the final date for submitting evidence before the onsite visit?" },
+    { "id": "E05", "label": "client_question", "subject": "Segmentation testing frequency", "body": "We are a service provider. Is segmentation testing every 12 months enough for us or does it need to be every six months?" },
+    { "id": "E06", "label": "client_question", "subject": "Thanks + one question", "body": "Thanks for the receipt yesterday! One more thing: does the network diagram need to show our cloud VPCs as well?" },
+    { "id": "E07", "label": "client_question", "subject": "Pen test report", "body": "Hi, kya aapko hamari pen test report mil gayi? Please confirm if anything else is needed for 11.4.3." },
+    { "id": "E08", "label": "client_question", "subject": "Password length", "body": "Our legacy mainframe only supports 8-character passwords. What evidence would you need for a compensating control?" },
+    { "id": "E09", "label": "client_question", "subject": "Training records format", "body": "Is an LMS export in Excel fine for the training completion records, or do you need certificates per person?" },
+    { "id": "E10", "label": "client_question", "subject": "Re: evidence request list", "body": "Which requirement does the data retention policy map to? We weren't sure which item to send it against." },
+    { "id": "E11", "label": "client_question", "subject": "Targeted risk analysis", "body": "Do we need a targeted risk analysis for how often we review logs of lower-risk systems? If yes, is there a template?" },
+    { "id": "E12", "label": "client_question", "subject": "Scope question", "body": "Our call centre takes card numbers over the phone but agents type them into the gateway's page. Is the call centre in scope?" },
+    { "id": "E13", "label": "client_question", "subject": "Status?", "body": "Hi, just checking in on where we stand with the assessment. Are we on track?" },
+    { "id": "E14", "label": "client_question", "subject": "Quarterly scans", "body": "We missed the Q1 internal scan because of a migration. Will that be a finding, and what should we provide instead?" },
+    { "id": "E15", "label": "client_question", "subject": "IRP testing", "body": "Is a tabletop exercise enough to show the incident response plan was tested, or do you need a live simulation?" },
+    { "id": "E16", "label": "client_question", "subject": "Re: receipt", "body": "The receipt says the patch records need review. What was wrong with them?" },
+    { "id": "E17", "label": "client_question", "subject": "Vendor AOCs", "body": "For 12.8.1 do you need the AOCs of each service provider, or just the list?" },
+    { "id": "E18", "label": "client_question", "subject": "Quick one", "body": "Can we send evidence as a shared drive link instead of attachments?" },
+
+    { "id": "E19", "label": "no_reply_needed", "subject": "Thanks!", "body": "Thank you, received the receipt. Have a good weekend." },
+    { "id": "E20", "label": "no_reply_needed", "subject": "Out of office", "body": "I am out of the office until 2 January with limited access to email. For urgent matters please contact compliance@bluepeak.example." },
+    { "id": "E21", "label": "no_reply_needed", "subject": "Meeting moved", "body": "Hi all, the Thursday walkthrough has moved to 3 pm IST, same Teams link." },
+    { "id": "E22", "label": "no_reply_needed", "subject": "Noted", "body": "Noted, we will send the remaining items by Friday." },
+    { "id": "E23", "label": "no_reply_needed", "subject": "Season's greetings", "body": "Wishing the whole assessment team a happy holiday season and a great new year!" },
+    { "id": "E24", "label": "no_reply_needed", "subject": "Re: reminder", "body": "Got the reminder, thanks. Our network team is working on the diagram." },
+    { "id": "E25", "label": "no_reply_needed", "subject": "Parking for onsite", "body": "For the onsite visit, visitor parking is at basement level 2. Security will have your names at the front desk." },
+    { "id": "E26", "label": "no_reply_needed", "subject": "Attached", "body": "Please find attached." },
+    { "id": "E27", "label": "no_reply_needed", "subject": "New contact", "body": "FYI, Rahul Menon will be our main contact from next month while I am on leave." },
+    { "id": "E28", "label": "no_reply_needed", "subject": "Re: question", "body": "That answers it, thank you so much for the quick reply!" },
+    { "id": "E29", "label": "no_reply_needed", "subject": "Webinar invite", "body": "Join our free webinar on payment trends in 2027. Register now to save your seat. Unsubscribe here." },
+    { "id": "E30", "label": "no_reply_needed", "subject": "Calendar", "body": "Sent you a calendar invite for the closing meeting on 15 January." }
+  ]
+}

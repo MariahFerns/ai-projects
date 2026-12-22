@@ -9,7 +9,7 @@ JIRA ticket ─► 1 Spike analysis ─HIL─► 2 Test cases ─HIL─► 3 Aut
                     dev code                  architecture docs    (framework conventions)
 ```
 
-- **LLM:** Groq (`GROQ_MODEL`, default `llama-3.3-70b-versatile`)
+- **LLM:** Groq (`GROQ_MODEL`, default `openai/gpt-oss-120b`)
 - **Orchestration:** LangGraph. Each review step is an `interrupt()`, and the state is checkpointed in SQLite, so a run can wait for review for days. One run per JIRA key.
 - **RAG:** local Chroma with sentence-transformers embeddings, in 4 collections: `wiki`, `dev_code`, `architecture`, `automation_repo`
 - **HIL UI:** Streamlit. At each stage you can **approve**, **edit then approve**, or **reject with feedback**. A rejection reruns the same agent with your feedback, up to `MAX_RETRIES` times.
@@ -36,7 +36,11 @@ JIRA ticket ─► 1 Spike analysis ─HIL─► 2 Test cases ─HIL─► 3 Aut
 - **4 stages, 4 review gates:** a person approves, edits or rejects each stage; a rejection reruns that agent with the feedback, up to 3 times.
 - **Broken scripts never reach the reviewer:** every generated file is compiled and collected by pytest before stage 3 is shown.
 - **One run, 6 outputs:** spike, test cases (JSON and Markdown), scripts on a branch, JUnit results, and an HTML/Markdown report with each failure classified.
-- **Quality:** 14 tests (graph routing, chunking, path safety, JUnit and Jenkins parsing) run in CI on every push.
+- **Quality:** 21 tests (graph routing, chunking, path safety, JUnit and Jenkins parsing, the evaluation's checks) run in CI on every push.
+
+**Evaluated** on 4 stories for a small test web shop (19 acceptance criteria; see [Evaluation](#evaluation)):
+- **Spike and test cases are strong:** every spike listed all its acceptance criteria, and the 59 test cases covered **19 of 19 criteria**, judged by a model from a different family. Every story got negative and edge cases.
+- **The scripts stage doesn't work with the current Groq model yet:** `openai/gpt-oss-120b` returned invalid JSON for the script bundle in **12 of 12 attempts**, so no scripts were produced. The harness that runs them against the shop and a planted bug is ready for when that is fixed.
 
 **Estimated time saved per feature** (from the assumptions below; put in your own numbers):
 
@@ -48,7 +52,7 @@ JIRA ticket ─► 1 Spike analysis ─HIL─► 2 Test cases ─HIL─► 3 Aut
 | Run and report | ~1 h | ~10 min |
 | **Total** | **~12 h** | **~2.5 h** |
 
-About **9 hours saved per feature (around 80%)**. A team that tests 8 features a sprint would get back about 75 hours.
+About **9 hours saved per feature (around 80%)**. A team that tests 8 features a sprint would get back about 75 hours. This assumes a working scripts stage. Until it's fixed (see the evaluation), the saving is in the spike and test cases: about 4 hours a feature.
 
 ## Setup
 
@@ -106,6 +110,35 @@ GitHub Copilot has no API for running tests, so execution goes through pytest or
 ```
 These tests cover the graph routing (approve, edit, reject, retry limit) using fake agents, plus chunking, path safety, and JUnit/Jenkins parsing. They don't need any API keys. CI runs them on every push that touches this folder ([`qa-agent-pipeline.yml`](../.github/workflows/qa-agent-pipeline.yml)), after a lint that fails only on real errors (syntax errors, undefined names, unused imports).
 
+## Evaluation
+
+The tests check the plumbing with fake agents. The evaluation runs the real agents (Groq, `openai/gpt-oss-120b`) on four stories for **Kirana Mart**, a small test web shop in [eval/fixture/](eval/fixture/). The shop has four pages (checkout coupons, sign-in lockout, delivery fees, order cancellation), architecture notes, wiki pages, and an automation repo with a `conftest.py`, settings and a page object. These are indexed into a throwaway Chroma folder, so the agents get real RAG context. Each story runs spike → test cases → scripts with no human gate, so the numbers are for **first drafts**.
+
+```powershell
+.venv\Scripts\python eval\run_eval.py --automation-python <a Python with pytest-playwright>
+.venv\Scripts\python eval\run_eval.py --rescore     # re-check saved drafts, no LLM calls
+```
+
+How each draft is checked:
+- **Spike:** does it list every acceptance criterion (AC-1 ... AC-n)?
+- **Test cases:** traceability to each criterion; at least one negative and one edge case. A judge from another model family (`qwen/qwen3.8-27b`) decides whether some case *really* tests each criterion, meaning its steps and expected result check the stated outcome, not only its traceability field.
+- **Scripts:** compiled and collected by pytest (the pipeline's own check), then **run against the shop**, and run again on a copy with **one planted bug** (a second coupon stacks instead of replacing; a successful sign-in doesn't reset the lockout count; free shipping starts above ₹999 instead of at ₹999; shipped orders can be cancelled). A good suite passes on the real shop and fails on the buggy one. The bugs live in `eval/fixture/mutants/`, outside anything the agents read.
+- **The fixture is checked first:** 19 hand-written reference tests pass on the shop, and each planted bug fails at least one of them. The run stops if not.
+
+Results ([eval/results.json](eval/results.json)):
+
+| Stage | Result |
+|---|---|
+| Spike lists every acceptance criterion | 4 of 4 stories |
+| Test cases | 59 for 4 stories (12-16 each); every story has negative and edge cases |
+| Criteria traced by the test cases | 19 of 19 |
+| Criteria really covered (independent judge) | 19 of 19 |
+| Script bundle produced | **0 of 4**: invalid JSON from the model in 12 of 12 attempts (3 per story) |
+| Generated tests passing on the shop / planted bugs caught | not measured yet: no scripts |
+| Time per story | about 3.5 min (spike ~30 s, test cases ~40 s, scripts ~2.5 min until they failed) |
+
+What the scripts failure means. The automation agent asks for the whole bundle (page objects and test files, often 10-15 tests) as one structured-output tool call. With `gpt-oss-120b` on Groq the JSON broke every time, for example a string missing its opening quote. Groq rejects that as `tool_use_failed`, and in the app the stage errors out. The test-case stage uses the same mechanism and passed every time, so long code inside JSON looks like the trigger. The default model changed because `llama-3.3-70b-versatile`, the old default, is no longer on Groq. So this stage now needs a fix: Groq's `json_schema` response mode, or one file per call.
+
 ## Layout
 ```
 config.py  state.py  llm.py  graph.py  app.py
@@ -114,4 +147,5 @@ ingestion/   chunker, code_loader, confluence_loader, wiki_loader, docs_loader, 
 rag/         retriever (Chroma)
 tools/       jira_client, git_client, runner (validate / local / Jenkins)
 agents/      spike_agent, testcase_agent, automation_agent, execution_agent
+eval/        run_eval (the agents on 4 stories), metrics, fixture/ (test shop, docs, automation repo, stories, planted bugs)
 ```

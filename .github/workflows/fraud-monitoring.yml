@@ -1,5 +1,6 @@
 # Continuous integration for the payment fraud monitoring dashboard. On every push and pull request: a lint that
-# fails only on real errors (all three app versions), then the tests for the scoring rules in fraud_rules.py.
+# fails only on real errors (all three app versions), the tests for the scoring rules in fraud_rules.py, then the
+# evaluation of those rules on the labelled set in eval/ (precision, recall, missed fraud by pattern; printed in the log).
 # The tests need only pytest: no Groq, no LangSmith, no embeddings model, and no secret.
 # The project lives in 5_fraud_monitoring_lgph/: the workflow runs only when it (or this file) changes,
 # and every `run` step starts in that folder.
@@ -32,3 +33,4 @@ jobs:
       # Errors only (syntax errors, undefined names, unused imports): the code style isn't enforced
       - run: ruff check --select E9,F63,F7,F82,F401 .
       - run: python -m pytest -q tests
+      - run: python eval/evaluate.py

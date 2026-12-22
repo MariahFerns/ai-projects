@@ -805,6 +805,29 @@ def analyze_candlestick_patterns(symbol: str, exchange: str = "NSE") -> str:
 # Stand-alone enrichment — mirrors enrichment_node inside build_agent()
 # ---------------------------------------------------------------------------
 
+GROQ_BASE_URL = "https://api.groq.com/openai/v1"  # Groq's OpenAI-compatible API
+
+
+def llm_provider() -> str | None:
+    """'groq' when GROQ_API_KEY is set (free tier), else 'openai' when OPENAI_API_KEY is set, else None."""
+    if os.getenv("GROQ_API_KEY"):
+        return "groq"
+    if os.getenv("OPENAI_API_KEY"):
+        return "openai"
+    return None
+
+
+def make_chat_model(temperature: float = 0.2) -> ChatOpenAI:
+    """The chat model for the agent and the news summaries. Groq is reached through ChatOpenAI with Groq's base URL."""
+    if llm_provider() == "groq":
+        return ChatOpenAI(api_key=os.environ["GROQ_API_KEY"], base_url=GROQ_BASE_URL,
+                          model=os.getenv("GROQ_MODEL", "openai/gpt-oss-120b"), temperature=temperature)
+    if llm_provider() == "openai":
+        return ChatOpenAI(api_key=os.environ["OPENAI_API_KEY"],
+                          model=os.getenv("OPENAI_MODEL", "gpt-4o-mini"), temperature=temperature)
+    raise RuntimeError("Set GROQ_API_KEY (or OPENAI_API_KEY) in .env to run the India Stock multi-agent.")
+
+
 _enrich_model: "ChatOpenAI | None" = None
 _ENRICH_STOCK_PAGE_RE = re.compile(
     r"\b(share price today|stock price today|nse/bse|live price|live nse|"
@@ -817,14 +840,9 @@ def _get_enrich_model() -> "ChatOpenAI | None":
     global _enrich_model
     if _enrich_model is not None:
         return _enrich_model
-    api_key = os.getenv("OPENAI_API_KEY", "")
-    if not api_key:
+    if not llm_provider():
         return None
-    _enrich_model = ChatOpenAI(
-        api_key=api_key,
-        model=os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
-        temperature=0.2,
-    )
+    _enrich_model = make_chat_model()
     return _enrich_model
 
 
@@ -915,15 +933,7 @@ def enrich_symbol(sym: str) -> str:
 
 
 def build_agent():  # noqa: C901
-    api_key = os.getenv("OPENAI_API_KEY")
-    if not api_key:
-        raise RuntimeError("OPENAI_API_KEY is required to run the India Stock multi-agent.")
-
-    model = ChatOpenAI(
-        api_key=api_key,
-        model=os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
-        temperature=0.2,
-    )
+    model = make_chat_model()
 
     # analyze_fundamentals is NOT given to the agent — called deterministically
     # by enrichment_node so the LLM never sees raw hype_signals JSON.

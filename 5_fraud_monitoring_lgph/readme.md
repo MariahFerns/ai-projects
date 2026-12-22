@@ -23,8 +23,11 @@ There are three versions, each building on the previous one:
 - **10 of 20 cleared as LOW (50%), 5 MEDIUM, 5 HIGH.** A person reviews 5 transactions instead of 20: **75% fewer manual reviews**.
 - **The 5 escalated transactions carry 72% of the money** (13.5 lakh of 18.75 lakh INR), so review time goes where the exposure is.
 - **One click explains any transaction** in plain words, with similar past transactions as context (RAG).
-- **Quality:** 20 tests of the scoring rules run in CI on every push.
-- **Not measured:** the sample has no fraud labels, so detection accuracy (how many frauds are caught or missed) isn't claimed.
+- **Quality:** 26 tests (the scoring rules and the evaluation script) and the rules evaluation run in CI on every push.
+
+**Evaluated** on 60 labelled transactions (24 fraud, 36 genuine; see [Evaluation](#evaluation)):
+- **Every escalation was a real fraud: precision 100%, 0 false alarms.** But only **4 of 24 frauds reached HIGH (recall 17%)**, carrying 28% of the fraud value. With MEDIUM counted too, half the frauds are flagged (recall 50%, precision 67%).
+- **The Explain button's recommended action matched the risk level in 12 of 12 answers**, with all three sections every time (median 0.8 s on Groq).
 
 **Estimated time saved** (from the assumptions below; put in your own numbers):
 
@@ -90,6 +93,49 @@ python -m pytest -q tests
 ```
 
 The tests cover the scoring rules in `fraud_rules.py`: reading the amount, each band and signal, the cap at 100, the risk thresholds at their edges, and the expected risk for rows of the sample CSV. They need no API key. CI runs them on every push that touches this folder ([`fraud-monitoring.yml`](../.github/workflows/fraud-monitoring.yml)), after a lint that fails only on real errors.
+
+## Evaluation
+
+The tests check that the rules do what they say. The evaluation checks whether what they say catches fraud.
+
+[eval/labelled_transactions.csv](eval/labelled_transactions.csv) has 60 made-up transactions: 36 genuine (everyday spends, large genuine purchases, two genuine ones with a "risky" word in them) and 24 fraud across 7 common patterns. Each was labelled by the pattern it was written to show, before the rules were run on it. Some patterns are ones the rules were never written for, because a real stream has them too. The script replays them in order, as **Process All** does.
+
+```powershell
+python eval/evaluate.py          # the rules: no key, no network (CI runs this too)
+python eval/evaluate.py --llm    # also checks 12 Explain answers (4 per risk level); needs GROQ_API_KEY
+```
+
+Results from the last run ([eval/results.json](eval/results.json)):
+
+| Metric | Result |
+|---|---|
+| Amount read correctly | 57 of 60 (95%) |
+| Escalated to a person (HIGH): precision / recall | **100% / 17%** (4 caught, 20 missed, 0 false alarms) |
+| Flagged MEDIUM or HIGH: precision / recall | 67% / 50% (6 genuine transactions flagged) |
+| Share of fraud value escalated | 28% |
+| Explain: recommended action matches the risk level | 12 of 12 (100%) |
+| Explain: has summary, key signals and recommended action | 12 of 12 (100%) |
+
+By fraud pattern (HIGH / MEDIUM or HIGH):
+
+| Pattern | HIGH | MEDIUM or HIGH |
+|---|---|---|
+| Offshore or unknown wire | 4 of 7 | 7 of 7 |
+| Account takeover (large spend, new device or city) | 0 of 2 | 2 of 2 |
+| Card testing (₹1-10 charges) | 0 of 4 | 2 of 4 |
+| Social engineering (gift cards, KYC links, parcel fees) | 0 of 6 | 1 of 6 |
+| Crypto investment scam | 0 of 3 | 0 of 3 |
+| Mule / new-beneficiary transfer | 0 of 2 | 0 of 2 |
+
+What the misses come from:
+- **HIGH needs a risky word and an amount over ₹1 lakh together** (40 + 50 = 90). A risky word without a ₹1 lakh+ amount tops out at 75 and a large amount without a risky word at 70, so a ₹95,000 transfer to an "Offshore Crypto Wallet" stays MEDIUM.
+- **"crypto" is never matched**, because the keyword list says `"cryto"` (see Known issues): all 3 crypto scams scored LOW.
+- **Indian-style amounts like "2,40,000" are read as 2**, so the large-amount points are lost. "Payment for 3 movie tickets of 900 INR" is read as ₹3, harmless there but the same flaw.
+- **Patterns with no keyword** (social engineering, mule transfers, card testing) have no rule at all. Catching them needs signals the text doesn't carry: a new device, a beneficiary added minutes ago, many small charges in a row.
+
+The Explain button follows the risk level it's given: for a missed fraud scored LOW it says "approve". It explains the rules' verdict well. It isn't a second check.
+
+Limits: 60 transactions is a small set, and 40% fraud is far more than a real stream (well under 1%), so precision here is higher than it would be in production. The explanation check reads the recommended action for the expected words (approve / review / escalate, ignoring "no escalation required"). It doesn't judge whether the reasons given are right.
 
 ## Known issues
 
