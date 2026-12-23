@@ -7,7 +7,7 @@ import random
 import os
 
 from dotenv import load_dotenv
-from fraud_rules import compute_fraud_score, get_risk, parse_amount
+from fraud_rules import compute_fraud_score, get_risk, next_step, parse_amount
 
 from langchain_groq import ChatGroq
 from langgraph.graph import END # to define end of the flow
@@ -111,9 +111,7 @@ def node_hitl(state: BotState) -> BotState:
 ### routing logic
 
 def route(state: BotState):
-    if state["risk"] == "HIGH":
-        return "HITL"
-    return "end"
+    return next_step(state["risk"])  # "hitl" or "end", the keys of the edge map below
 
 
 ### build graph
@@ -242,8 +240,9 @@ for txn in reversed(st.session_state.transactions): # show first txn first
                 explanation = ask_llm(prompt)
                 st.session_state.explanations[txn["id"]] = explanation
 
-                if txn["id"] in st.session_state.explanations:
-                    st.info(st.session_state.explanations[txn["id"]])
+        # shown on every rerun, not only right after the click (it's kept in session state)
+        if txn["id"] in st.session_state.explanations:
+            st.info(st.session_state.explanations[txn["id"]])
 
 
 

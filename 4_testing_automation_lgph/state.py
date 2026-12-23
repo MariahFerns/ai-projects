@@ -7,3 +7,4 @@ class TestState(TypedDict):
     report_path: str
     screenshot_path: str
     playwright_code: str
+    is_simple: bool        # set by the analyzer: no inputs and no buttons, so there's nothing to write test cases for

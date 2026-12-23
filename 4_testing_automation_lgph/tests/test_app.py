@@ -94,8 +94,22 @@ def empty_state(url="https://example.test/login"):
 
 
 def test_route_after_analyze():
-    assert graph.route_after_analyze({"website_summary": "Simple static page"}) == "code"
-    assert graph.route_after_analyze({"website_summary": "URL: https://example.test"}) == "testcases"
+    assert graph.route_after_analyze({"website_summary": "URL: https://example.test", "is_simple": True}) == "code"
+    assert graph.route_after_analyze({"website_summary": "URL: https://example.test", "is_simple": False}) == "testcases"
+    assert graph.route_after_analyze({"website_summary": "Simple"}) == "testcases"  # no flag: the full path
+
+
+def test_simple_page_goes_straight_to_code(monkeypatch):
+    # the "Simple" shortcut used to check the summary's first word, which is always "URL:", so it never fired
+    page = FakePage("About us. We make tea.", inputs=0, buttons=0)
+    monkeypatch.setattr(website_analyzer, "sync_playwright", fake_playwright(page))
+    fake = FakeLLM("test('page loads', async ({ page }) => {});")
+    monkeypatch.setattr(graph, "llm", fake)
+    result = graph.graph.invoke(empty_state("https://example.test/about"))
+    assert result["is_simple"] is True
+    assert len(fake.prompts) == 1  # the code step only: no test-case call
+    assert "smoke tests" in fake.prompts[0]
+    assert result["test_cases"] == "" and result["playwright_code"].startswith("test('page loads'")
 
 
 def test_analyze_website_summarises_the_page(monkeypatch):
@@ -150,6 +164,18 @@ def test_generate_report_writes_html_and_pdf():
     html = open(html_path, encoding="utf-8").read()
     for part in ("https://example.test", "Inputs found: 2", "TC-1 valid login", "test('x')"):
         assert part in html
+    with open(pdf_path, "rb") as f:
+        assert f.read(5) == b"%PDF-"
+
+
+def test_report_handles_markup_characters():
+    # ReportLab reads Paragraph text as markup: these used to stop the PDF build
+    cases = "TC-1: age < 18 is refused\nTC-2: name 'Tom & Jerry' is kept\nTC-3: <script> is shown as text"
+    code = "const users: Array<string> = [];"
+    html_path, pdf_path = generate_report("https://example.test/?a=1&b=2", "Inputs found: 1", cases, code)
+    html = open(html_path, encoding="utf-8").read()
+    assert "age &lt; 18" in html and "Tom &amp; Jerry" in html and "&lt;script&gt;" in html and "<script>" not in html
+    assert "Array&lt;string&gt;" in html
     with open(pdf_path, "rb") as f:
         assert f.read(5) == b"%PDF-"
 

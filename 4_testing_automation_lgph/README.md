@@ -9,7 +9,7 @@ The steps are wired together as a LangGraph workflow.
 
 **Measured** (one run on a public demo login page):
 - From one URL: **10 test cases** (functional, negative and edge), **10 Playwright tests in about 200 lines of TypeScript**, a full-page screenshot, and an HTML and PDF report.
-- **Quality:** 12 tests (the whole flow with a fake LLM and a fake browser, plus the evaluation's checks) run in CI on every push.
+- **Quality:** 14 tests (the whole flow with a fake LLM and a fake browser, plus the evaluation's checks) run in CI on every push.
 
 **Evaluated** on 4 public practice sites, by running what it generates against the live sites (see [Evaluation](#evaluation)):
 - **37 of 40 generated Playwright tests passed against the real pages (92.5%)**, up from 31 of 39 (79%) in the first run: 10 of 10 on two sites, 9 of 10 and 8 of 10 on the others. Every generated suite loaded and opened the right site.
@@ -30,15 +30,15 @@ About **3.5 hours saved per page (around 75%)**. The generated script still need
 
 ```
 analyze ──► testcases ──► code ──► report ──► END
-   └──────────(if summary starts with "Simple")──┘
+   └──(no inputs or buttons: skip the test cases)──┘
 ```
 
 | Node | File | What it does |
 |---|---|---|
 | `analyze` | [agents/website_analyzer.py](agents/website_analyzer.py) | Opens the URL in headless Chromium (1440×900), takes a full-page screenshot (`reports/homepage.png`), counts `<input>` and `<button>` elements, and lists every form control and button with its id, name, `data-test` and placeholder. It then submits the first form twice, once empty and once with wrong values in every text field, and records the messages that appear and whether the URL changed. All of this, plus the first 3,000 characters of page text, goes into `website_summary`. **Note:** it really clicks the form's submit button, so point it only at pages where that's harmless (a test or staging site). |
 | `testcases` | [agents/test_case_generator.py](agents/test_case_generator.py) | Asks Gemini for 10 functional, negative and edge test cases based on the summary. |
-| `code` | [agents/playwright_generator.py](agents/playwright_generator.py) | Asks Gemini to turn the test cases into Playwright **TypeScript** test code, with the page summary: use the listed selectors, and assert an exact message only if it was seen on the page. |
-| `report` | [report_generator.py](report_generator.py) | Writes `reports/test_report.html` (URL, analysis, test cases, code) and `reports/test_report.pdf` (URL and test cases). |
+| `code` | [agents/playwright_generator.py](agents/playwright_generator.py) | Asks Gemini to turn the test cases into Playwright **TypeScript** test code, with the page summary: use the listed selectors, and assert an exact message only if it was seen on the page. A page with no inputs and no buttons skips `testcases` (the analyzer sets `is_simple`), so here it writes smoke tests instead: the page loads, its title, headings and links. |
+| `report` | [report_generator.py](report_generator.py) | Writes `reports/test_report.html` (URL, analysis, test cases, code) and `reports/test_report.pdf` (URL and test cases). The text is escaped for each format, so `<`, `>` and `&` in a test case or in the code show as text, and the PDF keeps the line breaks. |
 
 - [graph.py](graph.py) builds the graph and sets up the LLM (`gemini-2.5-flash`, temperature 0).
 - [state.py](state.py) defines the shared `TestState` passed between nodes.
@@ -119,6 +119,4 @@ Limits: four pages, all small login or to-do pages, one run each. Gemini's answe
 
 ## Known limitations
 
-- The `"Simple"` shortcut in `route_after_analyze` never fires, because the summary always starts with the URL line. Every run goes through `testcases`.
 - The generated script is TypeScript, so you run it with Node's `@playwright/test`, not the Python Playwright installed here.
-- The PDF is built with ReportLab `Paragraph`, which reads its text as markup. Test cases that contain `<`, `>` or `&` can break the PDF build, and line breaks are not kept.

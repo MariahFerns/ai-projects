@@ -29,7 +29,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install ruff==0.17.6 pytest
+      # pytest, plus what app.py imports for tests/test_apps.py (not the RAG stack of app2/app3)
+      - run: pip install ruff==0.17.6 pytest streamlit langgraph langchain-groq python-dotenv
       # Errors only (syntax errors, undefined names, unused imports): the code style isn't enforced
       - run: ruff check --select E9,F63,F7,F82,F401 .
       - run: python -m pytest -q tests

@@ -112,6 +112,9 @@ def analyze_website(state):
 
         browser.close()
 
+    # a page with nothing to type into or click goes straight to the code step (graph.route_after_analyze)
+    state["is_simple"] = inputs == 0 and buttons == 0
+
     # create state, restrict to 3000 characters of page text
     state["website_summary"] = f"""
                                 URL: {url}

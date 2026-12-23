@@ -87,6 +87,12 @@ def get_risk(score):
         return "LOW"
 
 
+def next_step(risk):
+    """Where the graph goes after scoring: HIGH to a person ("hitl"), the rest to the end.
+    The names are the keys of the apps' edge maps; app.py once returned "HITL" and crashed on HIGH risk."""
+    return "hitl" if risk == "HIGH" else "end"
+
+
 def explain_prompt(text, risk, score, context=""):
     """The prompt behind the dashboard's Explain button (app2.py, app3.py), also used by eval/evaluate.py --llm."""
     return f"""You are a fraud analyst.

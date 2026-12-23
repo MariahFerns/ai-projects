@@ -23,7 +23,7 @@ There are three versions, each building on the previous one:
 - **12 of 20 cleared as LOW (60%), 2 MEDIUM, 6 HIGH.** A person reviews 6 transactions instead of 20: **70% fewer manual reviews**.
 - **The 6 escalated transactions carry 72% of the money** (13.6 lakh of 18.75 lakh INR), so review time goes where the exposure is.
 - **One click explains any transaction** in plain words, with similar past transactions as context (RAG).
-- **Quality:** 41 tests (the scoring rules and the evaluation script) and the rules evaluation run in CI on every push.
+- **Quality:** 46 tests (the scoring rules, the evaluation script and the apps' routing and Explain display) and the rules evaluation run in CI on every push.
 
 **Evaluated** on labelled transactions (see [Evaluation](#evaluation)):
 - **Every fraud is now flagged MEDIUM or HIGH, and every escalation is a real fraud**, on both the 60-transaction set and a 40-transaction held-out set written before the rules changed. The first version flagged half the frauds and escalated 17%.
@@ -151,11 +151,6 @@ What's still weak:
 The Explain button follows the risk level it's given: for a missed fraud scored LOW it says "approve". It explains the rules' verdict well. It isn't a second check. Its 12 answers were re-run on the new scores: the action matched the risk level 12 of 12 times, all three sections every time.
 
 Limits: both sets are small and written by the same person who wrote the rules, so the held-out set is a weak hold-out (different wording, same author). 40% fraud is far more than a real stream (well under 1%), so precision here is higher than it would be in production. The explanation check reads the recommended action for the expected words (approve / review / escalate, ignoring "no escalation required"). It doesn't judge whether the reasons given are right.
-
-## Known issues
-
-- In `app.py`, `route()` returns `"HITL"` but the edge map uses `"hitl"`, so a HIGH-risk transaction raises an error. `app2.py` and `app3.py` fix this.
-- In the "Explain" output, a click only shows the explanation until the page reruns. It is saved in session state but not displayed again.
 
 ## Notes: making RAG useful
 

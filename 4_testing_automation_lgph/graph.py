@@ -43,7 +43,9 @@ builder.add_node("code", code_node)
 builder.add_node("report", report_node)
 
 def route_after_analyze(state):
-    if state["website_summary"].startswith("Simple"):
+    # a flag set by the analyzer, not a word in the summary: the summary always starts with the URL line, so the
+    # old check (summary starts with "Simple") never fired
+    if state.get("is_simple"):
         return "code"
     else:
         return "testcases"

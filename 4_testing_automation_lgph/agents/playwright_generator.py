@@ -1,4 +1,10 @@
+NO_TEST_CASES = ("(none: the page has no inputs or buttons. Write smoke tests: the page loads, "
+                 "and its title, main headings and links are visible)")
+
+
 def generate_playwright_code(state, llm):
+    # a simple page skips the test-case step (graph.route_after_analyze), so there may be none
+    test_cases = state.get("test_cases") or NO_TEST_CASES
     prompt = f"""
             Generate Playwright TypeScript test code for these test cases.
 
@@ -6,7 +12,7 @@ def generate_playwright_code(state, llm):
             {state["website_summary"]}
 
             Test Cases: 
-            {state["test_cases"]}  
+            {test_cases}
 
             Rules:
             - Open the exact URL above.
