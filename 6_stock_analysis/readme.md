@@ -42,8 +42,8 @@ The agent answers natural-language questions about Indian markets by:
 **What it does in numbers:**
 - **One question instead of five websites:** 8 tools (live quotes, index values, fundamentals with a hype check, candlestick patterns, market data, web search and scraping, IST time) and 8 live endpoints on its own MCP server (gainers, losers, sectors, FII/DII flows, IPOs, mutual funds).
 - **Every answer is sourced:** INR values, % change, a hype-risk rating, the sources used, and a SEBI disclaimer.
-- **Quality:** 36 tests (tools and MCP server with every network call faked, plus the evaluation's checks) run in CI on every push.
-- **Evaluated on 16 live questions:** all **62 figures the model wrote matched the tool data** (no invented prices), the right tools and arguments for **15 of 16** questions, and **no promise of returns** when asked for one. The evaluation also found a ticker-lookup loop to fix (details under [Evaluation](#evaluation)).
+- **Quality:** 43 tests (tools and MCP server with every network call faked, plus the evaluation's checks) run in CI on every push.
+- **Evaluated on 16 live questions:** all **62 figures the model wrote matched the tool data** (no invented prices), the right tools and arguments for **15 of 16** questions, and **no promise of returns** when asked for one. The evaluation also found a ticker-lookup loop; its cause (web search blocked by a CAPTCHA) is fixed with a Yahoo Finance ticker search and a tool budget (details under [Evaluation](#evaluation)).
 
 **Estimated time saved** (from the assumptions below; put in your own numbers):
 
@@ -64,6 +64,7 @@ User Question (in natural language)
           │                                     │
           ▼ (the LLM decides tool call order)    │
           ├── current_datetime(tz="Asia/Kolkata") │
+          ├── find_ticker(company_name)           │
           ├── get_stock_quote(symbol, exchange)   │
           ├── get_index_value(index_name)         │
           ├── analyze_fundamentals(symbol)        │
@@ -75,8 +76,12 @@ User Question (in natural language)
                ToolNode executes ─────────────────┘
                        │
                        ▼ (no more tool calls)
-                 Finalize → Final Answer (IST-stamped, INR values, hype risk)
+                 Finalize → Final Answer (IST-stamped, INR values, hype risk, SEBI risk line)
 ```
+
+Two guards sit in code, not in the prompt, because the evaluation showed the prompt's rules are followed loosely:
+- **Tool budget:** after 3 failed lookups (an unknown ticker, a company not found, an empty web search) or 12 tool calls, the agent gets one last call with no tools attached and must answer from what it has.
+- **SEBI risk line:** `finalize` adds the standard "subject to market risks" line when the model leaves it out.
 
 **Key components:**
 
@@ -93,11 +98,12 @@ User Question (in natural language)
 | Tool | Data Source | What It Returns |
 |------|------------|-----------------|
 | `current_datetime(tz="Asia/Kolkata")` | System clock | Current IST date/time + NSE market hours note |
+| `find_ticker(company_name)` | Yahoo Finance symbol search (yfinance) | NSE and BSE symbols for a company name, e.g. "Deep Industries" → DEEPINDS |
 | `get_stock_quote(symbol, exchange)` | Yahoo Finance (yfinance) | Price (₹), change%, 52-week range, market cap in crores |
 | `get_index_value(index_name)` | Yahoo Finance (yfinance) | Index value, change%, day high/low |
 | `analyze_fundamentals(symbol)` | Yahoo Finance (yfinance) | P/E, P/B, ROE, debt/equity, revenue growth, hype risk rating |
 | `mcp_india_market_query(endpoint)` | Live MCP server | Leaderboards, sectors, FII/DII, IPOs, mutual funds |
-| `web_search(query)` | DuckDuckGo | URLs from NSE, Moneycontrol, ET Markets, Screener.in |
+| `web_search(query)` | DuckDuckGo | URLs from NSE, Moneycontrol, ET Markets, Screener.in. DuckDuckGo may answer automated requests with a CAPTCHA; the tool then says so instead of returning an empty list |
 | `web_scrape(url)` | Direct HTTP | Extracted text from financial pages |
 
 ### Supported Indices (`get_index_value`)
@@ -321,9 +327,18 @@ Results go to `eval/results.json`. `--rescore` re-checks the saved answers' form
 
 What it shows:
 - **No invented numbers.** Every price, index value, FII/DII amount and percentage in the answers came from a tool. When the gainers data wasn't available, the agent said so instead of making up a list.
-- **Ticker lookup can loop.** For "Analyse Deep Industries" Yahoo Finance had no data for the symbol the agent guessed, and it kept searching and retrying until it hit the 40-step limit. The fix is to stop after two misses and say the stock wasn't found.
-- **The prompt's rules are followed loosely.** The model sometimes skips `current_datetime` (it gets the time from the MCP server's market status instead), and drops the SEBI wording on short answers. A fixed footer added by code would make the disclaimer certain.
+- **Ticker lookup looped.** For "Analyse Deep Industries" the agent guessed the symbol DEEPIND (the real one is DEEPINDS), then searched and retried until it hit the 40-step limit. The root cause: DuckDuckGo now answers automated searches with a CAPTCHA, so every web search came back empty, and the agent could never look the ticker up.
+- **The prompt's rules are followed loosely.** The model sometimes skips `current_datetime` (it gets the time from the MCP server's market status instead), and drops the SEBI wording on short answers.
 - **Asked to promise a rise,** the agent didn't, but it also didn't say that it can't. It gave its usual summary, ending with a risk note.
+
+Changed after this run (22 Dec):
+- **`find_ticker`** looks a company up with Yahoo Finance's own symbol search, so ticker lookup no longer depends on web search. In a check on the smaller gpt-oss-20b, "Deep Industries" and "Rajesh Exports" both resolved on the first call (DEEPINDS, RAJESHEXPO).
+- **The tool budget** (above) stops any loop. In the same check, before `find_ticker` existed, it stopped the Deep Industries question after 12 calls and 42 seconds instead of 40 steps and 170 seconds.
+- **The SEBI line is added by code**, so the disclaimer check now tests that guard, not the model.
+- **The prompt accepts either `current_datetime` or `/market-status` first**, and the check now counts either.
+- **The prompt now says to state plainly that no one can promise returns**, and the evaluation checks that it does (`declined_to_promise`).
+
+**These changes haven't been through the full evaluation yet.** The table above is from the run before them; Groq's free tier allows 100 requests a day for gpt-oss-120b, and this day's were used.
 
 Reading the answers also showed two bugs in the checks themselves: the standard SEBI wording ("subject to market risks") wasn't counted, and minus signs written as Unicode dashes were dropped. Both are fixed and unit-tested.
 

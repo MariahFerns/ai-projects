@@ -2,15 +2,15 @@
   "model": "gemini-2.5-flash",
   "summary": {
     "sites": 4,
-    "sites_with_10_test_cases": 3,
+    "sites_with_10_test_cases": 4,
     "sites_with_negative_and_edge_cases": 4,
     "sites_where_code_loads": 4,
     "sites_where_code_opens_the_right_site": 4,
-    "tests_generated": 39,
-    "tests_passed": 31,
-    "pass_rate": 0.795,
-    "median_seconds_per_site": 92.0,
-    "mean_tokens_per_site": 4058
+    "tests_generated": 40,
+    "tests_passed": 37,
+    "pass_rate": 0.925,
+    "median_seconds_per_site": 25.8,
+    "mean_tokens_per_site": 4897
   },
   "sites": [
     {
@@ -23,12 +23,12 @@
       "opens_the_right_site": true,
       "code_loads": true,
       "tests_generated": 10,
-      "tests_passed": 10,
-      "tests_failed": 0,
+      "tests_passed": 8,
+      "tests_failed": 2,
       "load_errors": [],
       "report_written": true,
-      "seconds": 92.0,
-      "tokens": 4123
+      "seconds": 1062.8,
+      "tokens": 4564
     },
     {
       "site": "saucedemo",
@@ -40,12 +40,12 @@
       "opens_the_right_site": true,
       "code_loads": true,
       "tests_generated": 10,
-      "tests_passed": 4,
-      "tests_failed": 6,
+      "tests_passed": 10,
+      "tests_failed": 0,
       "load_errors": [],
       "report_written": true,
-      "seconds": 89.8,
-      "tokens": 3855
+      "seconds": 25.8,
+      "tokens": 4851
     },
     {
       "site": "todomvc",
@@ -57,29 +57,29 @@
       "opens_the_right_site": true,
       "code_loads": true,
       "tests_generated": 10,
-      "tests_passed": 9,
-      "tests_failed": 1,
+      "tests_passed": 10,
+      "tests_failed": 0,
       "load_errors": [],
       "report_written": true,
-      "seconds": 101.8,
-      "tokens": 4354
+      "seconds": 19.3,
+      "tokens": 4916
     },
     {
       "site": "practice-login",
       "url": "https://practicetestautomation.com/practice-test-login/",
-      "test_cases": 9,
+      "test_cases": 10,
       "has_negative_cases": true,
       "has_edge_cases": true,
       "code_blocks": 1,
       "opens_the_right_site": true,
       "code_loads": true,
-      "tests_generated": 9,
-      "tests_passed": 8,
+      "tests_generated": 10,
+      "tests_passed": 9,
       "tests_failed": 1,
       "load_errors": [],
       "report_written": true,
-      "seconds": 22.7,
-      "tokens": 3898
+      "seconds": 15.1,
+      "tokens": 5257
     }
   ]
 }

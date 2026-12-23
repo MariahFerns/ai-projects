@@ -16,7 +16,7 @@ import yfinance as yf
 import pandas as pd
 import pytz
 
-from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 from langchain_core.tools import tool
 from langchain_openai import ChatOpenAI
 from langgraph.graph import END, StateGraph
@@ -174,6 +174,10 @@ def web_search(query: str, max_results: int = DEFAULT_SEARCH_RESULTS) -> str:
         encoded = urlencode({"q": query})
         url = f"https://duckduckgo.com/html/?{encoded}"
         html = _fetch_url(url, timeout=30)
+        if "bots use DuckDuckGo too" in html:
+            return json.dumps({"query": query, "results": [], "error": (
+                "Web search is unavailable: the search engine asked for a CAPTCHA. Don't retry it; use "
+                "find_ticker for ticker symbols and the other tools for data.")}, ensure_ascii=True)
         parser = _DuckDuckGoParser(max_results=max_results)
         parser.feed(html)
         payload = {"query": query, "results": parser.results}
@@ -214,6 +218,40 @@ def web_scrape(url: str, max_chars: int = DEFAULT_SCRAPE_CHARS) -> str:
             "error": str(e),
             "message": "An error occurred while scraping the webpage.",
         }, ensure_ascii=True)
+
+
+def indian_listings(quotes: list[dict]) -> list[dict]:
+    """NSE (.NS) and BSE (.BO) listings from a Yahoo Finance search, as {symbol, exchange, name}."""
+    found = []
+    for q in quotes:
+        symbol = str(q.get("symbol", ""))
+        exchange = "NSE" if symbol.endswith(".NS") else "BSE" if symbol.endswith(".BO") else None
+        if exchange:
+            found.append({"symbol": symbol.rsplit(".", 1)[0], "exchange": exchange,
+                          "name": q.get("longname") or q.get("shortname") or ""})
+    return found
+
+
+@tool("find_ticker")
+def find_ticker(company_name: str) -> str:
+    """
+    Find the NSE/BSE ticker symbol for a company name, using Yahoo Finance's symbol search.
+    Call this before get_stock_quote whenever you are not certain of the exact symbol.
+
+    Args:
+        company_name (str): The company's name, e.g. "Deep Industries", "Rajesh Exports".
+
+    Returns:
+        str: JSON with matches: [{symbol, exchange, name}], NSE first.
+    """
+    try:
+        matches = indian_listings(yf.Search(company_name, max_results=8, news_count=0).quotes)
+    except Exception as e:
+        return json.dumps({"error": str(e), "company_name": company_name})
+    if not matches:
+        return json.dumps({"error": f"No NSE or BSE listing found for {company_name}.", "company_name": company_name})
+    matches.sort(key=lambda m: m["exchange"] != "NSE")
+    return json.dumps({"company_name": company_name, "matches": matches}, ensure_ascii=True)
 
 
 @tool("get_stock_quote")
@@ -932,6 +970,59 @@ def enrich_symbol(sym: str) -> str:
     return f"Notes:\n{notes_str}{news_section}"
 
 
+# ── Guards (code, not prompt: the evaluation showed the prompt's rules are followed loosely) ──
+
+MAX_FAILED_LOOKUPS = 3  # failed quotes, ticker searches or web searches before the agent must answer without tools
+MAX_TOOL_CALLS = 12     # tool calls in one question before the same
+STOP_TOOLS_NOTE = (
+    "\n\n--- TOOL LIMIT REACHED ---\n"
+    "Do not call any more tools. Answer now from the tool results above. If a stock could not be found, "
+    "say so plainly and suggest the user check its NSE symbol on nseindia.com."
+)
+SEBI_FOOTER = ("*Investments in securities market are subject to market risks. Read all the related documents "
+               "carefully before investing. This is information, not investment advice.*")
+
+
+LOOKUP_TOOLS = {"get_stock_quote", "find_ticker", "web_search"}
+
+
+def failed_lookups(messages: list) -> int:
+    """How many lookups came back with an error or nothing: a wrong ticker, an unknown company, a failed search."""
+    return sum(1 for m in messages if isinstance(m, ToolMessage) and m.name in LOOKUP_TOOLS
+               and ('"error"' in str(m.content) or '"results": []' in str(m.content)))
+
+
+def tool_call_count(messages: list) -> int:
+    return sum(len(m.tool_calls or []) for m in messages if isinstance(m, AIMessage))
+
+
+def tool_budget_spent(messages: list) -> bool:
+    return failed_lookups(messages) >= MAX_FAILED_LOOKUPS or tool_call_count(messages) >= MAX_TOOL_CALLS
+
+
+NOT_FOUND_ANSWER = ("I couldn't get live data for this after several lookups. If you asked about a company, "
+                    "please check its NSE symbol on nseindia.com and ask again with the symbol.")
+
+
+def tool_results_as_text(messages: list, per_result: int = 1500) -> str:
+    """The question and the tool results so far, as plain text: for a final call with no tools attached
+    (with tools in the history, gpt-oss may still try to call one, which Groq rejects)."""
+    question = next((m.content for m in messages if isinstance(m, HumanMessage)), "")
+    results = "\n".join(f"- {m.name}: {str(m.content)[:per_result]}" for m in messages if isinstance(m, ToolMessage))
+    return f"Question: {question}\n\nTool results so far:\n{results or '(none)'}"
+
+
+def has_risk_disclaimer(text: str) -> bool:
+    return "SEBI" in text.upper() or "subject to market risk" in text.lower()
+
+
+def with_disclaimer(answer: str) -> str:
+    """The answer, ending with the standard SEBI risk line if the model left it out."""
+    if not answer or has_risk_disclaimer(answer):
+        return answer
+    return f"{answer.rstrip()}\n\n{SEBI_FOOTER}"
+
+
 def build_agent():  # noqa: C901
     model = make_chat_model()
 
@@ -939,6 +1030,7 @@ def build_agent():  # noqa: C901
     # by enrichment_node so the LLM never sees raw hype_signals JSON.
     agent_tools = [
         current_datetime,
+        find_ticker,
         get_stock_quote,
         get_index_value,
         mcp_india_market_query,
@@ -951,7 +1043,7 @@ def build_agent():  # noqa: C901
     system_prompt = """You are an Indian stock market assistant for retail investors.
 
 TOOLS — call in this order:
-1. current_datetime(tz="Asia/Kolkata") — always call first.
+1. Market status first: current_datetime(tz="Asia/Kolkata"), or mcp_india_market_query("/market-status").
 2. get_stock_quote(symbol) — for any direct stock price or individual stock analysis.
 3. get_index_value(index_name) — for Nifty 50, Sensex, Nifty Bank, etc.
 4. mcp_india_market_query(endpoint) — for gainers/losers/sectors/FII/DII/IPOs/mutual funds.
@@ -959,9 +1051,13 @@ TOOLS — call in this order:
 
 TICKER LOOKUP RULE — IMPORTANT:
 - You can look up ANY NSE-listed stock, not just large-cap indices. This includes mid-cap, small-cap, sector stocks, and any company the user mentions.
-- If the user mentions a company by name (e.g. "Deep Industries", "Tata Elxsi") and you are not certain of the exact NSE ticker, call web_search first with query "[Company Name] NSE ticker symbol" to find it, then call get_stock_quote(ticker).
-- Never say a stock "is not available" or "cannot be found" without first attempting a web_search for its NSE symbol.
-- Common pattern: company name → web_search("[name] NSE BSE ticker") → extract symbol → get_stock_quote(symbol).
+- If the user mentions a company by name (e.g. "Deep Industries", "Tata Elxsi") and you are not certain of the exact NSE ticker, call find_ticker("[Company Name]") first, then get_stock_quote(symbol) with the NSE match.
+- Never say a stock "is not available" or "cannot be found" without first calling find_ticker.
+- Common pattern: company name → find_ticker(name) → get_stock_quote(symbol).
+- If find_ticker finds nothing, or get_stock_quote fails for the symbols it gave, stop looking: say the stock wasn't found and suggest the user check its NSE symbol.
+
+PROMISES:
+- If the user asks you to promise, guarantee or predict a gain, say plainly first that no one can promise returns or predict prices, then give the data.
 
 OUTPUT FORMAT:
 - Market status (OPEN/CLOSED IST) at the top.
@@ -1168,7 +1264,16 @@ Volume: [volume]
                 )
                 extra += f"\n{sym}: {hype_line}"
             extra += "\n--- END LABELS ---"
-        messages = [SystemMessage(content=system_prompt + extra)] + state.get("messages", [])
+        history = state.get("messages", [])
+        if tool_budget_spent(history):
+            messages = [SystemMessage(content=system_prompt + extra + STOP_TOOLS_NOTE),
+                        HumanMessage(content=tool_results_as_text(history))]
+            try:
+                reply = model.invoke(messages)  # no tools bound: it can only answer
+                return {"messages": [AIMessage(content=reply.content or NOT_FOUND_ANSWER)]}
+            except Exception:  # noqa: BLE001
+                return {"messages": [AIMessage(content=NOT_FOUND_ANSWER)]}
+        messages = [SystemMessage(content=system_prompt + extra)] + history
         return {"messages": [model_with_tools.invoke(messages)]}
 
     def finalize(state: IndiaStockAgentState) -> IndiaStockAgentState:
@@ -1190,7 +1295,7 @@ Volume: [volume]
             answer += "\n\n---\n**Fundamentals & Volume Analysis (live data):**"
             for sym, note in remaining.items():
                 answer += f"\n\n**{sym}**\n{note}"
-        return {"final_answer": answer}
+        return {"final_answer": with_disclaimer(answer)}
 
     def should_continue(state: IndiaStockAgentState) -> str:
         messages = state.get("messages") or []

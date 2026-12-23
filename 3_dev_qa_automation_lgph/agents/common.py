@@ -4,9 +4,8 @@ import config
 
 
 def save_output(jira_key: str, filename: str, text: str) -> str:
-    out_dir = config.OUTPUTS_DIR / jira_key
-    out_dir.mkdir(parents=True, exist_ok=True)
-    path = out_dir / filename
+    path = config.OUTPUTS_DIR / jira_key / filename
+    path.parent.mkdir(parents=True, exist_ok=True)  # filename may have a folder in it ("scripts/...")
     path.write_text(text, encoding="utf-8")
     return str(path)
 

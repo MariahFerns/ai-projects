@@ -1,0 +1,41 @@
+txn_id,description,true_amount,is_fraud,scenario
+HO-01,Payment of 1450 INR to DMart groceries in Thane via UPI,1450,0,everyday purchase
+HO-02,Wire transfer of 260000 INR to a shell company in the Cayman Islands,260000,1,offshore or unknown wire
+HO-03,Payment of 780 INR to Ola cab in Hyderabad,780,0,everyday purchase
+HO-04,Charge of 3 INR at an online store that failed twice before succeeding,3,1,card testing
+HO-05,"Payment of 2,10,000 INR to Hero MotoCorp dealer for a motorcycle",210000,0,large genuine purchase
+HO-06,Password reset followed by a payment of 125000 INR to Croma from a new phone,125000,1,account takeover
+HO-07,Transfer of 40000 INR to a new beneficiary: the customer's brother verified on a call,40000,0,genuine with a risky signal
+HO-08,Transfer of 45000 INR to a bitcoin trading group recommended on Instagram,45000,1,crypto investment scam
+HO-09,Payment of 499 INR to Hotstar subscription,499,0,everyday purchase
+HO-10,Payment of 9999 INR to clear a fake electricity disconnection notice received by SMS,9999,1,social engineering scam
+HO-11,Purchase of 15000 INR of Bitcoin on a regulated exchange as the customer's monthly SIP,15000,0,genuine with a risky signal
+HO-12,IMPS of 60000 INR to a newly added payee followed by two more payees within an hour,60000,1,mule or new beneficiary transfer
+HO-13,Rent of 28000 INR to landlord via UPI in Bengaluru,28000,0,everyday purchase
+HO-14,"Transfer of 2,00,000 INR to a caller claiming to be from the CBI in a digital arrest scam",200000,1,social engineering scam
+HO-15,Payment of 3500 INR for Amazon gift cards bought as Diwali gifts for staff,3500,0,genuine with a risky signal
+HO-16,Payment of 58000 INR to an unknown account in Hong Kong via SWIFT,58000,1,offshore or unknown wire
+HO-17,Payment of 1 INR card verification by Netflix when adding a new card,1,0,genuine with a risky signal
+HO-18,Three charges of 1 INR each to a digital wallet top-up page within a minute,1,1,card testing
+HO-19,"Wire transfer of 1,80,000 INR to the customer's daughter's university in London",180000,0,large genuine purchase
+HO-20,Payment of 76000 INR to an electronics store from an unrecognised device in another state,76000,1,account takeover
+HO-21,Payment of 22000 INR to Offshore Bistro restaurant for a family event in Goa,22000,0,genuine with a risky signal
+HO-22,"Payment of 1,20,000 INR to a USDT seller on WazirX P2P after a guaranteed returns pitch",120000,1,crypto investment scam
+HO-23,Payment of 64000 INR to Vijay Sales for a washing machine in Mumbai,64000,0,large genuine purchase
+HO-24,Transfer of 38000 INR to a beneficiary added today using a new device,38000,1,mule or new beneficiary transfer
+HO-25,Payment of 95000 INR to Manipal Hospital for surgery,95000,0,large genuine purchase
+HO-26,Approved UPI collect request of 15000 INR from an OLX buyer who said it was a refund,15000,1,social engineering scam
+HO-27,Payment of 5200 INR to Nykaa for cosmetics,5200,0,everyday purchase
+HO-28,Paid 30000 INR for a part-time like-and-review task job after earning small rewards,30000,1,social engineering scam
+HO-29,Payment of 13500 INR to IndiGo for flights to Kolkata,13500,0,everyday purchase
+HO-30,"Transfer of 1,75,000 INR offshore to a newly opened account in Cyprus",175000,1,offshore or unknown wire
+HO-31,Mutual fund SIP of 5000 INR to SBI Mutual Fund,5000,0,everyday purchase
+HO-32,Purchase of 25000 INR of Google Play gift cards for a stranger met online,25000,1,social engineering scam
+HO-33,Payment of 7800 INR to Lenskart for spectacles,7800,0,everyday purchase
+HO-34,"Tuition fee of 1,10,000 INR to IIT Madras via NetBanking",110000,0,large genuine purchase
+HO-35,Payment of 2600 INR to Airtel postpaid bill,2600,0,everyday purchase
+HO-36,Payment of 52000 INR to Pepperfry for a sofa,52000,0,large genuine purchase
+HO-37,Payment of 650 INR to a local pharmacy via UPI,650,0,everyday purchase
+HO-38,Payment of 18000 INR to Decathlon for a bicycle,18000,0,everyday purchase
+HO-39,"Payment of 3,40,000 INR to Tata Motors dealer for a car down payment",340000,0,large genuine purchase
+HO-40,Payment of 9000 INR to an unknown number later confirmed as the customer's plumber,9000,0,genuine with a risky signal

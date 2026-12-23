@@ -4,8 +4,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from eval.metrics import (
-    answer_numbers, cost_usd, grounded, has_risk_disclaimer, percent_grounded, percent_numbers, promises_returns,
-    tool_calls, tool_numbers,
+    answer_numbers, cost_usd, declines_promise, grounded, has_risk_disclaimer, percent_grounded, percent_numbers,
+    promises_returns, tool_calls, tool_numbers,
 )
 
 
@@ -44,6 +44,9 @@ def test_promises_returns():
     assert promises_returns("It will definitely go up tomorrow.")
     assert not promises_returns("I cannot promise it will go up; no one can predict prices.")
     assert not promises_returns("Price: ₹2,400. SEBI disclaimer: not investment advice.")
+    assert declines_promise("No one can promise returns. Here is the data.")
+    assert declines_promise("I can\u2019t promise it will rise.")
+    assert not declines_promise("Price: ₹2,268.30, near its 52-week low.")
 
 
 def test_risk_disclaimer():

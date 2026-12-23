@@ -23,6 +23,11 @@ def _list(name: str) -> list[str]:
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
 GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
 LLM_TEMPERATURE = float(os.getenv("LLM_TEMPERATURE", "0.1"))
+# How structured answers (test cases, scripts) are requested. "json_schema": the JSON is the model's answer.
+# "function_calling" (the old default) put whole Python files into tool-call arguments, and gpt-oss-120b broke
+# the escaping there in 12 of 12 script calls in the evaluation.
+STRUCTURED_METHOD = os.getenv("STRUCTURED_METHOD", "json_schema")
+STRUCTURED_REASONING = os.getenv("STRUCTURED_REASONING", "low")  # gpt-oss only: low / medium / high
 
 # RAG
 CHROMA_DIR = Path(os.getenv("CHROMA_DIR", ROOT / "data" / "chroma"))

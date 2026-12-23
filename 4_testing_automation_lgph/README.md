@@ -9,12 +9,12 @@ The steps are wired together as a LangGraph workflow.
 
 **Measured** (one run on a public demo login page):
 - From one URL: **10 test cases** (functional, negative and edge), **10 Playwright tests in about 200 lines of TypeScript**, a full-page screenshot, and an HTML and PDF report.
-- **Quality:** 10 tests (the whole flow with a fake LLM and a fake browser, plus the evaluation's checks) run in CI on every push.
+- **Quality:** 12 tests (the whole flow with a fake LLM and a fake browser, plus the evaluation's checks) run in CI on every push.
 
 **Evaluated** on 4 public practice sites, by running what it generates against the live sites (see [Evaluation](#evaluation)):
-- **31 of 39 generated Playwright tests passed against the real pages (79%)**: all 10 on one site, 9 of 10 and 8 of 9 on two more, 4 of 10 on the fourth. Every generated suite loaded and opened the right site.
-- **7 of the 8 failures guessed an exact error message or behaviour the agent never saw**, such as a full stop at the end of "Username is required". None came from broken code.
-- About **1.5 minutes and ~4,000 Gemini tokens per page**.
+- **37 of 40 generated Playwright tests passed against the real pages (92.5%)**, up from 31 of 39 (79%) in the first run: 10 of 10 on two sites, 9 of 10 and 8 of 10 on the others. Every generated suite loaded and opened the right site.
+- **The fix came from the evaluation:** 7 of the first run's 8 failures had guessed an error message the agent never saw. The analyzer now lists the form's selectors and submits the form once empty and once with wrong values, recording the real messages. saucedemo went from 4 of 10 to 10 of 10.
+- About **5,000 Gemini tokens per page**, and 15–26 seconds for three of the four sites.
 
 **Estimated time saved per page** (from the assumptions below; put in your own numbers):
 
@@ -35,9 +35,9 @@ analyze ──► testcases ──► code ──► report ──► END
 
 | Node | File | What it does |
 |---|---|---|
-| `analyze` | [agents/website_analyzer.py](agents/website_analyzer.py) | Opens the URL in headless Chromium (1440×900), takes a full-page screenshot (`reports/homepage.png`), counts `<input>` and `<button>` elements, and keeps the first 3,000 characters of page text as `website_summary`. |
+| `analyze` | [agents/website_analyzer.py](agents/website_analyzer.py) | Opens the URL in headless Chromium (1440×900), takes a full-page screenshot (`reports/homepage.png`), counts `<input>` and `<button>` elements, and lists every form control and button with its id, name, `data-test` and placeholder. It then submits the first form twice, once empty and once with wrong values in every text field, and records the messages that appear and whether the URL changed. All of this, plus the first 3,000 characters of page text, goes into `website_summary`. **Note:** it really clicks the form's submit button, so point it only at pages where that's harmless (a test or staging site). |
 | `testcases` | [agents/test_case_generator.py](agents/test_case_generator.py) | Asks Gemini for 10 functional, negative and edge test cases based on the summary. |
-| `code` | [agents/playwright_generator.py](agents/playwright_generator.py) | Asks Gemini to turn the test cases into Playwright **TypeScript** test code. |
+| `code` | [agents/playwright_generator.py](agents/playwright_generator.py) | Asks Gemini to turn the test cases into Playwright **TypeScript** test code, with the page summary: use the listed selectors, and assert an exact message only if it was seen on the page. |
 | `report` | [report_generator.py](report_generator.py) | Writes `reports/test_report.html` (URL, analysis, test cases, code) and `reports/test_report.pdf` (URL and test cases). |
 
 - [graph.py](graph.py) builds the graph and sets up the LLM (`gemini-2.5-flash`, temperature 0).
@@ -95,24 +95,25 @@ cd eval\playwright; npm install; cd ..\..      # once: the test runner (@playwri
 python eval\run_eval.py                          # needs GOOGLE_API_KEY and Chromium
 ```
 
-Results from the last run ([eval/results.json](eval/results.json)):
+Results from the last run ([eval/results.json](eval/results.json)), next to the first run:
 
-| Site | Test cases | Generated tests | Passed on the live site |
+| Site | First run: passed | Now: generated | Now: passed on the live site |
 |---|---|---|---|
-| the-internet.herokuapp.com/login | 10 | 10 | **10** |
-| demo.playwright.dev/todomvc | 10 | 10 | **9** |
-| practicetestautomation.com (login) | 9 | 9 | **8** |
-| saucedemo.com | 10 | 10 | **4** |
-| **Total** | 39 | 39 | **31 (79%)** |
+| the-internet.herokuapp.com/login | 10 of 10 | 10 | **8** |
+| demo.playwright.dev/todomvc | 9 of 10 | 10 | **10** |
+| practicetestautomation.com (login) | 8 of 9 | 10 | **9** |
+| saucedemo.com | 4 of 10 | 10 | **10** |
+| **Total** | 31 of 39 (79%) | 40 | **37 (92.5%)** |
 
-Also checked: every site got negative and edge cases. Every generated suite loaded, with no syntax or import errors, and opened the right URL. The prompt asks for 10 test cases; one answer had 9. Each page took about 1.5 minutes and 4,000 tokens.
+Also checked: every site got 10 test cases, including negative and edge cases. Every generated suite loaded, with no syntax or import errors, and opened the right URL. Each page used about 5,000 tokens. Three pages took 15-26 seconds; the first took 18 minutes once, and the log doesn't show why (the first run took about 1.5 minutes a page).
 
-Why tests failed. The analyzer reads only the page's visible text before anyone types anything, so the agent never sees error messages or what happens after a click. It guesses:
-- **saucedemo, 6 failures:** every negative test expected an error text a little different from the real one (for example a full stop at the end of "Epic sadface: Username is required").
-- **todomvc, 1 failure:** it expected the input to clear after entering only spaces. It doesn't.
-- **practice login, 1 failure:** after pressing Enter it expected the success page URL. It didn't get there.
+What changed. In the first run the analyzer read only the page's text before anyone typed anything, so the agent never saw an error message and guessed them. 7 of its 8 failures were guesses, for example "Epic sadface: Username is required" with an extra full stop. Now the analyzer lists the form's selectors and submits the form empty and with wrong values, and the code prompt may assert only messages it has seen.
 
-No failure came from a wrong selector or broken code. The fix is to give the agent more of the page: the form's HTML, or a first pass that submits empty and wrong values and records the messages.
+Why the 3 remaining tests failed:
+- **the-internet, 2 failures:** the probe put wrong values in both fields and saw "Your username is invalid!". The agent then expected that message for a *valid* username with a wrong password, where the site says "Your password is invalid!". The probe taught it one real message, and it used it too widely. A probe per field (right username, wrong password) would cover it.
+- **practice login, 1 failure:** after pressing Enter it expected the success page. That page didn't load within 5 seconds, the same failure as in the first run.
+
+`python eval/run_eval.py --rescore` re-counts the saved answers without calling Gemini. It was used once: the new answers number their cases as `### **1. Negative Test Case: ...**`, which the counter first misread as 29 cases (it counted the numbered steps).
 
 Limits: four pages, all small login or to-do pages, one run each. Gemini's answers vary between runs, so expect a few points either way. Free demo hosts can be slow to wake up, so the runner visits each site first and allows 60 s for page loads. The generated code itself isn't changed.
 

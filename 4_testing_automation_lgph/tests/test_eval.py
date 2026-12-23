@@ -15,6 +15,9 @@ def test_count_test_cases_by_id_or_numbering():
     assert count_test_cases("### Test Case 1: a\n### Test Case 10: b") == 2
     assert count_test_cases("| 1 | Login works |\n| 2 | Logout works |") == 2
     assert count_test_cases("1. First\n2. Second\n3. Third") == 3
+    # numbered headings win over the numbered steps inside each case
+    assert count_test_cases("### **1. Negative Test Case: empty form**\n1. Open\n2. Submit\n"
+                            "### **2. Edge Test Case: spaces**\n1. Open\n2. Type spaces") == 2
 
 
 def test_case_kinds():

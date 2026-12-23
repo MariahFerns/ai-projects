@@ -2,6 +2,7 @@
 
     python eval/run_eval.py                    # all sites (needs GOOGLE_API_KEY, Chromium, Node)
     python eval/run_eval.py --sites saucedemo  # a subset
+    python eval/run_eval.py --rescore          # re-count the saved answers after a change to the checks (no LLM)
 
 Once: `python -m playwright install chromium`, and `npm install` in eval/playwright/.
 
@@ -129,7 +130,19 @@ def summarise(sites: list[dict]) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--sites", nargs="*", default=list(SITES), choices=list(SITES))
+    parser.add_argument("--rescore", action="store_true", help="re-count test cases from the saved answers (no LLM)")
     args = parser.parse_args()
+    if args.rescore:
+        results = json.loads(RESULTS.read_text(encoding="utf-8"))
+        for s in results["sites"]:
+            cases_text = (WORK / s["site"] / "test_cases.md").read_text(encoding="utf-8")
+            s["test_cases"] = count_test_cases(cases_text)
+            s["has_negative_cases"] = mentions_case_kind(cases_text, "negative")
+            s["has_edge_cases"] = mentions_case_kind(cases_text, "edge")
+        results["summary"] = summarise(results["sites"])
+        RESULTS.write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
+        print(json.dumps(results["summary"], indent=2))
+        return
     from dotenv import load_dotenv
 
     load_dotenv(ROOT / ".env")

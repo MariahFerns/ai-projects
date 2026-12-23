@@ -21,10 +21,14 @@ def code_blocks(markdown: str) -> list[str]:
 
 
 def count_test_cases(text: str) -> int:
-    """Distinct test cases: ids like TC-001 / TC_01 / Test Case 3, or else numbered headings and table rows."""
+    """Distinct test cases: ids like TC-001 / TC_01 / Test Case 3, or else numbered headings, table rows, or
+    numbered lines. Headings come before numbered lines, so the numbered steps inside each case aren't counted."""
     ids = {int(n) for n in re.findall(r"\b(?:TC|Test\s*Case)[\s#:_-]*0*(\d{1,3})\b", text, flags=re.I)}
     if ids:
         return len(ids)
+    headings = re.findall(r"(?m)^\s*#+\s*(?:\*\*)?\s*\d{1,3}[.):]", text)  # "### **1. Negative test case: ..."
+    if headings:
+        return len(headings)
     rows = re.findall(r"(?m)^\|\s*\d+\s*\|", text)
     return len(rows) or len(re.findall(r"(?m)^\s*(?:#+\s*|\*\*)?\d{1,2}[.)]\s", text))
 

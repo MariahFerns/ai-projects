@@ -5,7 +5,7 @@ from __future__ import annotations
 import config
 from agents.common import save_output, sources_summary, test_cases_to_markdown
 from ingestion.code_loader import repo_tree
-from llm import get_llm, render_prompt, revision_block
+from llm import render_prompt, revision_block, structured
 from rag.retriever import format_context, retrieve
 from state import PipelineState, ScriptBundle
 from tools import git_client, runner
@@ -59,7 +59,7 @@ def automation_agent(state: PipelineState) -> dict:
         marker=_marker(key),
         revision=revision_block(previous, state.get("feedback", "")),
     )
-    bundle: ScriptBundle = get_llm().with_structured_output(ScriptBundle).invoke(prompt)
+    bundle: ScriptBundle = structured(ScriptBundle).invoke(prompt)
     files = [f.model_dump() for f in bundle.files]
 
     paths = git_client.write_files(files, previous=state.get("scripts"))

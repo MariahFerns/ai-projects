@@ -1,5 +1,5 @@
 """The evaluation script itself: the labelled set loads, the metrics are computed right, the Explain checks work."""
-from eval.evaluate import check_explanation, confusion, load, recommends_escalation, replay, rule_metrics
+from eval.evaluate import HOLDOUT, check_explanation, confusion, load, recommends_escalation, replay, rule_metrics
 
 
 def test_labelled_set_is_well_formed():
@@ -8,6 +8,12 @@ def test_labelled_set_is_well_formed():
     assert len({r["txn_id"] for r in rows}) == 60
     assert sum(r["is_fraud"] for r in rows) == 24
     assert all(r["scenario"] for r in rows)
+
+
+def test_holdout_set_is_well_formed_and_separate():
+    rows = load(HOLDOUT)
+    assert len(rows) == 40 and sum(r["is_fraud"] for r in rows) == 16
+    assert not {r["description"] for r in rows} & {r["description"] for r in load()}
 
 
 def test_replay_uses_every_earlier_transaction_as_history():
@@ -57,4 +63,5 @@ def test_explanation_checks_per_risk_level():
     assert not check_explanation("HIGH", low_ok)["action_matches_risk"]
     assert not check_explanation("LOW", high_ok)["action_matches_risk"]
     assert check_explanation("MEDIUM", "Recommended action: verify with the customer")["action_matches_risk"]
+    assert check_explanation("MEDIUM", "Recommended action: hold and start a secondary verification")["action_matches_risk"]
     assert not check_explanation("LOW", "Recommended action: approve")["has_all_sections"]

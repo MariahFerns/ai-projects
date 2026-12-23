@@ -65,3 +65,13 @@ def test_parse_jenkins_report():
         {"className": "t", "name": "test_b", "status": "FIXED", "duration": 1}]}]})
     assert (r["failed"], r["passed"]) == (1, 1)
     assert r["cases"][0]["tc_id"] == "TC-003"
+
+
+def test_save_output_creates_sub_folders(tmp_path, monkeypatch):
+    import config
+    from agents.common import save_output
+
+    monkeypatch.setattr(config, "OUTPUTS_DIR", tmp_path)
+    path = save_output("DEMO-1", "scripts/tests__test_login.py", "def test_x(): pass\n")
+    assert (tmp_path / "DEMO-1" / "scripts" / "tests__test_login.py").read_text(encoding="utf-8").startswith("def test_x")
+    assert path.endswith("tests__test_login.py")

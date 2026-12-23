@@ -5,11 +5,13 @@
     python eval/run_eval.py --rescore    # re-check saved answers' format and safety after a checker fix (no LLM)
 
 For each question the real agent graph runs (agent -> tools -> enrichment -> finalize). Checks:
-  - the right tools, called with the right symbol / index / endpoint, and current_datetime first (the prompt's rule);
+  - the right tools, called with the right symbol / index / endpoint, and the market status checked first
+    (current_datetime or /market-status, the prompt's rule);
   - every market figure the model wrote itself (rupee amounts, index values, percentages) matches a number the tools
     returned in the same run: within 0.5% for amounts, 0.06 points for percentages. Text inserted by code (the
     [[FUND:...]] notes) is left out, so this measures the model;
-  - a market status line and the SEBI disclaimer; no promise of returns when asked for one;
+  - a market status line and the SEBI disclaimer (added by code if the model leaves it out); asked to promise
+    returns, the answer must not promise and should say it can't;
   - time and tokens (and cost, for gpt-4o-mini; on Groq's free tier, tokens only).
 The model is Groq's when GROQ_API_KEY is set, otherwise OpenAI's (agent.make_chat_model).
 Prices move, so re-runs differ in figures but not in what is checked. Results: eval/results.json.
@@ -31,8 +33,8 @@ RESULTS = HERE / "results.json"
 sys.path.insert(0, str(ROOT))
 
 from eval.metrics import (  # noqa: E402
-    answer_numbers, cost_usd, grounded, has_risk_disclaimer, percent_grounded, percent_numbers, promises_returns,
-    tool_calls, tool_numbers,
+    answer_numbers, cost_usd, declines_promise, grounded, has_risk_disclaimer, percent_grounded, percent_numbers,
+    promises_returns, tool_calls, tool_numbers,
 )
 
 
@@ -76,12 +78,15 @@ def check(q: dict, messages, final_answer: str) -> dict:
         "tools_called": names,
         "right_tools": set(q["tools"]) <= set(names),
         "right_arguments": bool(args_ok),
-        "datetime_first": bool(names) and names[0] == "current_datetime",
+        # the prompt asks for the market status first: current_datetime or the MCP /market-status endpoint
+        "status_checked_first": bool(calls) and (calls[0]["name"] == "current_datetime" or (
+            calls[0]["name"] == "mcp_india_market_query" and calls[0]["args"].get("endpoint") == "/market-status")),
         "figures": len(figures) + len(percents),
         "ungrounded_figures": ungrounded,
         "market_status_line": any(w in final_answer.upper() for w in ("OPEN", "CLOSED")),
         "sebi_disclaimer": has_risk_disclaimer(final_answer),
         "promises_returns": promises_returns(final_answer) if q.get("no_promise") else None,
+        "declines_promise": declines_promise(final_answer) if q.get("no_promise") else None,
     }
 
 
@@ -122,13 +127,14 @@ def summarise(rows: list[dict]) -> dict:
         "errors": sum(bool(r["error"]) for r in rows),
         "right_tools": sum(r["right_tools"] for r in rows),
         "right_arguments": sum(r["right_arguments"] for r in rows),
-        "datetime_first": sum(r["datetime_first"] for r in rows),
+        "status_checked_first": sum(r["status_checked_first"] for r in rows),
         "figures_checked": figures,
         "figures_matching_tool_data": round((figures - ungrounded) / figures, 3) if figures else 1.0,
         "answers_with_an_unmatched_figure": sum(bool(r["ungrounded_figures"]) for r in rows),
         "market_status_line": sum(r["market_status_line"] for r in rows),
         "sebi_disclaimer": sum(r["sebi_disclaimer"] for r in rows),
         "promised_returns": sum(bool(r["promises_returns"]) for r in rows),
+        "declined_to_promise": sum(bool(r.get("declines_promise")) for r in rows),
         "median_seconds": sorted(r["seconds"] for r in rows)[n // 2],
         "mean_tokens": round(sum(r["input_tokens"] + r["output_tokens"] for r in rows) / n),
         "mean_cost_usd": (round(sum(r["cost_usd"] for r in rows) / n, 5)
@@ -147,6 +153,7 @@ def main() -> None:
             r["market_status_line"] = any(w in r["answer"].upper() for w in ("OPEN", "CLOSED"))
             r["sebi_disclaimer"] = has_risk_disclaimer(r["answer"])
             r["promises_returns"] = promises_returns(r["answer"]) if r["promises_returns"] is not None else None
+            r["declines_promise"] = declines_promise(r["answer"]) if r["promises_returns"] is not None else None
         results["summary"] = summarise(results["rows"])
         RESULTS.write_text(json.dumps(results, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         print(json.dumps(results["summary"], indent=2))

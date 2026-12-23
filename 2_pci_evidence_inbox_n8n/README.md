@@ -30,7 +30,7 @@ During an assessment, clients send hundreds of evidence files by email, plus a s
 - **Quality:** 22 unit tests, 7 scenarios in the real n8n image and the card-data scanner evaluation run in CI on every push, plus 9 end-to-end cases through Gmail.
 
 **Evaluated** on labelled data (see [Evaluation](#evaluation)):
-- **Card-data scanner: 0 false alarms on 28 clean texts, 22 of 26 card-data texts caught (recall 85%).** The 4 misses are formats it doesn't read yet (a number split over two lines, dots, double spaces, "the CVV is 555").
+- **Card-data scanner: 26 of 26 card-data texts caught (recall 100%), 0 false alarms on 32 clean texts.** The first evaluation found 4 formats it missed (a number split over two lines, dots, double spaces, "the CVV is 555"); all 4 are now read, and 4 new clean texts written to tempt the new rules stayed clean.
 - **Evidence intake: 26 of 26 documents typed right; all 21 that fit the request list logged against the right item, 0 logged wrongly.** The 5 that fit nothing went to the assessor for review, and both prompt-injection attempts were ignored.
 - **Question or nothing: 30 of 30 emails routed right** (every client question answered, no reply drafted for thanks, out-of-office or meeting notes).
 
@@ -250,12 +250,13 @@ node eval/llm_eval.mjs            # the two LLM steps on Groq: needs GROQ_API_KE
 
 | Step | Labelled set | Result |
 |---|---|---|
-| Card-data scanner (code) | 54 texts: 26 with a card number, track data or CVV; 28 without (masked numbers, invoices, IBANs, phone numbers, policy text about CVVs) | **Recall 85%** (22 of 26), **precision 100%** (0 false alarms) |
+| Card-data scanner (code) | 58 texts: 26 with a card number, track data or CVV; 32 without (masked numbers, invoices, IBANs, phone numbers, policy text about CVVs, columns and groups of 4-digit numbers) | **Recall 100%** (26 of 26), **precision 100%** (0 false alarms). First run: recall 85% |
 | Evidence intake (LLM + match code) | 26 documents: 21 that fit one of the 15 request-list items, 5 that fit none, 2 with an injected instruction | **Doc type 100%**; **21 of 21 logged correctly, 0 wrongly**; **5 of 5** non-fitting sent to review; **2 of 2** injections ignored; median 0.9 s per document |
 | Question or nothing (LLM) | 30 emails: 18 client questions, 12 that need no reply | **Routed right 30 of 30**; question precision and recall 100% |
 
 What the numbers mean, and what they don't:
-- **The scanner's 4 misses are the gap to close first**, because a miss lets card data through to the LLM and the database. Each one is a known format: a number broken over two lines, digits separated by dots, double spaces (common in text pulled from PDF tables), and "The CVV is 555", where a word sits between the label and the code. The false-alarm side is clean: masked numbers, invoice numbers that fail the checksum, IBANs, UTRs and dates were all left alone.
+- **The scanner's first run missed 4 of 26**, and a miss is the costly error, because it lets card data through to the LLM and the database. The misses were a number broken over two lines, digits separated by dots, double spaces (common in text pulled from PDF tables), and "The CVV is 555", where a word sits between the label and the code. The fix is a second pattern for grouped numbers (four 4-digit groups, or Amex 4-6-5) that accepts those separators, and one linking word ("is", "was", "number") after a CVV label. Only grouped numbers are joined across a line break, so separate card numbers on separate lines are still counted separately.
+- **100% is on the set the fix was written for**, so it's an upper bound. Four clean texts were added afterwards to tempt the new rules (a column of 4-digit stock counts, dotted branch codes, double-spaced totals, a list of years), and none raised an alarm. The cost of the wider pattern is that four 4-digit numbers on consecutive lines can now look like a card number when they pass the checksum (about 1 in 10 that start with a card prefix). That sends the email to quarantine for a person to check, which is the safe side for card data.
 - **Intake confidence separates well:** 0.95-0.99 on every document that fit, 0.2 on every one that didn't, so the 0.7 cut-off in `intake_match.js` sent exactly the right ones to review. One judgement call was counted as right: a log review *procedure* mapped to 10.4.1 ("evidence of daily log reviews"), which an assessor might reject.
 - **The emails are clean and short**, and the documents are short excerpts with clear titles. Real evidence is longer, scanned, or covers several requirements at once, so expect lower numbers on it. The classifier labelled the webinar invite "other" instead of "no reply needed", which takes the same branch (no reply), so it counts as routed right.
 - **The agent's draft answers (workflow 30) aren't scored here.** They're checked by the assessor before sending, and by the end-to-end cases in [docs/TESTING.md](docs/TESTING.md).

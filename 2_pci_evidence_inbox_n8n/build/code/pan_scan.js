@@ -36,19 +36,31 @@ function brandOf(pan) {
 // 13-19 digits, optionally grouped with single spaces or dashes ("4111 1111 1111 1111", "4111-1111-..."),
 // not part of a longer digit run. Masked numbers ("411111XXXXXX1111", "**** 1111") never match.
 const PAN_RE = /(?<![\d-])\d(?:[ -]?\d){12,18}(?![\d])/g;
+// Grouped numbers with looser separators, as exports and PDF tables write them: dots, two spaces, or a line break
+// between groups ("4111.1111.1111.1111", "4111  1111  1111  1111", "4111 1111\n1111 1111"). Only 4-digit groups
+// (or Amex 4-6-5) are joined across these separators, so separate numbers on separate lines stay separate.
+const SEP = '(?:[ .\\-]{1,2}|[ \\t]*\\r?\\n[ \\t]*)';
+const GROUPED_RE = new RegExp(`(?<![\\d.])(?:\\d{4}(?:${SEP}\\d{4}){3}(?:${SEP}\\d{3})?|\\d{4}${SEP}\\d{6}${SEP}\\d{5})(?![\\d])`, 'g');
 // Magnetic-stripe track data: track 1 "%B<pan>^NAME^YYMM..." and track 2 ";<pan>=YYMM..."
 const TRACK1_RE = /%?B\d{13,19}\^[^^\n]{2,26}\^\d{4}/g;
 const TRACK2_RE = /;?\d{13,19}=\d{4}\d*/g;
 // A card verification code next to its label ("CVV: 123", "CVC2 4567"). Text ABOUT CVVs
 // ("CVV must not be stored") doesn't match: only punctuation/space may sit between label and digits.
-const CVV_RE = /\b(?:cvv2?|cvc2?|cid|cav2|card verification (?:value|code)|security code)\b[\s:=#.\-]{0,5}\d{3,4}\b/gi;
+// "The CVV is 555" counts too: one linking word (is, was, number, no., code, value) may come before the digits.
+const CVV_RE = /\b(?:cvv2?|cvc2?|cid|cav2|card verification (?:value|code)|security code)\b(?:\s+(?:is|was|number|no\.?|code|value))?[\s:=#.\-]{0,5}\d{3,4}\b/gi;
 
 function scanText(text) {
   const out = { pan: 0, track_data: 0, cvv: 0 };
   if (!text) return out;
+  const isPan = d => d.length >= 13 && d.length <= 19 && luhnValid(d) && brandOf(d);
+  const counted = [];  // [start, end) of each PAN already counted
   for (const m of text.matchAll(PAN_RE)) {
-    const digits = m[0].replace(/[ -]/g, '');
-    if (digits.length >= 13 && digits.length <= 19 && luhnValid(digits) && brandOf(digits)) out.pan++;
+    if (isPan(m[0].replace(/[ -]/g, ''))) { out.pan++; counted.push([m.index, m.index + m[0].length]); }
+  }
+  for (const m of text.matchAll(GROUPED_RE)) {
+    const start = m.index, end = m.index + m[0].length;
+    if (counted.some(([s, e]) => start < e && s < end)) continue;  // same number, found by PAN_RE
+    if (isPan(m[0].replace(/\D/g, ''))) out.pan++;
   }
   out.track_data = (text.match(TRACK1_RE) || []).length + (text.match(TRACK2_RE) || []).length;
   out.cvv = (text.match(CVV_RE) || []).length;

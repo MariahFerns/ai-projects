@@ -8,6 +8,10 @@ fraud pattern each was written to show, before the rules were run on it. It incl
 not written for (card testing, account takeover, social engineering), because those are what a real stream holds.
 The transactions are replayed in order, as the dashboard streams them, so "history" means the same as in the app.
 
+The rules were then changed using what this set showed. So a second set (eval/holdout_transactions.csv: 40
+transactions, 16 fraud, different wording, including genuine ones that look risky) was written before the change
+and is scored separately: it is the fairer number for the current rules.
+
 Results go to eval/results.json (the summary in the README comes from it).
 """
 from __future__ import annotations
@@ -28,6 +32,7 @@ sys.path.insert(0, str(HERE.parent))
 from fraud_rules import compute_fraud_score, explain_prompt, get_risk, parse_amount  # noqa: E402
 
 DATA = HERE / "labelled_transactions.csv"
+HOLDOUT = HERE / "holdout_transactions.csv"
 RESULTS = HERE / "results.json"
 LLM_MODEL = "openai/gpt-oss-120b"  # the model app3.py uses
 
@@ -100,6 +105,10 @@ def rule_metrics(scored: list[dict]) -> dict:
             {"txn_id": r["txn_id"], "scenario": r["scenario"], "risk": r["risk"], "score": r["score"]}
             for r in scored if not r["is_fraud"] and r["risk"] == "HIGH"
         ],
+        "flagged_genuine": [
+            {"txn_id": r["txn_id"], "scenario": r["scenario"], "risk": r["risk"], "score": r["score"]}
+            for r in scored if not r["is_fraud"] and r["risk"] != "LOW"
+        ],
     }
 
 
@@ -107,7 +116,7 @@ def rule_metrics(scored: list[dict]) -> dict:
 
 # What the recommended action must say for each risk level (the prompt's own instructions)
 SAFE_WORDS = ("safe", "approve", "no action", "no further")
-REVIEW_WORDS = ("review", "verify", "monitor", "confirm", "check", "investigat", "contact")
+REVIEW_WORDS = ("review", "verif", "monitor", "confirm", "check", "investigat", "contact")
 SECTIONS = ("summary", "key signal", "recommended action")
 NEGATION = re.compile(r"\b(no|not|without|nor|never)\b[^.;\n]{0,40}$|n't[^.;\n]{0,40}$")
 
@@ -183,7 +192,7 @@ def main() -> None:
     args = parser.parse_args()
 
     scored = replay(load())
-    results = {"rules": rule_metrics(scored)}
+    results = {"rules": rule_metrics(scored), "rules_holdout": rule_metrics(replay(load(HOLDOUT)))}
     previous = json.loads(RESULTS.read_text(encoding="utf-8")) if RESULTS.exists() else {}
     if args.llm:
         results["explain_llm"] = llm_metrics(scored)
@@ -193,16 +202,18 @@ def main() -> None:
         cases = [{**c, **check_explanation(c["risk"], c["explanation"])} for c in kept["cases"]]
         results["explain_llm"] = summarise_llm(cases, kept["model"])
 
-    m = results["rules"]
-    h, f = m["escalated_high"], m["flagged_medium_or_high"]
-    print(f"{m['transactions']} transactions ({m['fraud']} fraud, {m['genuine']} genuine)")
-    print(f"amount parsed correctly: {m['amount_parsed_correctly']:.0%}")
-    print(f"escalated (HIGH):        precision {h['precision']:.0%}  recall {h['recall']:.0%}  "
-          f"false alarms {h['fp']}  missed {h['fn']}")
-    print(f"flagged (MEDIUM+HIGH):   precision {f['precision']:.0%}  recall {f['recall']:.0%}")
-    print(f"fraud value escalated:   {m['fraud_value_escalated']:.0%}")
-    for name, s in m["by_scenario"].items():
-        print(f"  {name:<34} {s['high']}/{s['n']} HIGH, {s['medium_or_high']}/{s['n']} MEDIUM or HIGH")
+    for key, title in (("rules", "labelled set"), ("rules_holdout", "held-out set")):
+        m = results[key]
+        h, f = m["escalated_high"], m["flagged_medium_or_high"]
+        print(f"{title}: {m['transactions']} transactions ({m['fraud']} fraud, {m['genuine']} genuine)")
+        print(f"  amount parsed correctly: {m['amount_parsed_correctly']:.0%}")
+        print(f"  escalated (HIGH):        precision {h['precision']:.0%}  recall {h['recall']:.0%}  "
+              f"false alarms {h['fp']}  missed {h['fn']}")
+        print(f"  flagged (MEDIUM+HIGH):   precision {f['precision']:.0%}  recall {f['recall']:.0%}  "
+              f"genuine flagged {f['fp']}")
+        print(f"  fraud value escalated:   {m['fraud_value_escalated']:.0%}")
+        for name, s in m["by_scenario"].items():
+            print(f"    {name:<34} {s['high']}/{s['n']} HIGH, {s['medium_or_high']}/{s['n']} MEDIUM or HIGH")
     if "explain_llm" in results:
         e = results["explain_llm"]
         print(f"Explain ({e['model']}): action matches risk {e['action_matches_risk']:.0%}, "

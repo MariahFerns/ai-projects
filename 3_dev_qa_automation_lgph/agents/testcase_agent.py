@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 
 from agents.common import save_output, sources_summary, test_cases_to_markdown
-from llm import get_llm, render_prompt, revision_block
+from llm import render_prompt, revision_block, structured
 from rag.retriever import format_context, retrieve
 from state import PipelineState, TestCaseList
 
@@ -26,7 +26,7 @@ def testcase_agent(state: PipelineState) -> dict:
         architecture_context=format_context(arch_hits),
         revision=revision_block(previous, state.get("feedback", "")),
     )
-    result: TestCaseList = get_llm().with_structured_output(TestCaseList).invoke(prompt)
+    result: TestCaseList = structured(TestCaseList).invoke(prompt)
     cases = [c.model_dump() for c in result.test_cases]
 
     save_output(key, "testcases.json", json.dumps(cases, indent=2))

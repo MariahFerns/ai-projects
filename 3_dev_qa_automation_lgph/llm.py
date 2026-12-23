@@ -7,12 +7,24 @@ import config
 PROMPTS_DIR = Path(__file__).parent / "prompts"
 
 
-def get_llm():
+def get_llm(**overrides):
     from langchain_groq import ChatGroq
 
     if not config.GROQ_API_KEY:
         raise RuntimeError("GROQ_API_KEY is not set (see .env.example)")
-    return ChatGroq(model=config.GROQ_MODEL, temperature=config.LLM_TEMPERATURE, api_key=config.GROQ_API_KEY)
+    return ChatGroq(model=config.GROQ_MODEL, temperature=config.LLM_TEMPERATURE, api_key=config.GROQ_API_KEY,
+                    **overrides)
+
+
+def structured(schema):
+    """The LLM, answering as `schema` (a Pydantic model), by config.STRUCTURED_METHOD."""
+    if config.STRUCTURED_METHOD == "json_schema":
+        # strict: Groq enforces the schema's exact shape (without it the model sometimes echoed the schema itself)
+        # Low reasoning effort for gpt-oss: its hidden reasoning uses completion tokens, and with long files to
+        # write the answer was cut off at the token limit
+        overrides = {"reasoning_effort": config.STRUCTURED_REASONING} if "gpt-oss" in config.GROQ_MODEL else {}
+        return get_llm(**overrides).with_structured_output(schema, method="json_schema", strict=True)
+    return get_llm().with_structured_output(schema, method=config.STRUCTURED_METHOD)
 
 
 def render_prompt(name: str, **values: str) -> str:

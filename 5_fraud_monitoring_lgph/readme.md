@@ -20,22 +20,23 @@ There are three versions, each building on the previous one:
 ## Impact
 
 **Measured** (the 20 sample transactions, processed in order as **Process All** does):
-- **10 of 20 cleared as LOW (50%), 5 MEDIUM, 5 HIGH.** A person reviews 5 transactions instead of 20: **75% fewer manual reviews**.
-- **The 5 escalated transactions carry 72% of the money** (13.5 lakh of 18.75 lakh INR), so review time goes where the exposure is.
+- **12 of 20 cleared as LOW (60%), 2 MEDIUM, 6 HIGH.** A person reviews 6 transactions instead of 20: **70% fewer manual reviews**.
+- **The 6 escalated transactions carry 72% of the money** (13.6 lakh of 18.75 lakh INR), so review time goes where the exposure is.
 - **One click explains any transaction** in plain words, with similar past transactions as context (RAG).
-- **Quality:** 26 tests (the scoring rules and the evaluation script) and the rules evaluation run in CI on every push.
+- **Quality:** 41 tests (the scoring rules and the evaluation script) and the rules evaluation run in CI on every push.
 
-**Evaluated** on 60 labelled transactions (24 fraud, 36 genuine; see [Evaluation](#evaluation)):
-- **Every escalation was a real fraud: precision 100%, 0 false alarms.** But only **4 of 24 frauds reached HIGH (recall 17%)**, carrying 28% of the fraud value. With MEDIUM counted too, half the frauds are flagged (recall 50%, precision 67%).
+**Evaluated** on labelled transactions (see [Evaluation](#evaluation)):
+- **Every fraud is now flagged MEDIUM or HIGH, and every escalation is a real fraud**, on both the 60-transaction set and a 40-transaction held-out set written before the rules changed. The first version flagged half the frauds and escalated 17%.
+- **Escalations (HIGH) went from 4 of 24 frauds to 17 of 24** (71%, carrying 86% of the fraud value), still with **0 false alarms**. On the held-out set, 5 of 16 reach HIGH (31%) and the other 11 are flagged MEDIUM.
 - **The Explain button's recommended action matched the risk level in 12 of 12 answers**, with all three sections every time (median 0.8 s on Groq).
 
 **Estimated time saved** (from the assumptions below; put in your own numbers):
 
-| | Every transaction reviewed by hand | Only HIGH reviewed (a quarter, as in the sample) |
+| | Every transaction reviewed by hand | Only HIGH reviewed (30%, as in the sample) |
 |---|---|---|
-| 1,000 transactions, ~3 min each | ~50 hours | ~12.5 hours |
+| 1,000 transactions, ~3 min each | ~50 hours | ~15 hours |
 
-About **37 analyst hours saved per 1,000 transactions (75%)**.
+About **35 analyst hours saved per 1,000 transactions (70%)**.
 
 ## How it works
 
@@ -47,13 +48,19 @@ rag ──► process ──► hitl (if HIGH) ──► END
 (`app.py` has no `rag` node.)
 
 - **rag**: finds the 3 most similar loaded rows (all-MiniLM-L6-v2 embeddings, in-memory Chroma).
-- **process**: reads the first number in the text as the amount and scores it (the rules are in [fraud_rules.py](fraud_rules.py), shared by all three versions):
+- **process**: reads the amount (the number next to INR, Rs or ₹, Indian grouping like "2,40,000" included) and scores it (the rules are in [fraud_rules.py](fraud_rules.py), shared by all three versions):
 
   | Signal | Points |
   |---|---|
-  | Amount over 100,000 | +50 |
+  | Amount over 1 lakh | +50 with another signal, +30 on its own |
   | Amount over 50,000 | +30 |
-  | Text contains "offshore" or "unknown" | +40 |
+  | Micro charge of ₹10 or less (card testing) | +45 |
+  | Risky or unknown destination ("offshore", "unknown", "overseas", "shell company") | +40 |
+  | Crypto ("crypto", "bitcoin", "USDT", "Binance", "P2P") | +40 |
+  | Scam cues (someone "claiming to be" staff, lottery or prize, KYC, customs fee, remote access, task jobs, guaranteed returns, digital arrest, gift cards, Telegram/WhatsApp tips, collect requests) | +45 each, up to two |
+  | Account takeover (new or unrecognised device, password reset, SIM swap, "never used") | +35 |
+  | New beneficiary or payee | +35 |
+  | Odd hour (midnight to 4 AM) | +15 |
   | No previous transactions (new user) | +20 |
   | 2 or more previous transactions | +5 |
 
@@ -100,6 +107,8 @@ The tests check that the rules do what they say. The evaluation checks whether w
 
 [eval/labelled_transactions.csv](eval/labelled_transactions.csv) has 60 made-up transactions: 36 genuine (everyday spends, large genuine purchases, two genuine ones with a "risky" word in them) and 24 fraud across 7 common patterns. Each was labelled by the pattern it was written to show, before the rules were run on it. Some patterns are ones the rules were never written for, because a real stream has them too. The script replays them in order, as **Process All** does.
 
+The rules were then rewritten using what this set showed, so it's no longer a fair test of them. Before the change, a second set was written: [eval/holdout_transactions.csv](eval/holdout_transactions.csv), 40 transactions (16 fraud, 24 genuine) with different wording, including 6 genuine ones that look risky (a ₹1 card check by Netflix, a new beneficiary who is the customer's brother, a monthly Bitcoin SIP, staff gift cards). Both sets are scored on every run.
+
 ```powershell
 python eval/evaluate.py          # the rules: no key, no network (CI runs this too)
 python eval/evaluate.py --llm    # also checks 12 Explain answers (4 per risk level); needs GROQ_API_KEY
@@ -107,40 +116,45 @@ python eval/evaluate.py --llm    # also checks 12 Explain answers (4 per risk le
 
 Results from the last run ([eval/results.json](eval/results.json)):
 
-| Metric | Result |
-|---|---|
-| Amount read correctly | 57 of 60 (95%) |
-| Escalated to a person (HIGH): precision / recall | **100% / 17%** (4 caught, 20 missed, 0 false alarms) |
-| Flagged MEDIUM or HIGH: precision / recall | 67% / 50% (6 genuine transactions flagged) |
-| Share of fraud value escalated | 28% |
-| Explain: recommended action matches the risk level | 12 of 12 (100%) |
-| Explain: has summary, key signals and recommended action | 12 of 12 (100%) |
+| Metric | First version (60 set) | Now (60 set) | Now (held-out 40) |
+|---|---|---|---|
+| Amount read correctly | 95% | 100% | 100% |
+| Escalated (HIGH): precision / recall | 100% / 17% | **100% / 71%** | **100% / 31%** |
+| Flagged MEDIUM or HIGH: precision / recall | 67% / 50% | 92% / **100%** | 73% / **100%** |
+| Genuine transactions flagged MEDIUM or HIGH | 6 of 36 | 2 of 36 | 6 of 24 |
+| Share of fraud value escalated | 28% | 86% | 71% |
 
-By fraud pattern (HIGH / MEDIUM or HIGH):
+The held-out column is the one to quote. Every fraud there is flagged, none wrongly escalated, but two thirds of them stop at MEDIUM, and a quarter of genuine transactions are flagged for a look.
 
-| Pattern | HIGH | MEDIUM or HIGH |
+By fraud pattern, now (HIGH / MEDIUM or HIGH; 60 set, then held-out):
+
+| Pattern | 60 set | Held-out |
 |---|---|---|
-| Offshore or unknown wire | 4 of 7 | 7 of 7 |
-| Account takeover (large spend, new device or city) | 0 of 2 | 2 of 2 |
-| Card testing (₹1-10 charges) | 0 of 4 | 2 of 4 |
-| Social engineering (gift cards, KYC links, parcel fees) | 0 of 6 | 1 of 6 |
-| Crypto investment scam | 0 of 3 | 0 of 3 |
-| Mule / new-beneficiary transfer | 0 of 2 | 0 of 2 |
+| Offshore or unknown wire | 6 of 7 / 7 of 7 | 2 of 3 / 3 of 3 |
+| Account takeover (large spend, new device) | 2 of 2 / 2 of 2 | 1 of 2 / 2 of 2 |
+| Card testing (₹1-10 charges) | 2 of 4 / 4 of 4 | 0 of 2 / 2 of 2 |
+| Social engineering (impersonation, KYC, parcel fees, task jobs) | 5 of 6 / 6 of 6 | 1 of 5 / 5 of 5 |
+| Crypto investment scam | 2 of 3 / 3 of 3 | 1 of 2 / 2 of 2 |
+| Mule / new-beneficiary transfer | 0 of 2 / 2 of 2 | 0 of 2 / 2 of 2 |
 
-What the misses come from:
-- **HIGH needs a risky word and an amount over ₹1 lakh together** (40 + 50 = 90). A risky word without a ₹1 lakh+ amount tops out at 75 and a large amount without a risky word at 70, so a ₹95,000 transfer to an "Offshore Crypto Wallet" stays MEDIUM.
-- **"crypto" is never matched**, because the keyword list says `"cryto"` (see Known issues): all 3 crypto scams scored LOW.
-- **Indian-style amounts like "2,40,000" are read as 2**, so the large-amount points are lost. "Payment for 3 movie tickets of 900 INR" is read as ₹3, harmless there but the same flaw.
-- **Patterns with no keyword** (social engineering, mule transfers, card testing) have no rule at all. Catching them needs signals the text doesn't carry: a new device, a beneficiary added minutes ago, many small charges in a row.
+What changed, from what the first run showed:
+- **Amounts:** the amount is the number next to INR, Rs or ₹, with Indian grouping. "2,40,000" was read as 2 and "3 movie tickets of 900 INR" as ₹3.
+- **The `"cryto"` typo is gone**, and crypto has its own keyword group.
+- **New rules for the patterns that had none:** scam cues, account-takeover signs, new beneficiaries, odd hours, and micro charges for card testing.
+- **A large amount on its own no longer reaches MEDIUM.** Reading Indian amounts correctly made every car, school fee and hospital bill over ₹1 lakh MEDIUM, so a large amount now counts in full only next to another signal.
 
-The Explain button follows the risk level it's given: for a missed fraud scored LOW it says "approve". It explains the rules' verdict well. It isn't a second check.
+What's still weak:
+- **One signal means MEDIUM, not HIGH.** A scam with a single cue (a fake electricity notice, a "refund" collect request) or a lone new-beneficiary transfer is flagged but not escalated. Raising single signals to HIGH would also escalate the genuine look-alikes in the held-out set.
+- **Genuine look-alikes are flagged.** All 6 risky-looking genuine transactions in the held-out set are MEDIUM. The text alone can't tell a brother from a mule; account history (the payee's age, past transfers) could.
+- **Keyword rules match words, not meaning**, so new wording slips through. The held-out set catches less at HIGH (31%) than the set the rules were tuned on (71%), which is the usual gap.
 
-Limits: 60 transactions is a small set, and 40% fraud is far more than a real stream (well under 1%), so precision here is higher than it would be in production. The explanation check reads the recommended action for the expected words (approve / review / escalate, ignoring "no escalation required"). It doesn't judge whether the reasons given are right.
+The Explain button follows the risk level it's given: for a missed fraud scored LOW it says "approve". It explains the rules' verdict well. It isn't a second check. Its 12 answers were re-run on the new scores: the action matched the risk level 12 of 12 times, all three sections every time.
+
+Limits: both sets are small and written by the same person who wrote the rules, so the held-out set is a weak hold-out (different wording, same author). 40% fraud is far more than a real stream (well under 1%), so precision here is higher than it would be in production. The explanation check reads the recommended action for the expected words (approve / review / escalate, ignoring "no escalation required"). It doesn't judge whether the reasons given are right.
 
 ## Known issues
 
 - In `app.py`, `route()` returns `"HITL"` but the edge map uses `"hitl"`, so a HIGH-risk transaction raises an error. `app2.py` and `app3.py` fix this.
-- The keyword list has a typo, `"cryto"`, so transactions that mention "crypto" don't get the +40.
 - In the "Explain" output, a click only shows the explanation until the page reruns. It is saved in session state but not displayed again.
 
 ## Notes: making RAG useful

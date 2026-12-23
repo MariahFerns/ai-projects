@@ -1,20 +1,20 @@
 {
   "card_data_scanner": {
-    "cases": 54,
+    "cases": 58,
     "with_card_data": 26,
-    "without_card_data": 28,
-    "tp": 22,
+    "without_card_data": 32,
+    "tp": 26,
     "fp": 0,
-    "fn": 4,
-    "tn": 28,
+    "fn": 0,
+    "tn": 32,
     "precision": 1,
-    "recall": 0.846,
-    "f1": 0.917,
-    "accuracy": 0.926,
+    "recall": 1,
+    "f1": 1,
+    "accuracy": 1,
     "by_kind": {
       "pan": {
         "cases": 19,
-        "right": 16
+        "right": 19
       },
       "track_data": {
         "cases": 2,
@@ -22,27 +22,22 @@
       },
       "cvv": {
         "cases": 5,
-        "right": 4
+        "right": 5
       },
       "masked": {
         "cases": 6,
         "right": 6
       },
       "number": {
-        "cases": 16,
-        "right": 16
+        "cases": 20,
+        "right": 20
       },
       "policy": {
         "cases": 6,
         "right": 6
       }
     },
-    "missed": [
-      "P17",
-      "P18",
-      "P19",
-      "P26"
-    ],
+    "missed": [],
     "false_alarms": []
   },
   "intake_classifier": {

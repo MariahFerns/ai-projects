@@ -36,11 +36,11 @@ JIRA ticket ─► 1 Spike analysis ─HIL─► 2 Test cases ─HIL─► 3 Aut
 - **4 stages, 4 review gates:** a person approves, edits or rejects each stage; a rejection reruns that agent with the feedback, up to 3 times.
 - **Broken scripts never reach the reviewer:** every generated file is compiled and collected by pytest before stage 3 is shown.
 - **One run, 6 outputs:** spike, test cases (JSON and Markdown), scripts on a branch, JUnit results, and an HTML/Markdown report with each failure classified.
-- **Quality:** 21 tests (graph routing, chunking, path safety, JUnit and Jenkins parsing, the evaluation's checks) run in CI on every push.
+- **Quality:** 22 tests (graph routing, chunking, path safety, JUnit and Jenkins parsing, the evaluation's checks) run in CI on every push.
 
 **Evaluated** on 4 stories for a small test web shop (19 acceptance criteria; see [Evaluation](#evaluation)):
 - **Spike and test cases are strong:** every spike listed all its acceptance criteria, and the 59 test cases covered **19 of 19 criteria**, judged by a model from a different family. Every story got negative and edge cases.
-- **The scripts stage doesn't work with the current Groq model yet:** `openai/gpt-oss-120b` returned invalid JSON for the script bundle in **12 of 12 attempts**, so no scripts were produced. The harness that runs them against the shop and a planted bug is ready for when that is fixed.
+- **The scripts stage failed in the evaluation, and is now fixed:** `openai/gpt-oss-120b` returned invalid JSON for the script bundle in **12 of 12 attempts**. With Groq's strict JSON-schema mode it produced a page object and 15 tests in 9 seconds, which pytest collects. The full re-run (tests against the shop and each planted bug) is still to do.
 
 **Estimated time saved per feature** (from the assumptions below; put in your own numbers):
 
@@ -137,7 +137,16 @@ Results ([eval/results.json](eval/results.json)):
 | Generated tests passing on the shop / planted bugs caught | not measured yet: no scripts |
 | Time per story | about 3.5 min (spike ~30 s, test cases ~40 s, scripts ~2.5 min until they failed) |
 
-What the scripts failure means. The automation agent asks for the whole bundle (page objects and test files, often 10-15 tests) as one structured-output tool call. With `gpt-oss-120b` on Groq the JSON broke every time, for example a string missing its opening quote. Groq rejects that as `tool_use_failed`, and in the app the stage errors out. The test-case stage uses the same mechanism and passed every time, so long code inside JSON looks like the trigger. The default model changed because `llama-3.3-70b-versatile`, the old default, is no longer on Groq. So this stage now needs a fix: Groq's `json_schema` response mode, or one file per call.
+What the scripts failure means. The automation agent asks for the whole bundle (page objects and test files, often 10-15 tests) as one structured-output tool call. With `gpt-oss-120b` on Groq the JSON broke every time, for example a string missing its opening quote. Groq rejects that as `tool_use_failed`, and in the app the stage errors out. The test-case stage uses the same mechanism and passed every time, so long code inside JSON looks like the trigger. The default model changed because `llama-3.3-70b-versatile`, the old default, is no longer on Groq.
+
+The fix (22 Dec), one step at a time on DEMO-1's saved test cases:
+1. **Groq's `json_schema` mode** (`STRUCTURED_METHOD`, now the default for test cases and scripts). The JSON is the model's answer instead of tool-call arguments. The model answered, but wrapped its files in the schema's own shape (`{"properties": {"files": ...}}`).
+2. **`strict=True`**, so Groq enforces the exact shape. The answer was then cut off at the completion-token limit: gpt-oss spends completion tokens on hidden reasoning before it writes the files.
+3. **Low reasoning effort for structured calls** (`STRUCTURED_REASONING=low`). The bundle came back in 9 seconds: a checkout page object and 15 tests, which compile and are collected by pytest.
+
+On the way it showed a second bug that the JSON failure had hidden: saving the scripts failed on a fresh output folder, because `save_output` didn't create the `scripts/` sub-folder. Fixed and tested.
+
+**Not measured yet:** pass rates on the shop and the planted bugs. That needs a full run (about 3.5 minutes and much of a day's free Groq quota per story).
 
 ## Layout
 ```

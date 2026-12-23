@@ -55,6 +55,10 @@
     { "id": "N25", "kind": "policy", "has_card_data": false, "text": "Requirements 3.4.1, 3.5.1.2 and 12.3.4 apply to stored account data." },
     { "id": "N26", "kind": "policy", "has_card_data": false, "text": "Policy version 4.0.1 approved 2026-09-12, next review 2027-09-12." },
     { "id": "N27", "kind": "policy", "has_card_data": false, "text": "Track data (magnetic stripe) must not be retained; see the data retention policy, section 4." },
-    { "id": "N28", "kind": "policy", "has_card_data": false, "text": "Security code length is 3 or 4 digits depending on the brand." }
+    { "id": "N28", "kind": "policy", "has_card_data": false, "text": "Security code length is 3 or 4 digits depending on the brand." },
+    { "id": "N29", "kind": "number", "has_card_data": false, "text": "Stock count by bin (one per line):\n4532\n8810\n2291\n0045" },
+    { "id": "N30", "kind": "number", "has_card_data": false, "text": "Branch codes 5021.3317.8842.1190 (internal reference)" },
+    { "id": "N31", "kind": "number", "has_card_data": false, "text": "Totals (INR)  3300  1250  9900  4400" },
+    { "id": "N32", "kind": "number", "has_card_data": false, "text": "Years in scope: 2023 2024 2025 2026" }
   ]
 }

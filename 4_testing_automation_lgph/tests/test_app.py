@@ -29,12 +29,29 @@ class FakeLLM:
 
 
 class FakePage:
-    def __init__(self, text, inputs, buttons):
-        self.text, self.counts = text, {"input": inputs, "button": buttons}
-        self.visited = None
+    """A page with optional form: clicking submit shows `error` (and the text is reset by goto)."""
+    def __init__(self, text, inputs, buttons, elements=(), error=None):
+        self.start_text, self.text = text, text
+        self.counts = {"input": inputs, "button": buttons}
+        self.elements, self.error = list(elements), error
+        self.visited, self.url, self.filled = None, None, []
 
     def goto(self, url, **kwargs):
-        self.visited = url
+        self.visited = self.url = url
+        self.text = self.start_text
+
+    def evaluate(self, js):
+        return self.elements
+
+    def wait_for_timeout(self, ms):
+        pass
+
+    def _submit(self, timeout=None):
+        self.text = self.start_text + "\n" + self.error
+
+    def _field(self, i):
+        return SimpleNamespace(is_visible=lambda: True, get_attribute=lambda name: "password" if i else "text",
+                               fill=lambda value: self.filled.append(value))
 
     def screenshot(self, path, full_page):
         with open(path, "wb") as f:
@@ -43,6 +60,11 @@ class FakePage:
     def locator(self, selector):
         if selector == "body":
             return SimpleNamespace(inner_text=lambda: self.text)
+        if selector == website_analyzer.SUBMIT:
+            n = 1 if self.error else 0
+            return SimpleNamespace(count=lambda: n, first=SimpleNamespace(click=self._submit))
+        if selector == website_analyzer.TEXT_INPUTS:
+            return SimpleNamespace(count=lambda: 2, nth=self._field)
         return SimpleNamespace(count=lambda: self.counts[selector])
 
 
@@ -86,6 +108,27 @@ def test_analyze_website_summarises_the_page(monkeypatch):
     assert "Welcome" in s and "x" * 2990 in s and "x" * 3000 not in s  # page text capped at 3,000 characters
     with open("reports/homepage.png", "rb") as f:
         assert f.read().startswith(b"\x89PNG")
+    assert "(no form with a submit button)" in s
+
+
+def test_analyze_website_lists_selectors_and_real_messages(monkeypatch):
+    elements = [{"tag": "input", "type": "text", "id": "user-name", "name": "", "data_test": "username",
+                 "placeholder": "Username", "aria_label": "", "text": ""},
+                {"tag": "button", "type": "submit", "id": "", "name": "", "data_test": "", "placeholder": "",
+                 "aria_label": "", "text": "Log in"}]
+    page = FakePage("Swag Labs", inputs=2, buttons=1, elements=elements, error="Epic sadface: Username is required")
+    monkeypatch.setattr(website_analyzer, "sync_playwright", fake_playwright(page))
+    s = website_analyzer.analyze_website(empty_state())["website_summary"]
+    assert "- input type=text id=user-name data_test=username placeholder=Username" in s
+    assert "- button type=submit text='Log in'" in s
+    assert 'Submitted with every field empty: "Epic sadface: Username is required", URL unchanged' in s
+    assert "Submitted with wrong values in every text field" in s
+    assert page.filled == ["wrong_user", "wrong_password_1"]
+
+
+def test_new_lines_and_format_elements():
+    assert website_analyzer.new_lines("Login\nUser", "Login\nUser\n Error: wrong password \n") == ["Error: wrong password"]
+    assert website_analyzer.format_elements([]) == "(none)"
 
 
 def test_test_case_and_code_nodes_use_the_llm(monkeypatch):
@@ -99,6 +142,7 @@ def test_test_case_and_code_nodes_use_the_llm(monkeypatch):
     state = graph.code_node(state)
     assert state["playwright_code"].startswith("test('login'")
     assert "TC-1: log in with valid credentials" in fake.prompts[1] and "TypeScript" in fake.prompts[1]
+    assert "URL: https://example.test/login" in fake.prompts[1]  # the code prompt sees the page too
 
 
 def test_generate_report_writes_html_and_pdf():

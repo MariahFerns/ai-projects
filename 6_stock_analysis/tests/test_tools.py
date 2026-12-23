@@ -70,6 +70,12 @@ def test_web_search_parses_results(monkeypatch):
     ]
 
 
+def test_web_search_reports_a_captcha_page(monkeypatch):
+    monkeypatch.setattr(agent, "_fetch_url", lambda url, timeout: "<p>Unfortunately, bots use DuckDuckGo too.</p>")
+    out = json.loads(agent.web_search.invoke({"query": "x"}))
+    assert out["results"] == [] and "CAPTCHA" in out["error"]
+
+
 def test_web_search_reports_errors(monkeypatch):
     def broken(url, timeout):
         raise OSError("network down")

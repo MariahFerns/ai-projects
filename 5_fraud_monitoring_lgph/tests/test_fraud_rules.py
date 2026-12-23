@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from fraud_rules import compute_fraud_score, get_risk, parse_amount
+from fraud_rules import compute_fraud_score, get_risk, parse_amount, signals
 
 NEW_USER, ONE_TXN, FREQUENT = [], [{}], [{}, {}]
 
@@ -13,26 +13,51 @@ NEW_USER, ONE_TXN, FREQUENT = [], [{}], [{}, {}]
     ("Payment of 2500 INR to Amazon India", 2500.0),
     ("Transfer of 120000 INR via offshore wire", 120000.0),
     ("no number here", 0),
-    ("3 items for 999 INR", 3.0),  # the first number wins
+    ("3 items for 999 INR", 999.0),                # the number next to INR, not the first one
+    ("Payment of 2,40,000 INR to a vendor", 240000.0),  # Indian grouping
+    ("Paid Rs. 1,250.50 at a pharmacy", 1250.0),
+    ("Order 12 for ₹4,500", 4500.0),
+    ("Order 12, no currency", 12.0),               # no currency: the first number
 ])
 def test_parse_amount(text, amount):
     assert parse_amount(text) == amount
 
 
-@pytest.mark.parametrize("amount, points", [(50000, 0), (50001, 30), (100000, 30), (100001, 50)])
+@pytest.mark.parametrize("amount, points", [(50000, 0), (50001, 30), (100000, 30), (100001, 30), (10, 45), (11, 0)])
 def test_amount_bands(amount, points):
     assert compute_fraud_score("card payment", amount, ONE_TXN) == points
 
 
-@pytest.mark.parametrize("text", ["offshore transfer", "UNKNOWN merchant", "cryto exchange"])
+def test_large_amount_counts_more_with_another_signal():
+    assert compute_fraud_score("car down payment", 250000, ONE_TXN) == 30        # alone: LOW
+    assert compute_fraud_score("wire to an unknown account", 250000, ONE_TXN) == 90  # 50 + 40: HIGH
+
+
+@pytest.mark.parametrize("text", ["offshore transfer", "UNKNOWN merchant", "crypto exchange", "USDT from a P2P seller"])
 def test_risky_words_add_40(text):
-    assert compute_fraud_score(text, 10, ONE_TXN) == 40
+    assert compute_fraud_score(text, 500, ONE_TXN) == 40
+
+
+@pytest.mark.parametrize("text, points", [
+    ("call from someone claiming to be bank staff", 45),
+    ("lottery prize fee via a collect request", 90),   # scam cues count up to two
+    ("payment from a new device at 2 AM", 50),         # takeover 35 + odd hour 15
+    ("IMPS to a new beneficiary", 35),
+    ("groceries at DMart", 0),
+])
+def test_signal_groups(text, points):
+    assert compute_fraud_score(text, 500, ONE_TXN) == points
+
+
+def test_signals_name_their_points():
+    assert signals("Wire to an unknown account", 120000) == [("large amount (over 1 lakh)", 50),
+                                                              ("risky or unknown destination", 40)]
 
 
 def test_history_points():
-    assert compute_fraud_score("card payment", 10, NEW_USER) == 20
-    assert compute_fraud_score("card payment", 10, ONE_TXN) == 0
-    assert compute_fraud_score("card payment", 10, FREQUENT) == 5
+    assert compute_fraud_score("card payment", 500, NEW_USER) == 20
+    assert compute_fraud_score("card payment", 500, ONE_TXN) == 0
+    assert compute_fraud_score("card payment", 500, FREQUENT) == 5
 
 
 def test_score_is_capped_at_100():
