@@ -1,0 +1,37 @@
+# Prometheus on Kubernetes: instead of compose's fixed names (api:9100, the worker DNS name), it asks the
+# Kubernetes API for the pods of this namespace and scrapes every API and worker pod on its "metrics" port.
+# A worker added by KEDA is found within one refresh, with no config change. Needs the pod-reading Role in
+# prometheus.yaml.
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: api  # API requests, latency, queue depth, chat LLM calls
+    kubernetes_sd_configs:
+      - role: pod
+        namespaces:
+          names: [pci-precheck]
+    relabel_configs:
+      - source_labels: [__meta_kubernetes_pod_label_app]
+        regex: api
+        action: keep
+      - source_labels: [__meta_kubernetes_pod_container_port_name]
+        regex: metrics
+        action: keep
+      - source_labels: [__meta_kubernetes_pod_name]
+        target_label: pod
+
+  - job_name: worker  # review steps (duration, outcome), LLM calls, guardrail decisions
+    kubernetes_sd_configs:
+      - role: pod
+        namespaces:
+          names: [pci-precheck]
+    relabel_configs:
+      - source_labels: [__meta_kubernetes_pod_label_app]
+        regex: worker
+        action: keep
+      - source_labels: [__meta_kubernetes_pod_container_port_name]
+        regex: metrics
+        action: keep
+      - source_labels: [__meta_kubernetes_pod_name]
+        target_label: pod

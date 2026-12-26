@@ -1,0 +1,78 @@
+# The remote MCP server (mcp_server/http_app.py), token required. Least privilege, as in docker-compose.yml:
+# its own secret (mcp-env: the database, the analytics reader, Jira) and never the Groq or Langfuse keys,
+# because it calls no LLM (for analytics the CLIENT's LLM writes the SQL).
+apiVersion: v1
+kind: Service
+metadata:
+  name: mcp
+spec:
+  selector:
+    app: mcp
+  ports:
+    - name: http
+      port: 8765
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mcp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mcp
+  template:
+    metadata:
+      labels:
+        app: mcp
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: mcp
+          image: pci_precheck_mcp:latest
+          imagePullPolicy: Never
+          ports:
+            - name: http
+              containerPort: 8765
+          envFrom:
+            - secretRef:
+                name: mcp-env
+          env:
+            - name: POSTGRES_HOST
+              value: postgres
+            - name: POSTGRES_PORT
+              value: "5432"
+            - name: EMBED_BACKEND  # must match the model the collections were built with
+              value: fastembed
+            - name: MCP_JWT_PUBLIC_KEY_FILE
+              value: /etc/pci-precheck/mcp_public_key.pem
+            - name: MCP_BASE_URL  # the URL clients use, announced in the auth metadata
+              value: http://mcp.localtest.me
+            - name: MCP_ALLOWED_HOSTS  # the Host header must be one of these (blocks DNS rebinding)
+              value: mcp.localtest.me,mcp,mcp:8765,localhost,127.0.0.1
+            # Per-token rate limits, shared by every replica through Redis (mcp_server/rate_limit.py)
+            - name: REDIS_URL
+              valueFrom:
+                secretKeyRef: {name: redis-auth, key: url}
+          volumeMounts:
+            - name: public-key
+              mountPath: /etc/pci-precheck
+              readOnly: true
+          startupProbe:  # the Nomic model is loaded at start
+            httpGet: {path: /health, port: http, httpHeaders: [{name: Host, value: localhost}]}
+            periodSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            httpGet: {path: /health, port: http, httpHeaders: [{name: Host, value: localhost}]}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /health, port: http, httpHeaders: [{name: Host, value: localhost}]}
+            periodSeconds: 30
+            timeoutSeconds: 5
+          resources:
+            requests: {cpu: 100m, memory: 512Mi}
+            limits: {memory: 1536Mi}
+      volumes:
+        - name: public-key
+          secret:
+            secretName: mcp-public-key

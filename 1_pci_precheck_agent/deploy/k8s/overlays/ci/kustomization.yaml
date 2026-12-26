@@ -1,0 +1,41 @@
+# GitHub Actions (the k8s job in .github/workflows/pci-precheck-agent.yml): proves the manifests deploy and the
+# services start, on a fresh kind cluster, with no Groq calls.
+#   - an empty database from docker/init.sql (the base): the snapshot holds licensed text and never leaves
+#     this machine
+#   - no worker, analyzer or rq-dashboard: their images (torch, Docling) are too big for a CI runner, and
+#     nothing is reviewed in CI
+#   - no KEDA
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+
+patches:
+  - target: {kind: Deployment, name: worker}
+    patch: |-
+      $patch: delete
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: worker
+  - target: {kind: CronJob, name: analyzer}
+    patch: |-
+      $patch: delete
+      apiVersion: batch/v1
+      kind: CronJob
+      metadata:
+        name: analyzer
+  - target: {kind: Deployment, name: rq-dashboard}
+    patch: |-
+      $patch: delete
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: rq-dashboard
+  - target: {kind: Service, name: rq-dashboard}
+    patch: |-
+      $patch: delete
+      apiVersion: v1
+      kind: Service
+      metadata:
+        name: rq-dashboard

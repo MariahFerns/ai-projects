@@ -1,0 +1,48 @@
+# The way in from this machine: Contour (an open-source ingress controller built on Envoy) routes by host name.
+# localtest.me and its subdomains resolve to 127.0.0.1 in public DNS, so no hosts-file edit is needed, and
+# kind publishes the node's port 80 on 127.0.0.1 only (kind-config.yaml).
+#     http://app.localtest.me      the review UI
+#     http://api.localtest.me      the review API (/docs)
+#     http://mcp.localtest.me/mcp  the MCP server (token required)
+#     http://grafana.localtest.me  dashboards
+# Never routed: Postgres, Redis, rq-dashboard, Prometheus and every /metrics port (port-forward for those).
+# Plain HTTP on this machine only; a real deployment puts TLS here (cert-manager + a certificate).
+# (ingress-nginx, the usual choice, was retired and archived in March 2026.)
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: pci-precheck
+  annotations:
+    # Envoy's default is 15 s; an upload of a large package to the API can take longer
+    projectcontour.io/response-timeout: 120s
+spec:
+  ingressClassName: contour
+  rules:
+    - host: app.localtest.me
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: {name: app, port: {name: http}}
+    - host: api.localtest.me
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: {name: api, port: {name: http}}
+    - host: mcp.localtest.me
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: {name: mcp, port: {name: http}}
+    - host: grafana.localtest.me
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: {name: grafana, port: {name: http}}

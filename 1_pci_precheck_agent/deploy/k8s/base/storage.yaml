@@ -1,0 +1,35 @@
+# Shared volumes. kind's default storage class (local-path) gives ReadWriteOnce volumes on the node's disk.
+# ReadWriteOnce means one NODE, not one pod: on kind's single node the API (writes uploads) and the workers
+# (read them) share "uploads". A cluster with several nodes needs ReadWriteMany storage (NFS, a CSI driver)
+# or object storage (MinIO, S3) for uploads instead.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: uploads
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 2Gi
+---
+# Models downloaded on first use (Docling, the tokenizer, Nomic), shared by the workers and the analyzer
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: model-cache
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 5Gi
+---
+# The analyzer's daily HTML reports
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: reports
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi

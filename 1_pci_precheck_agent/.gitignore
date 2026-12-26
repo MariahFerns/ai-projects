@@ -26,6 +26,10 @@ secrets/
 
 # Azure deploy: database snapshot made by deploy/azure/deploy.ps1
 deploy/azure/snapshot.sql.gz
+# Kubernetes deploy: database snapshot made by deploy/k8s/up.ps1 (holds the licensed PCI DSS text)
+deploy/k8s/db/snapshot.sql.gz
+# Personal kubectl cheat sheet: stays local
+deploy/k8s/CHEATSHEET.md
 
 # Release readiness: evidence, crew decisions and release notes are generated per run
 reports/release/
@@ -36,3 +40,5 @@ regression_crew/scenarios/*.json
 
 # RAGAS (ragas_eval/): its own venv is covered by .venv/; the dataset and scores are regenerated
 reports/ragas_*.json
+# The chat eval report quotes PCI DSS requirement text in its answers (licensed): stays local
+reports/chat_eval.json

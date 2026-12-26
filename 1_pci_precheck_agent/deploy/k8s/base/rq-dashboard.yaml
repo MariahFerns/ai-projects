@@ -1,0 +1,47 @@
+# A web page for the queue: waiting, running, finished and failed jobs, workers, retry.
+#     kubectl port-forward -n pci-precheck svc/rq-dashboard 9181:9181     then http://localhost:9181
+# No Ingress: it can requeue and delete jobs and has no sign-in of its own.
+apiVersion: v1
+kind: Service
+metadata:
+  name: rq-dashboard
+spec:
+  selector:
+    app: rq-dashboard
+  ports:
+    - name: http
+      port: 9181
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rq-dashboard
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: rq-dashboard
+  template:
+    metadata:
+      labels:
+        app: rq-dashboard
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: rq-dashboard
+          image: pci_precheck_rq_dashboard:latest
+          imagePullPolicy: Never
+          command: ["sh", "-c", "exec rq-dashboard --redis-url \"$REDIS_URL\" --port 9181"]
+          env:
+            - name: REDIS_URL
+              valueFrom:
+                secretKeyRef: {name: redis-auth, key: url}
+          ports:
+            - name: http
+              containerPort: 9181
+          readinessProbe:
+            tcpSocket: {port: http}
+            periodSeconds: 10
+          resources:
+            requests: {cpu: 20m, memory: 64Mi}
+            limits: {memory: 256Mi}

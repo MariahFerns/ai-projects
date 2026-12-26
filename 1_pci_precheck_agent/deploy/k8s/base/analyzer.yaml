@@ -1,0 +1,57 @@
+# The daily thumbs-down analysis (scripts/analyse_feedback.py), every morning at 07:00 India time for the day
+# before. A CronJob replaces the compose container's supercronic: Kubernetes starts a pod at the scheduled time
+# and it exits when done, so nothing sits idle all day. Run it once by hand:
+#     kubectl create job --from=cronjob/analyzer analyzer-now -n pci-precheck
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: analyzer
+spec:
+  schedule: "0 7 * * *"
+  timeZone: Asia/Kolkata
+  concurrencyPolicy: Forbid  # never two analyses at once
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        metadata:
+          labels:
+            app: analyzer
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            fsGroup: 1000
+          containers:
+            - name: analyzer
+              image: pci_precheck_analyzer:latest
+              imagePullPolicy: Never
+              workingDir: /app
+              command: ["python", "scripts/analyse_feedback.py"]
+              envFrom:
+                - secretRef:
+                    name: app-env
+              env:
+                - name: POSTGRES_HOST
+                  value: postgres
+                - name: POSTGRES_PORT
+                  value: "5432"
+                - name: TZ  # "yesterday" follows this time zone
+                  value: Asia/Kolkata
+              volumeMounts:
+                - name: reports
+                  mountPath: /app/reports
+                - name: model-cache
+                  mountPath: /cache
+              resources:
+                requests: {cpu: 100m, memory: 512Mi}
+                limits: {memory: 2Gi}
+          volumes:
+            - name: reports
+              persistentVolumeClaim:
+                claimName: reports
+            - name: model-cache
+              persistentVolumeClaim:
+                claimName: model-cache

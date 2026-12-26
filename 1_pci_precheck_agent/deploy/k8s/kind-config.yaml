@@ -1,0 +1,21 @@
+# The local Kubernetes cluster: kind ("Kubernetes in Docker"), one node that is a Docker container.
+#     kind create cluster --config deploy/k8s/kind-config.yaml      (deploy/k8s/up.ps1 does this)
+# The node is labelled ingress-ready so Contour's Envoy runs on it, and its ports 80/443 are published on
+# 127.0.0.1 only: http://app.localtest.me reaches the ingress from this machine, nothing from the network.
+# The node image comes with the pinned kind version (0.33.0), so the Kubernetes version is pinned too.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: pci-precheck
+nodes:
+  - role: control-plane
+    labels:
+      ingress-ready: "true"
+    extraPortMappings:
+      - containerPort: 80
+        hostPort: 80
+        listenAddress: "127.0.0.1"
+        protocol: TCP
+      - containerPort: 443
+        hostPort: 443
+        listenAddress: "127.0.0.1"
+        protocol: TCP

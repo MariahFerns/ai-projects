@@ -1,0 +1,74 @@
+# The whole stack on Kubernetes, the same services as docker-compose.yml.
+# Rendered with files from the project (docker/init.sql, grafana/), which sit outside this folder, so:
+#     kubectl kustomize --load-restrictor LoadRestrictionsNone deploy/k8s/overlays/local | kubectl apply -f -
+# (deploy/k8s/up.ps1 does this). Use an overlay, not base directly: local adds the database snapshot and KEDA,
+# ci an empty database and no worker.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: pci-precheck
+labels:
+  - pairs:
+      part-of: pci-precheck
+    includeSelectors: false
+
+resources:
+  - namespace.yaml
+  - storage.yaml
+  - postgres.yaml
+  - redis.yaml
+  - api.yaml
+  - worker.yaml
+  - app.yaml
+  - mcp.yaml
+  - analyzer.yaml
+  - rq-dashboard.yaml
+  - grafana.yaml
+  - prometheus.yaml
+  - ingress.yaml
+
+# No service-link environment variables in any pod. Kubernetes would otherwise put <SERVICE>_PORT=tcp://<ip>:<port>
+# (Docker-links style) into every pod for every Service in the namespace: the Service "mcp" made MCP_PORT
+# "tcp://10.96.x.x:8765" and the MCP server, which reads MCP_PORT as its port number, crashed (2026-12-23). Pods find
+# each other by DNS name (postgres, redis, api, mcp), so nothing uses these variables.
+patches:
+  - target:
+      kind: Deployment
+    patch: |-
+      - op: add
+        path: /spec/template/spec/enableServiceLinks
+        value: false
+  - target:
+      kind: StatefulSet
+    patch: |-
+      - op: add
+        path: /spec/template/spec/enableServiceLinks
+        value: false
+  - target:
+      kind: CronJob
+    patch: |-
+      - op: add
+        path: /spec/jobTemplate/spec/template/spec/enableServiceLinks
+        value: false
+
+configMapGenerator:
+  # docker/init.sql for a new, empty database (the ci overlay). The local overlay starts from a snapshot instead.
+  - name: postgres-init
+    files:
+      - init.sql=../../../docker/init.sql
+  - name: grafana-datasources
+    files:
+      - postgres.yml=../../../grafana/provisioning/datasources/postgres.yml
+      - prometheus.yml=../../../grafana/provisioning/datasources/prometheus.yml
+  - name: grafana-dashboard-provider
+    files:
+      - dashboards.yml=../../../grafana/provisioning/dashboards/dashboards.yml
+  - name: grafana-dashboards
+    files:
+      - cost_usage.json=../../../grafana/dashboards/cost_usage.json
+      - feedback_and_thumbs_down.json=../../../grafana/dashboards/feedback_and_thumbs_down.json
+      - precheck_operations.json=../../../grafana/dashboards/precheck_operations.json
+      - retrieval_evaluation.json=../../../grafana/dashboards/retrieval_evaluation.json
+      - runtime.json=../../../grafana/dashboards/runtime.json
+  - name: prometheus-config
+    files:
+      - prometheus.yml=prometheus-k8s.yml

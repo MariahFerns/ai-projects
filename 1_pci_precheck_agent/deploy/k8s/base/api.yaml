@@ -1,0 +1,84 @@
+# The review API (api/main.py): uploads, review state, ratings and role rules, the chat. Workers run the steps.
+# Port 8000 is the public one (the Ingress, the tunnel); 9100 serves /metrics for Prometheus inside the cluster
+# only. API_METRICS_ROUTE=off keeps /metrics off port 8000, as in docker-compose.yml.
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+spec:
+  selector:
+    app: api
+  ports:
+    - name: http
+      port: 8000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: api
+  template:
+    metadata:
+      labels:
+        app: api
+    spec:
+      automountServiceAccountToken: false  # it never talks to the Kubernetes API
+      securityContext:
+        fsGroup: 1000  # the image's user (api, uid 1000) can write to the uploads volume
+      containers:
+        - name: api
+          image: pci_precheck_api:latest
+          imagePullPolicy: Never  # loaded into the cluster by `kind load docker-image`, never pulled
+          ports:
+            - name: http
+              containerPort: 8000
+            - name: metrics
+              containerPort: 9100
+          envFrom:
+            - secretRef:
+                name: app-env  # .env without the values this service doesn't need (scripts/k8s_secrets.py)
+          env:
+            - name: POSTGRES_HOST
+              value: postgres
+            - name: POSTGRES_PORT
+              value: "5432"
+            - name: REDIS_URL
+              valueFrom:
+                secretKeyRef: {name: redis-auth, key: url}
+            - name: MCP_JWT_PUBLIC_KEY_FILE  # sign-in tokens are verified with this key
+              value: /etc/pci-precheck/mcp_public_key.pem
+            - name: METRICS_PORT
+              value: "9100"
+            - name: API_METRICS_ROUTE
+              value: "off"
+          volumeMounts:
+            - name: uploads
+              mountPath: /app/uploads
+            - name: public-key
+              mountPath: /etc/pci-precheck
+              readOnly: true
+          startupProbe:  # loads the embedding model and the router before answering
+            httpGet: {path: /health, port: http}
+            periodSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 30
+            timeoutSeconds: 5
+          resources:
+            requests: {cpu: 100m, memory: 512Mi}
+            limits: {memory: 1536Mi}
+      volumes:
+        - name: uploads
+          persistentVolumeClaim:
+            claimName: uploads
+        - name: public-key
+          secret:
+            secretName: mcp-public-key  # only the PUBLIC key; the signing key never enters the cluster

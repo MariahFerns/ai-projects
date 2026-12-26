@@ -1,0 +1,27 @@
+# The local cluster (deploy/k8s/up.ps1): the base, plus
+#   - the database starts from a snapshot of the local one (image pci_precheck_db, deploy/k8s/db/), so the
+#     standard, the playbook and the reviews are there from the start; init.sql isn't mounted (the snapshot
+#     already has every table, and running both would fail on the first CREATE)
+#   - KEDA scales the workers on the queue's length (keda.yaml; KEDA itself is installed by up.ps1)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# The base's namespace covers only the base's own files: without this line keda.yaml went to "default",
+# where its ScaledObject pointed at a worker Deployment that doesn't exist and never scaled anything.
+namespace: pci-precheck
+resources:
+  - ../../base
+  - keda.yaml
+
+patches:
+  - target: {kind: StatefulSet, name: postgres}
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/image
+        value: pci_precheck_db:latest
+      - op: add
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: Never
+      - op: remove
+        path: /spec/template/spec/containers/0/volumeMounts/1
+      - op: remove
+        path: /spec/template/spec/volumes

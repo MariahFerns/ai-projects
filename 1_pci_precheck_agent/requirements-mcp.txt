@@ -4,3 +4,4 @@
 fastmcp==4.1.8
 uvicorn==0.54.0  # the ASGI server that runs the HTTP app (mcp_server/http_app.py)
 sqlglot==30.31.0  # run_analytics_sql: checks client-written SQL before it runs
+redis==7.4.1  # per-token rate limits shared by every replica (mcp_server/rate_limit.py)

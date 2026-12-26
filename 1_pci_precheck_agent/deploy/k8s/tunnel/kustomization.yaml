@@ -1,0 +1,12 @@
+# Optional: a public https address for the review API, with no cloud account, port opening or domain.
+#     kubectl apply -k deploy/k8s/tunnel
+#     kubectl -n pci-precheck logs deployment/tunnel | findstr trycloudflare      the address
+#     kubectl delete -k deploy/k8s/tunnel                                          close it again
+# A Cloudflare quick tunnel (the same one as docker compose's hybrid profile, deploy/hybrid/README.md): the pod
+# dials out to Cloudflare, which forwards https://<random>.trycloudflare.com to the api Service. Only the API is
+# reachable through it, and every route there needs a signed token; /metrics isn't on that port.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: pci-precheck
+resources:
+  - tunnel.yaml

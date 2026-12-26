@@ -1,0 +1,69 @@
+# Review workers: each runs queued review steps (agent/review_jobs.py) with the whole graph, Docling and torch.
+# Any worker can take any step, because the review's state is in Postgres (the LangGraph checkpointer): a pod
+# that is killed mid-step has its job retried by another, which carries on from the last saved step.
+# No replicas field on purpose: KEDA owns the count (overlays/local/keda.yaml, 0 to 2), and a fixed number here
+# would be put back by every kubectl apply, starting a worker nobody asked for. Without KEDA it defaults to 1.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+spec:
+  selector:
+    matchLabels:
+      app: worker
+  template:
+    metadata:
+      labels:
+        app: worker
+    spec:
+      automountServiceAccountToken: false
+      # A running step gets 2 minutes to finish when the pod is stopped (a scale-down, a redeploy), as
+      # docker-compose.yml's stop_grace_period. A step cut off after that is retried from its last checkpoint.
+      terminationGracePeriodSeconds: 120
+      securityContext:
+        fsGroup: 1000  # the image's user (worker, uid 1000) can write to the model cache
+      containers:
+        - name: worker
+          image: pci_precheck_worker:latest
+          imagePullPolicy: Never
+          ports:
+            - name: metrics
+              containerPort: 9108
+          envFrom:
+            - secretRef:
+                name: app-env
+          env:
+            - name: POSTGRES_HOST
+              value: postgres
+            - name: POSTGRES_PORT
+              value: "5432"
+            - name: REDIS_URL
+              valueFrom:
+                secretKeyRef: {name: redis-auth, key: url}
+            - name: METRICS_PORT  # /metrics for Prometheus (components/metrics.py)
+              value: "9108"
+          volumeMounts:
+            - name: uploads
+              mountPath: /app/uploads
+              readOnly: true  # the API saves uploads; workers only read them
+            - name: model-cache
+              mountPath: /cache
+          # No HTTP server: the metrics port answering shows the worker process is up
+          readinessProbe:
+            tcpSocket: {port: metrics}
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          livenessProbe:
+            tcpSocket: {port: metrics}
+            initialDelaySeconds: 60
+            periodSeconds: 30
+          resources:
+            requests: {cpu: 500m, memory: 1536Mi}
+            limits: {memory: 3584Mi}  # Docling's OCR and layout models are the big part
+      volumes:
+        - name: uploads
+          persistentVolumeClaim:
+            claimName: uploads
+        - name: model-cache
+          persistentVolumeClaim:
+            claimName: model-cache

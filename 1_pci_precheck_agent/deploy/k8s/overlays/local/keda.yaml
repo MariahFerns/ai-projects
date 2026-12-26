@@ -1,0 +1,43 @@
+# Workers scale with the review queue: KEDA (open source, CNCF) reads the length of RQ's Redis list
+# rq:queue:reviews and sets the worker Deployment's replicas, from 0 (no review waiting) up to maxReplicaCount.
+# Why at most 2: Groq's limits (8k tokens a minute, 100 requests a day on GPT-OSS 120B) are the real ceiling on
+# reviews per hour, and each worker needs up to 3.5 GB of the 8 GB Docker has here. Raise it with a paid tier
+# and a bigger node.
+# Scaling down stops a pod with its 2-minute grace period (worker.yaml); a step cut off is retried by another
+# worker and carries on from its last checkpoint.
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata:
+  name: redis-auth
+spec:
+  secretTargetRef:
+    - parameter: password
+      name: redis-auth
+      key: password
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: worker
+spec:
+  scaleTargetRef:
+    name: worker
+  # Scale to zero: the worker is the heaviest pod (up to 3.5 GB with Docling and torch), and with one always up
+  # the laptop ran out of memory (2026-12-23). The cost: a review queued while no worker runs waits for one to
+  # start (about 1-2 minutes: the pod loads its models). Set 1 to keep one warm.
+  minReplicaCount: 0
+  maxReplicaCount: 2
+  pollingInterval: 15  # seconds between queue checks
+  # How long the queue must stay empty before the LAST worker goes (to zero). KEDA sees only WAITING jobs: the list
+  # empties when a worker picks a job up, so a shorter cooldown could stop a worker in the middle of a long step.
+  # 30 minutes = REVIEW_JOB_TIMEOUT, the longest a step may run. (Going from 2 workers to 1 follows the HPA's own
+  # 5-minute window; a step cut off there is retried and resumes from its checkpoint.)
+  cooldownPeriod: 1800
+  triggers:
+    - type: redis
+      metadata:
+        address: redis.pci-precheck.svc.cluster.local:6379
+        listName: rq:queue:reviews  # RQ keeps each queue's waiting job ids in this Redis list
+        listLength: "1"  # one waiting step per worker: a second waiting step asks for a second worker
+      authenticationRef:
+        name: redis-auth

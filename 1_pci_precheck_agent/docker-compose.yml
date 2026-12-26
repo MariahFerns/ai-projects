@@ -158,6 +158,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      redis:
+        condition: service_healthy
     # Least privilege: only the settings this server needs. No env_file, so the Groq and Langfuse keys
     # in .env never reach this container (it calls no LLM: for analytics the CLIENT's LLM writes the SQL).
     environment:
@@ -175,6 +177,8 @@ services:
       MCP_RATE_BURST: ${MCP_RATE_BURST:-30}
       MCP_COSTLY_RATE_LIMIT_PER_MIN: ${MCP_COSTLY_RATE_LIMIT_PER_MIN:-20}
       MCP_COSTLY_RATE_BURST: ${MCP_COSTLY_RATE_BURST:-10}
+      # ...kept in Redis, so every replica of the server shares one budget per token
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
       # run_analytics_sql connects as the read-only analytics_reader (scripts/setup_analytics_reader.py)
       ANALYTICS_READER_PASSWORD: ${ANALYTICS_READER_PASSWORD:-}
       # create_jira_ticket: a Jira API token for one test project. Empty = dry run (returns the ticket it would create)
