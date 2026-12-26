@@ -24,6 +24,7 @@ Overlap, only where ONE item is split (SPLIT_OVERLAP_TOKENS):
     data/index/standard_chunks.jsonl and only change if scripts/ingest_standard.py chunks the PDF again.
 """
 
+import re
 from functools import lru_cache
 
 from docling_core.transforms.chunker.hybrid_chunker import HybridChunker
@@ -34,6 +35,8 @@ from transformers import AutoTokenizer
 from config import EMBED_MODEL, MAX_CHUNK_TOKENS
 
 SPLIT_OVERLAP_TOKENS = 40  # repeated at the start of a chunk that continues an item cut by the token limit
+# The empty header line ("| - |", "| - | - | - |") Docling puts at the start of each window of a cut table
+_WINDOW_HEADER = re.compile(r"^\|(?:[ \t]*-[ \t]*\|)+[ \t]*\n")
 
 
 @lru_cache(maxsize=1)  # build once per process (loading the tokenizer takes a moment)
@@ -65,7 +68,10 @@ def chunk_document(doc: DoclingDocument) -> list[dict]:
     for n, chunk in enumerate(chunker.chunk(dl_doc=doc)):
         # A chunk is made of document items (paragraphs, table cells, ...); each item knows its page(s)
         items = {item.self_ref for item in chunk.meta.doc_items}
-        own_text = chunk.text
+        # A table too long for one chunk is cut into windows, and Docling starts every window with an empty header
+        # line ("| - |", one "- |" per column). After the repeated tail below, that put the marker inside the cut row
+        # ("FW-005, Source zone = Office | - | (non-CDE)", 2026-12-15), so the row still wasn't whole. Dropped.
+        own_text = chunk.text = _WINDOW_HEADER.sub("", chunk.text)
         # The same item in this chunk and the one before = one item cut by the token limit (see the module
         # docstring): start this chunk with the end of the previous one, so the cut row or sentence is whole here
         continues = bool(items & previous_items)

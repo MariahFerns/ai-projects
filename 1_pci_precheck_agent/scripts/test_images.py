@@ -129,8 +129,10 @@ def picture_fixes() -> None:
           [c["chunk_id"] for c in sorted(ranked, key=nodes._document_order)] == ["d1-c000", "d1-c001", "d1-c002", "d2-c000"])
 
     # 3. A pass without a usable quote gets one repair call
-    answers = [PrecheckAnswer(verdict="pass", reason="Dated 12 September 2026.", evidence_quote="", evidence_chunk_id=None),
-               PrecheckAnswer(verdict="pass", reason="Dated 12 September 2026.",
+    found = [{"ask": "Latest past date (issue, effective or review)", "value": "12 September 2026", "chunk_id": "d1-c000"}]
+    answers = [PrecheckAnswer(found=found, verdict="pass", reason="Dated 12 September 2026.", evidence_quote="",
+                              evidence_chunk_id=None),
+               PrecheckAnswer(found=found, verdict="pass", reason="Dated 12 September 2026.",
                               evidence_quote="Effective date: 12 September 2026", evidence_chunk_id="d1-c000")]
     prompts = []
     hit = {"chunk_id": "d1-c000", "file_name": "p.jpg", "location": "page 1", "rank": 1,

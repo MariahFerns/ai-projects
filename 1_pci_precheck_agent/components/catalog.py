@@ -26,7 +26,29 @@ def load_catalog() -> dict:
     # safe_load builds plain dicts/lists/strings only (never runs code hidden in the YAML)
     catalog = yaml.safe_load(PRECHECKS_FILE.read_text(encoding="utf-8"))
     _validate_table_rules(catalog)
+    _validate_asks(catalog)
     return catalog
+
+
+MAX_ASKS = 3
+MAX_EXTRA_QUERIES = 3
+
+
+def _validate_asks(catalog: dict) -> None:
+    """Every check lists 1-3 distinct `asks`: the facts its row group on the review screen shows (the LLM fills in
+    a short value for each). A check without them would show an empty table, so it fails when the catalog loads."""
+    checks = catalog["common_checks"] + [c for t in catalog["document_types"] for c in t["checks"]]
+    for check in checks:
+        asks = check.get("asks")
+        if not isinstance(asks, list) or not 1 <= len(asks) <= MAX_ASKS or not all(isinstance(a, str) and a.strip() for a in asks):
+            raise ValueError(f"{check['id']}: asks must be a list of 1-{MAX_ASKS} short labels")
+        if len({a.casefold() for a in asks}) != len(asks):
+            raise ValueError(f"{check['id']}: asks must be distinct")
+        # Optional fixed rewordings of the retrieval query (vector_store.search_evidence); each costs a search
+        extra = check.get("extra_queries")
+        if extra is not None and (not isinstance(extra, list) or not 1 <= len(extra) <= MAX_EXTRA_QUERIES
+                                  or not all(isinstance(q, str) and q.strip() for q in extra)):
+            raise ValueError(f"{check['id']}: extra_queries must be a list of 1-{MAX_EXTRA_QUERIES} queries")
 
 
 def _validate_table_rules(catalog: dict) -> None:
@@ -66,7 +88,7 @@ def checks_for(type_id: str) -> list[dict]:
     A type can list which common checks apply to it (`common_checks: [GEN-DATE]`): a firewall rule export
     has a date but no approver or version, so those two would always fail. Without the list, all apply.
     An unsupported type gets an empty list, so no prechecks are run for it.
-    Each check is a dict with id, requirement, title, question, pass_criteria and retrieval_query.
+    Each check is a dict with id, requirement, title, question, asks, pass_criteria and retrieval_query.
     """
     doc_type = document_type(type_id)
     if not doc_type:

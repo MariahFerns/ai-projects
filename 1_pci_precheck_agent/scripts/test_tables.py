@@ -281,6 +281,16 @@ def mapping_model() -> None:
         check("...or to the model it is given (the comparison script)", seen["model"] == "openai/gpt-oss-20b")
         check("the prompt shows the first rows with [column numbers], not the whole table",
               "[1] Farhan Qureshi" in seen["prompt"] and "4 rows in all" in seen["prompt"])
+
+        def fake_classify(schema, prompt, attempts=6, model=None):
+            seen["model"] = model
+            return nodes.DocClassification(doc_type="security_awareness_training", confidence=0.9)
+        nodes.ask_structured = fake_classify
+        got = nodes._classify_file("Security awareness training completion report")
+        check("classification goes to CLASSIFY_MODEL, and both default to GPT-OSS 20B (not 120B's daily budget)",
+              seen["model"] == config.CLASSIFY_MODEL and got["doc_type"] == "security_awareness_training"
+              and config.SMALL_LLM_MODEL == "openai/gpt-oss-20b",
+              f"{seen['model']}, {got['doc_type']}")
     finally:
         nodes.ask_structured = real
     import groq
@@ -302,6 +312,62 @@ def mapping_model() -> None:
     check("get_llm: LLM_MODEL is the shared client; another model gets its own, cached",
           shared is config.get_llm(config.LLM_MODEL) and other is not shared
           and other is config.get_llm("openai/gpt-oss-20b") and other.model_name == "openai/gpt-oss-20b")
+    openrouter_route(config, llm)
+
+
+def openrouter_route(config, llm) -> None:
+    """LLM_PROVIDER=openrouter: the client OpenRouter gets, pinned to Groq, and its errors handled like Groq's.
+    No call is made (the client is only built), so no key or network is needed."""
+    import os
+
+    import httpx
+    import openai
+
+    saved, key = config.LLM_PROVIDER, os.environ.get("OPENROUTER_API_KEY")
+    os.environ.setdefault("OPENROUTER_API_KEY", "test-key-never-sent")
+    try:
+        config.LLM_PROVIDER = "openrouter"
+        client = config._chat_model("openai/gpt-oss-120b")
+        judge = config.get_llm(config.REPORT_JUDGE_MODEL, config.REPORT_JUDGE_PROVIDER)
+        config.LLM_PROVIDER = "azure"
+        try:
+            config._chat_model("openai/gpt-oss-120b")
+            unknown_refused = False
+        except ValueError:
+            unknown_refused = True
+    finally:
+        config.LLM_PROVIDER = saved
+        if key is None:
+            os.environ.pop("OPENROUTER_API_KEY", None)
+    provider = (client.extra_body or {}).get("provider", {})
+    check("LLM_PROVIDER=openrouter: OpenRouter's address, the same model id and settings, pinned to Groq with "
+          "no fallback to another host; an unknown provider is refused",
+          type(client).__name__ == "ChatOpenAI" and client.openai_api_base == config.OPENROUTER_BASE_URL
+          and client.model_name == "openai/gpt-oss-120b" and client.temperature == config.TEMPERATURE
+          and client.max_tokens == config.MAX_TOKENS and provider.get("order") == [config.OPENROUTER_PROVIDER]
+          and config.OPENROUTER_PROVIDER == "groq" and provider.get("allow_fallbacks") is False
+          and provider.get("require_parameters") is True and unknown_refused, str(provider))
+
+    check("the report judge keeps its own route: Groq directly, even when LLM_PROVIDER=openrouter",
+          type(judge).__name__ == "ChatGroq" and judge.model_name == config.REPORT_JUDGE_MODEL
+          and config.REPORT_JUDGE_PROVIDER == "groq", type(judge).__name__)
+
+    def error(cls, status: int, text: str):
+        return cls(text, response=httpx.Response(status, request=httpx.Request("POST", "http://openrouter.test")),
+                   body=None)
+    calls = []
+
+    def limited_once():
+        calls.append(1)
+        if len(calls) == 1:  # OpenRouter passes Groq's 429 text through
+            raise error(openai.RateLimitError, 429, "Error code: 429 - Rate limit reached. Please try again in 0.01s")
+        return "answer"
+    check("through OpenRouter: a rate limit is waited out and a malformed tool call retried, like Groq's; a bad key "
+          "is not retried",
+          llm._with_retry(limited_once) == "answer" and len(calls) == 2
+          and llm.retryable_model_error(error(openai.BadRequestError, 400, "Error code: 400 - tool_use_failed"))
+          and llm.retryable_model_error(error(openai.RateLimitError, 429, "Rate limit"))
+          and not llm.retryable_model_error(error(openai.AuthenticationError, 401, "No auth credentials found")))
 
 
 def graph_rails() -> None:
@@ -524,6 +590,34 @@ def spreadsheets() -> None:
         got = {c: flagged(c, [t], {t["table_id"]: m}) for c in ("FW-01", "FW-04", "FW-05")}
         check("CSV: rule 1 (any source, Telnet, no comment) flagged by FW-01/04/05; the deny rule by none",
               got == {"FW-01": ["1"], "FW-04": ["1"], "FW-05": ["1"]}, str(got))
+
+        # 2026-12-12: Docling's CSV reader makes the FIRST line the header, so an export's title lines named every
+        # column ("FW-011, 06 Dec 2026 = DENY. FW-011,  = Any") and FW-03's right quote couldn't be placed
+        from agent import nodes
+        from components.chunker import chunk_document
+        titled = Path(tmp) / "titled.csv"
+        titled.write_text("Exported on;06 Dec 2026\nDevice;EDGE-01\n\nNo;Source;Destination;Service;Action\n"
+                          "1;any;PAY-APP;tcp/23;permit\n2;any;any;any;deny\n", encoding="utf-8")
+        doc = convert(titled)
+        tables = tb.extract_tables(doc, "titled.csv", None, prefix="d3-t")
+        check("CSV with title lines: the table starts at its real header",
+              len(tables) == 1 and tables[0]["rows"][0] == ["No", "Source", "Destination", "Service", "Action"],
+              str(tables[0]["rows"][0] if tables else None))
+        file_chunks = [{**c, "file_name": "titled.csv", "chunk_id": f"d3-{c['chunk_id']}"} for c in chunk_document(doc)]
+        text = " ".join(c["text"] for c in file_chunks)
+        check("CSV with title lines: cells are named by the real columns ('2, Action = deny')",
+              "2, Action = deny" in text and "06 Dec 2026 =" not in text, "" if "2, Action = deny" in text else text[:200])
+        front = nodes._front_chunks(file_chunks)[0]["text"]
+        check("CSV with title lines: the title lines are text in the file's first chunk (GEN-DATE's front chunk)",
+              "Exported on: 06 Dec 2026" in front, "" if "Exported on: 06 Dec 2026" in front else front[:80])
+
+    from config import SAMPLES_DIR
+    export = SAMPLES_DIR / "independent" / "cde_firewall_ruleset_export.csv"
+    file_chunks = chunk_document(convert(export))
+    text = " ".join(c["text"] for c in file_chunks)
+    check(f"{export.name}: the catch-all rule reads 'FW-011, Action = DENY'", "FW-011, Action = DENY" in text)
+    check(f"{export.name}: a table cut into {len(file_chunks) - 1} chunks has no '| - |' window header left (it sat "
+          "inside the cut row after the repeated tail)", not any("| - |" in c["text"] for c in file_chunks))
 
 
 # Header regexes per type, standing in for the LLM's mapping on the sample files

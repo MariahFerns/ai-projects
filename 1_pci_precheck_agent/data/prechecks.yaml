@@ -3,6 +3,9 @@
 #
 # Each document type lists its own checks. common_checks run on every document type.
 # retrieval_query is what the agent searches the uploaded document with for that check.
+# asks (1-3 short labels) split the question into the facts an assessor looks for. The same LLM call that
+# judges the check fills in a short value for each ("Every 12 months", "Not stated"), which code checks
+# against the passage it names; the review screen shows them as a table. Display only: no verdict uses them.
 #
 # Tables (a training register, a firewall rule export, a scan export; in a PDF, a picture, Excel or CSV):
 #   table_roles (per document type)  the columns a table of this type can have, described for the LLM that maps
@@ -17,6 +20,7 @@ common_checks:
     requirement: "General"
     title: Document is current
     question: Is the document dated, or recorded as reviewed, within the last 12 months?
+    asks: ["Latest past date (issue, effective or review)"]
     pass_criteria: An effective, issue or last-review date within 12 months of today is stated. Older dates in a revision history do not matter if the latest one is recent.
     retrieval_query: document effective date, issue date, last reviewed date, revision history
     # Also shown each file's first chunk (and each sheet's, for spreadsheets): the title block, where an export
@@ -26,12 +30,14 @@ common_checks:
     requirement: "General"
     title: Approved by management
     question: Has the document been formally approved by a named member of management?
+    asks: ["Approver (name, role)", "Approval date or signature"]
     pass_criteria: A named approver with a management role and an approval date or signature. A draft, "pending approval" or approval only by a technical team does not pass.
     retrieval_query: approved by management, approval signature, sign-off, approver name and role
   - id: GEN-VERSION
     requirement: "General"
     title: Version and owner
     question: Does the document state a version number and a document owner?
+    asks: ["Version", "Owner"]
     pass_criteria: Both a version identifier and a named owner (person or role) are present.
     retrieval_query: document version number and document owner
 
@@ -45,24 +51,32 @@ document_types:
         requirement: "12.1.1"
         title: Policy is published and communicated
         question: Does the policy say it is published and communicated to all relevant personnel and relevant third parties?
+        asks: ["Published or made available", "Communicated to personnel", "Communicated to third parties"]
         pass_criteria: States that the policy is published or made available, and communicated to all personnel (and relevant vendors or business partners).
         retrieval_query: policy published and communicated to all personnel, vendors and business partners
+        # Fixed rewordings searched alongside (vector_store.search_evidence): how clients actually write it
+        extra_queries: ["where staff can find the policy: intranet, shared drive, handbook, emailed to everyone"]
       - id: ISP-02
         requirement: "12.1.2"
         title: Reviewed at least every 12 months
         question: Does the policy require review at least once every 12 months and an update when the business or environment changes?
+        asks: ["Review frequency", "Update on business or environment change"]
         pass_criteria: A review frequency of at least annually (every 12 months or more often) is stated. Every two or three years does not pass.
         retrieval_query: policy review frequency, reviewed at least annually, updated when the environment changes
+        extra_queries: ["how often the policy is looked at again or revised, every year or every few months",
+                        "review cycle, next review date, revision history"]
       - id: ISP-03
         requirement: "12.1.3"
         title: Security roles for all personnel
         question: Does the policy define information security roles and responsibilities for all personnel?
+        asks: ["Roles for all personnel", "Personnel acknowledge them"]
         pass_criteria: Roles and responsibilities are described for personnel in general (not only the security team), and personnel acknowledge them.
         retrieval_query: information security roles and responsibilities of all personnel, acknowledgement
       - id: ISP-04
         requirement: "12.1.4"
         title: Executive responsible for security
         question: Is responsibility for information security formally assigned to a CISO or another knowledgeable executive?
+        asks: ["Executive accountable for security"]
         pass_criteria: A named executive role (for example a Chief Information Security Officer) is accountable for information security.
         retrieval_query: chief information security officer, executive responsible for information security
 
@@ -75,24 +89,30 @@ document_types:
         requirement: "12.10.1"
         title: Roles, responsibilities and communication
         question: Does the plan define specific incident response roles and responsibilities, and how to communicate and whom to contact, including payment brands and acquirers?
+        asks: ["Response roles", "Contacts and communication", "Payment brands and acquirers notified"]
         pass_criteria: Named roles with responsibilities, plus a communication and contact approach that includes notifying payment brands and acquirers. "Handled by the IT team" with no roles does not pass.
         retrieval_query: incident response roles and responsibilities, contact list, communication plan, notify payment brands and acquirers
       - id: IRP-02
         requirement: "12.10.1"
         title: Containment and mitigation procedures
         question: Does the plan include specific procedures for containing and mitigating incidents?
+        asks: ["Containment procedure", "Mitigation procedure"]
         pass_criteria: Step-by-step actions for containment and mitigation of different incident types.
         retrieval_query: incident containment and mitigation procedures, steps
+        extra_queries: ["isolate the affected systems or hosts, stop the attack spreading, remove the threat",
+                        "first actions to take when an incident is confirmed, limit the damage"]
       - id: IRP-03
         requirement: "12.10.1"
         title: Business recovery and backups
         question: Does the plan cover business recovery and continuity procedures and data backup processes?
+        asks: ["Business recovery and continuity", "Data backup"]
         pass_criteria: Recovery or continuity procedures and data backup processes are described or referenced.
         retrieval_query: business recovery and continuity procedures, data backup and restore
       - id: IRP-04
         requirement: "12.10.2"
         title: Plan reviewed and tested every 12 months
         question: Is the plan reviewed and tested at least once every 12 months?
+        asks: ["Review frequency", "Last test or exercise"]
         pass_criteria: Evidence or a stated requirement that the plan is tested (for example a tabletop exercise) and reviewed at least annually. "Not yet tested" does not pass.
         retrieval_query: incident response plan testing, tabletop exercise, reviewed and tested annually
 
@@ -111,6 +131,7 @@ document_types:
         requirement: "12.6.3"
         title: Trained on hire and every 12 months
         question: Do the records show personnel are trained upon hire and at least once every 12 months?
+        asks: ["Training on hire", "Annual refresher", "People overdue"]
         pass_criteria: The programme requires training on hire and annually, and records show completion within the last 12 months.
         retrieval_query: training completed upon hire and annually, completion dates of personnel
         table_rule:
@@ -128,12 +149,14 @@ document_types:
         requirement: "12.6.3.1"
         title: Covers phishing and social engineering
         question: Does the training content include phishing and related social engineering attacks?
+        asks: ["Phishing covered", "Social engineering covered"]
         pass_criteria: Phishing or social engineering is explicitly part of the training content.
         retrieval_query: training content topics, phishing, social engineering
       - id: SAT-03
         requirement: "12.6.3"
         title: Annual policy acknowledgement
         question: Do personnel acknowledge at least once every 12 months that they have read and understood the security policy?
+        asks: ["Policy acknowledgement frequency", "People without an acknowledgement"]
         pass_criteria: An annual acknowledgement of the security policy by personnel is required or recorded.
         retrieval_query: personnel acknowledgement that they read and understood the security policy
         table_rule:
@@ -161,24 +184,28 @@ document_types:
         requirement: "11.4.2"
         title: Tested within the last 12 months
         question: Was the penetration test performed within the last 12 months, covering internal and external testing?
+        asks: ["Test date", "Internal testing", "External testing"]
         pass_criteria: Testing dates within the last 12 months, and both internal and external testing are reported.
         retrieval_query: testing dates, test period, internal and external penetration testing performed
       - id: PT-02
         requirement: "11.4.1"
         title: Scope covers the CDE perimeter
         question: Does the scope cover the entire cardholder data environment perimeter and critical systems?
+        asks: ["Scope"]
         pass_criteria: Scope explicitly includes the CDE perimeter and critical systems.
         retrieval_query: scope of testing, cardholder data environment perimeter, critical systems in scope
       - id: PT-03
         requirement: "11.4.5"
         title: Segmentation controls tested
         question: If segmentation is used to reduce scope, were the segmentation controls tested?
+        asks: ["Segmentation used", "Segmentation tested"]
         pass_criteria: Segmentation testing was performed and results reported, or the report states no segmentation is used. "Out of scope" while segmentation is used does not pass.
         retrieval_query: segmentation testing, controls isolating the CDE from out-of-scope networks
       - id: PT-04
         requirement: "11.4.4"
         title: Findings corrected and retested
         question: Were exploitable vulnerabilities corrected and the corrections verified by retesting?
+        asks: ["Exploitable findings", "Fixes retested"]
         pass_criteria: Findings were remediated and a retest confirmed the fixes.
         retrieval_query: remediation of findings, retest results, vulnerabilities corrected and verified
         table_rule:
@@ -208,18 +235,22 @@ document_types:
         requirement: "12.3.1"
         title: Assets and threats identified
         question: Does the analysis identify the assets being protected and the threats against them?
+        asks: ["Assets protected", "Threats identified"]
         pass_criteria: Named assets and named threats are listed.
         retrieval_query: assets being protected, threats identified
       - id: RA-02
         requirement: "12.3.1"
         title: Likelihood and impact
         question: Does the analysis identify factors that contribute to the likelihood and impact of a threat?
+        asks: ["Likelihood factors", "Impact factors"]
         pass_criteria: Likelihood and impact are assessed, with contributing factors.
         retrieval_query: likelihood and impact assessment, contributing factors, risk rating
+        extra_queries: ["threats considered for each asset and the factors that make them more likely"]
       - id: RA-03
         requirement: "12.3.1"
         title: Reviewed every 12 months
         question: Is the analysis reviewed at least once every 12 months?
+        asks: ["Review frequency or last review"]
         pass_criteria: An annual (or more frequent) review is stated or evidenced.
         retrieval_query: risk analysis review frequency, at least once every 12 months
 
@@ -232,18 +263,21 @@ document_types:
         requirement: "1.2.1"
         title: Configuration standards defined
         question: Are configuration standards for network security control rulesets defined and maintained?
+        asks: ["Configuration standard for rulesets", "How it is maintained"]
         pass_criteria: Configuration standards for NSC rulesets are documented and kept up to date.
         retrieval_query: firewall and network security control configuration standards, ruleset standards
       - id: NSC-02
         requirement: "1.2.5"
         title: Allowed services have business need
         question: Are all allowed services, protocols and ports identified, approved and justified by business need?
+        asks: ["Allowed services, protocols and ports", "Approval and business need"]
         pass_criteria: Allowed services, protocols and ports are listed with approval and business justification.
         retrieval_query: allowed services, protocols and ports with business justification and approval
       - id: NSC-03
         requirement: "1.2.7"
         title: Rulesets reviewed every 6 months
         question: Are network security control configurations reviewed at least once every six months?
+        asks: ["Review frequency"]
         pass_criteria: A review at least every six months is required. Annual review does not pass.
         retrieval_query: firewall ruleset review frequency, every six months
 
@@ -267,6 +301,7 @@ document_types:
         requirement: "1.3.1"
         title: Inbound to the CDE restricted
         question: Do the allow rules into the cardholder data environment name specific sources, destinations and ports, rather than "any"?
+        asks: ["Inbound rules into the CDE", "Rules using 'any'"]
         pass_criteria: Every rule that allows traffic into the CDE has a specific source, destination and port or service. A rule allowing "any" source or "any" port into the CDE does not pass.
         retrieval_query: inbound allow rules to the cardholder data environment, source, destination, port
         table_rule:
@@ -291,6 +326,7 @@ document_types:
         requirement: "1.3.2"
         title: Outbound from the CDE restricted
         question: Do the allow rules out of the cardholder data environment name specific destinations and ports, rather than "any"?
+        asks: ["Outbound rules from the CDE", "Rules using 'any'"]
         pass_criteria: Outbound rules from the CDE have specific destinations and ports or services. An outbound "any to any" allow from the CDE does not pass.
         retrieval_query: outbound allow rules from the cardholder data environment, destination, port
         table_rule:
@@ -303,6 +339,7 @@ document_types:
         requirement: "1.3.1"
         title: All other traffic denied
         question: Does the ruleset end with an explicit rule that denies all traffic not allowed by an earlier rule?
+        asks: ["Final deny-all rule"]
         # 1.3.1 is about traffic INTO the CDE, so a final deny of any source and any service to the CDE is enough;
         # outbound traffic from the CDE is 1.3.2. Until 2026-12-11 this asked for any destination too, and an
         # export ending "DENY Any -> CDE, any service, inbound" on the CDE edge firewall was failed for it.
@@ -312,6 +349,7 @@ document_types:
         requirement: "1.2.5"
         title: Every allow rule justified
         question: Does every allow rule have a business justification or comment explaining why it is needed?
+        asks: ["Allow rules without a justification"]
         pass_criteria: Each allow rule has a comment or justification naming the business need (for example the service or system it supports). Allow rules with an empty comment do not pass.
         retrieval_query: rule comments, business justification for each allow rule
         table_rule:
@@ -324,6 +362,7 @@ document_types:
         requirement: "1.2.6"
         title: No insecure services allowed
         question: Does the ruleset avoid allowing insecure services such as Telnet, FTP, plain HTTP or SNMP v1/v2, or are security features documented for any that are allowed?
+        asks: ["Insecure services allowed", "Security features documented"]
         pass_criteria: No rule allows Telnet (TCP 23), FTP (TCP 21), plain HTTP (TCP 80) into the CDE or SNMP v1/v2, unless the comment documents the extra security controls. An undocumented Telnet or FTP allow does not pass.
         retrieval_query: telnet, ftp, http, snmp, insecure services and protocols allowed
         table_rule:
@@ -357,6 +396,7 @@ document_types:
         requirement: "12.5.1"
         title: Function or use recorded for every component
         question: Does the inventory describe the function or use of every system component in scope?
+        asks: ["Components with no function recorded"]
         pass_criteria: Every component in the inventory has a description of its function or use. Components with no description do not pass.
         retrieval_query: inventory of system components in scope, function or use of each component
         table_rule:
@@ -368,6 +408,7 @@ document_types:
         requirement: "12.3.4"
         title: End-of-life technology has a plan
         question: Are end-of-life or unsupported hardware and software components identified, each with a plan to remediate or replace it?
+        asks: ["End-of-life or unsupported components", "Remediation or replacement plans"]
         pass_criteria: No component is past its end-of-life or end-of-support date without a documented remediation or replacement plan.
         retrieval_query: end of life, unsupported operating system or software, replacement or migration plan
         table_rule:
@@ -397,6 +438,7 @@ document_types:
         requirement: "11.3.1"
         title: High-risk and critical vulnerabilities resolved
         question: Are all high-risk and critical vulnerabilities resolved, with rescans confirming the fixes?
+        asks: ["Open high or critical vulnerabilities", "Rescan confirming fixes"]
         pass_criteria: Every critical or high vulnerability is shown as fixed or resolved, confirmed by a rescan. A critical or high vulnerability still open or active does not pass.
         retrieval_query: critical and high vulnerabilities, remediation status, rescan confirming fixed
         table_rule:
@@ -412,6 +454,7 @@ document_types:
         requirement: "11.3.1"
         title: Scanned within the last three months
         question: Was a vulnerability scan performed within the last three months?
+        asks: ["Latest scan date"]
         pass_criteria: The most recent scan date is within the last three months. Older scans do not pass.
         retrieval_query: scan date, scan completed, quarterly vulnerability scan
         table_rule:
@@ -439,6 +482,7 @@ document_types:
         requirement: "12.8.1"
         title: Services described
         question: Does the list describe the service each third-party service provider gives?
+        asks: ["Providers with a service described"]
         pass_criteria: Every provider on the list has a description of its service. A provider with no description does not pass.
         retrieval_query: list of third-party service providers, description of services provided
         table_rule:
@@ -450,6 +494,7 @@ document_types:
         requirement: "12.8.2"
         title: Written agreements in place
         question: Is a written agreement in place with every third-party service provider?
+        asks: ["Providers with a written agreement"]
         pass_criteria: Every provider has a written agreement, including its acknowledgement of responsibility for the account data it handles. A missing, pending or draft agreement does not pass.
         retrieval_query: written agreement, contract with service provider, acknowledgement of responsibility
         table_rule:
@@ -464,6 +509,7 @@ document_types:
         requirement: "12.8.4"
         title: Compliance monitored every 12 months
         question: Is each third-party service provider's PCI DSS compliance status checked at least once every 12 months?
+        asks: ["Compliance checked in the last 12 months"]
         pass_criteria: Every provider has compliance evidence (for example an attestation of compliance) dated within the last 12 months. Missing or older evidence does not pass.
         retrieval_query: service provider PCI DSS compliance status, attestation of compliance date, monitored annually
         table_rule:
@@ -479,6 +525,7 @@ document_types:
         requirement: "12.8.5"
         title: Responsibilities recorded
         question: Does the list record which PCI DSS requirements each provider manages, which the entity manages, and which are shared?
+        asks: ["Responsibilities recorded per provider"]
         pass_criteria: Every provider has its PCI DSS responsibilities recorded (for example a responsibility matrix). A provider with none recorded does not pass.
         retrieval_query: responsibility matrix, PCI DSS requirements managed by the provider and by the entity
         table_rule:

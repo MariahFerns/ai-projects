@@ -54,6 +54,27 @@ CSS = f"""
 .pc-line {{ flex: 0 0 2rem; height: 2px; background: {BORDER}; }}
 .pc-line.done {{ background: {PASS}; }}
 
+/* What each check asks and the value found (ui.components.findings_table): our own table, our own classes */
+.pc-findings {{ width: 100%; border-collapse: collapse; font-size: .9rem; margin: .2rem 0 .6rem 0; }}
+.pc-findings th {{ text-align: left; font-size: .72rem; color: {MUTED}; text-transform: uppercase;
+                   letter-spacing: .05em; padding: .4rem .55rem; border-bottom: 2px solid {BORDER}; }}
+.pc-findings td {{ padding: .38rem .55rem; vertical-align: top; overflow-wrap: anywhere; }}
+.pc-findings tbody {{ border-top: 1px solid {BORDER}; }}
+.pc-findings tbody tr + tr td {{ border-top: 1px dashed {BORDER}; }}
+.pc-findings td.req {{ white-space: nowrap; color: {MUTED}; width: 6.5rem; }}
+.pc-findings td.chk {{ width: 15rem; }}
+.pc-findings td.ask {{ color: #334155; width: 14rem; }}
+.pc-findings td.val {{ font-weight: 600; }}
+.pc-findings td.loc {{ color: {MUTED}; font-size: .8rem; width: 13rem; }}
+.pc-findings td.ver {{ width: 7.5rem; }}
+.pc-findings .pc-ns {{ color: #94A3B8; font-weight: 400; font-style: italic; }}
+.pc-findings .pc-warn {{ color: {INSUFFICIENT}; font-size: .76rem; font-weight: 400; }}
+.pc-v {{ display: inline-block; padding: .08rem .5rem; border-radius: 999px; font-size: .78rem; font-weight: 700;
+         color: #fff; }}
+.pc-v.fail {{ background: {FAIL}; }}
+.pc-v.insufficient {{ background: {INSUFFICIENT}; }}
+.pc-v.pass {{ background: {PASS}; }}
+
 /* Small print at the bottom of a page */
 .pc-footer {{ color: {MUTED}; font-size: .78rem; margin-top: 2.5rem; border-top: 1px solid {BORDER};
               padding-top: .6rem; }}

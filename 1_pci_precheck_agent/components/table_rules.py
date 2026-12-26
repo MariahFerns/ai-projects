@@ -225,6 +225,9 @@ def evaluate(rule: dict, tables: list[dict], maps: dict, roles: dict, today: dat
             "rows_checked": len(rows), "flagged_count": len(flagged),
             "flagged": [{"row_no": n, "text": tb.render_row(table, view.header_row, r)}
                         for n, r in flagged[:MAX_FLAGGED_KEPT]],
+            # every flagged row's number (the texts above stop at MAX_FLAGGED_KEPT): the review screen's register
+            # view marks them all, however long the table
+            "flagged_rows": sorted(n for n, _ in flagged),
             "columns": {role: head[c] for role, c in cols.items() if c < len(head)},
             "suspicious": bool(set(table.get("suspicious_rows", [])) & {view.header_row + n for n, _ in flagged}),
             "notes": notes,

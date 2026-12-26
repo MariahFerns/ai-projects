@@ -366,7 +366,7 @@ def show_visual_findings(findings: list[dict]) -> None:
 def show_client_history(history: list[dict]) -> None:
     if not history:
         return
-    with st.expander(f"Client history · {len(history)} earlier review(s) of this organisation",
+    with st.expander(f"Client history · {len(history)} earlier review(s) of this client",
                      icon=":material/history:"):
         for h in history:
             failed = ", ".join(f"{f['precheck_id']} ({f['final_verdict']})" for f in h["failed"]) or "nothing"
@@ -396,90 +396,169 @@ def verdict_counts(verdicts: list[str]) -> None:
             ui.kpi(VERDICTS[v], sum(x == v for x in verdicts), v)
 
 
-def check_card(r: dict, passages: dict, chunks: list[dict], ratings: list, missing: list) -> None:
-    """One precheck: verdict, reason, evidence, details, and the assessor's 👍/👎."""
+def check_groups(results: list[dict], doc_type: str | None) -> list[tuple[str, list[dict]]]:
+    """The checks under their headings (each result's `group`, set by nodes.load_prechecks): the common
+    document-control checks first, then the document type's own. Problems first inside a group."""
+    order = {v: i for i, v in enumerate(ui.VERDICT_ORDER)}
+    groups: dict[str, list[dict]] = {}
+    for r in results:  # results come in catalog order; a review from before groups existed gets one by requirement
+        name = r.get("group") or (ui.GENERAL_GROUP if r.get("requirement") == "General" else ui.humanize(doc_type))
+        groups.setdefault(name, []).append(r)
+    ordered = sorted(groups.items(), key=lambda g: g[0] != ui.GENERAL_GROUP)
+    return [(name, sorted(rs, key=lambda r: order.get(r["verdict"], 9))) for name, rs in ordered]
+
+
+def check_details(r: dict) -> None:
+    """Everything behind one check's row: the agent's reason, the quote, the table check, the passages."""
+    st.markdown(f"**{r['precheck_id']} · {r['title']}** · {r.get('question', '')}")
+    st.markdown(f"**Agent's reason:** {r['reason']}")
+    if r.get("injection_suspected"):  # guardrails: a retrieved passage tries to instruct the reviewer
+        st.warning("A passage used for this check looks like a prompt injection (text telling the "
+                   "reviewer what to answer). Check the evidence yourself.", icon=":material/gpp_maybe:")
+    for h in r.get("history", []):
+        st.caption(f":material/history: Previously '{h['final_verdict']}' in {h['file_name']} "
+                   f"({h['reviewed_at']}): {h['reason']}")
+    if r["evidence_quote"]:
+        st.markdown(f"> {r['evidence_quote']}\n\n:gray[— {r['location']}]")
+    elif r.get("evidence_by_table"):  # a "none of them" pass: code checked every row and flagged none
+        st.markdown(f"> Evidence: code checked all {r['table_check']['rows_checked']} rows and flagged none."
+                    f"\n\n:gray[— {r['location']}]")
+    elif r.get("unverified_quote"):
+        st.caption(f":material/warning: The agent's quote wasn't found in the document: \"{r['unverified_quote']}\"")
+    if r.get("quote_repaired"):  # run_precheck asked once more because the first pass had no usable quote
+        st.caption(":material/info: The first answer had no usable quote; the agent was asked once more "
+                   "for the exact words.")
+    if table := r.get("table_check"):  # the table rows checked by code (components/table_rules.py)
+        st.caption(f":material/table_rows: Code checked all {table['rows_checked']} table rows: "
+                   f"{table['flagged_count']} flagged as {table['explain']}"
+                   + (" (blocks a pass)" if table["strict"] else "") + ". The rows are in *Tables in the package*.")
+    st.caption("Retrieved passages")
+    for c in r["retrieved"]:
+        flag = " · ⚠ flagged as possible prompt injection" if c.get("suspicious") else ""
+        # search_package_evidence: this file had none of the top 3, so its best passage was added
+        flag += " · added so every file in the package is seen" if c.get("added_for_file") else ""
+        # nodes._front_chunks: the file's title block, where an export's date sits (GEN-DATE)
+        flag += " · the file's title block, added for the date" if c.get("added_as_front") else ""
+        st.caption(f"#{c.get('rank', '-')} · {c['chunk_id']} · {c['location']}{flag}")
+        st.text(c["text"])
+
+
+def rating_strip(group: list[dict]) -> dict[str, str | None]:
+    """One 👍/👎 per check of a group, side by side under its table. key=rate_<id>: unchanged from the card
+    layout, so a half-rated review keeps its ratings. No default: unrated checks stay unrated."""
+    picked = {}
+    with st.container(horizontal=True, gap="medium"):
+        for r in group:
+            picked[r["precheck_id"]] = st.segmented_control(
+                r["precheck_id"], ["👍", "👎"], key=f"rate_{r['precheck_id']}",
+                format_func=lambda v: ":material/thumb_up:" if v == "👍" else ":material/thumb_down:",
+                help=f"{r['title']}: is the agent's answer correct?")
+    return picked
+
+
+def wrong_form(r: dict, passages: dict, chunks: list[dict], ratings: list, missing: list) -> None:
+    """A 👎 needs details: the right verdict, the cause and why (saved as feedback; stage 2 learns from it)."""
     pid = r["precheck_id"]
     with st.container(border=True, key=f"card_{r['verdict']}_{pid}"):
-        left, right = st.columns([5, 1], vertical_alignment="center")
-        left.markdown(f"**{pid}** · **{r['title']}** &nbsp; :gray-badge[PCI DSS {r['requirement']}]")
-        with right, st.container(horizontal_alignment="right"):
-            ui.verdict_badge(r["verdict"])
-        st.markdown(r["reason"])
-        if r.get("injection_suspected"):  # guardrails: a retrieved passage tries to instruct the reviewer
-            st.warning("A passage used for this check looks like a prompt injection (text telling the "
-                       "reviewer what to answer). Check the evidence yourself.", icon=":material/gpp_maybe:")
-        for h in r.get("history", []):
-            st.caption(f":material/history: Previously '{h['final_verdict']}' in {h['file_name']} "
-                       f"({h['reviewed_at']}): {h['reason']}")
-        if r["evidence_quote"]:
-            st.markdown(f"> {r['evidence_quote']}\n\n:gray[— {r['location']}]")
-        elif r.get("evidence_by_table"):  # a "none of them" pass: code checked every row and flagged none
-            st.markdown(f"> Evidence: code checked all {r['table_check']['rows_checked']} rows and flagged none."
-                        f"\n\n:gray[— {r['location']}]")
-        if r.get("quote_repaired"):  # run_precheck asked once more because the first pass had no usable quote
-            st.caption(":material/info: The first answer had no usable quote; the agent was asked once more "
-                       "for the exact words.")
-        if table := r.get("table_check"):  # the table rows checked by code (components/table_rules.py)
-            st.caption(f":material/table_rows: Code checked all {table['rows_checked']} table rows: "
-                       f"{table['flagged_count']} flagged as {table['explain']}"
-                       + (" (blocks a pass)" if table["strict"] else ""))
-            if table["flagged_count"]:
-                with st.expander("Flagged rows"):
-                    for t in table["tables"]:
-                        st.caption(f"{t['file_name']}, {t['location']} · columns used: "
-                                   + ", ".join(f"{role} = {h}" for role, h in t["columns"].items()))
-                        for row in t["flagged"]:
-                            st.text(f"row {row['row_no']}: {row['text']}")
-        with st.expander("Retrieved passages"):
-            for c in r["retrieved"]:
-                flag = " · ⚠ flagged as possible prompt injection" if c.get("suspicious") else ""
-                # search_package_evidence: this file had none of the top 3, so its best passage was added
-                flag += " · added so every file in the package is seen" if c.get("added_for_file") else ""
-                # nodes._front_chunks: the file's title block, where an export's date sits (GEN-DATE)
-                flag += " · the file's title block, added for the date" if c.get("added_as_front") else ""
-                st.caption(f"#{c.get('rank', '-')} · {c['chunk_id']} · {c['location']}{flag}")
-                st.text(c["text"])
-        # key=...: every widget needs a unique key, since the same widgets repeat for each check.
-        # No default: nothing selected at first, so unrated checks stay unrated
-        rating = st.segmented_control(
-            "Is this answer correct?", ["👍", "👎"], key=f"rate_{pid}",
-            format_func=lambda v: ":material/thumb_up: Correct" if v == "👍" else ":material/thumb_down: Wrong")
-        if rating == "👍":
-            ratings.append({"precheck_id": pid, "rating": "up"})
-        elif rating == "👎":  # a 👎 needs details: the right verdict, the cause and why
-            a, b = st.columns(2)
-            verdict = a.selectbox("Correct verdict", list(VERDICTS), key=f"verdict_{pid}", format_func=VERDICTS.get)
-            cause = b.selectbox("Main cause", list(CAUSES), key=f"cause_{pid}", format_func=CAUSES.get)
-            passage = st.selectbox("Passage that shows the right answer (optional)", [None, *passages],
-                                   key=f"passage_{pid}", format_func=lambda k: "-" if k is None else passages[k])
-            reason = st.text_area("Why", key=f"reason_{pid}", placeholder="e.g. the review date is in the revision table")
-            if not reason.strip():
-                missing.append(pid)
-            ratings.append({"precheck_id": pid, "rating": "down", "correct_verdict": verdict, "cause": cause,
-                            "reason": reason.strip(),
-                            "correct_passage": next((c for c in chunks if c["chunk_id"] == passage), None)})
+        st.markdown(f"**{pid} · {r['title']}**: the agent said **{VERDICTS[r['verdict']]}**. What's right?")
+        a, b = st.columns(2)
+        verdict = a.selectbox("Correct verdict", list(VERDICTS), key=f"verdict_{pid}", format_func=VERDICTS.get)
+        cause = b.selectbox("Main cause", list(CAUSES), key=f"cause_{pid}", format_func=CAUSES.get)
+        passage = st.selectbox("Passage that shows the right answer (optional)", [None, *passages],
+                               key=f"passage_{pid}", format_func=lambda k: "-" if k is None else passages[k])
+        reason = st.text_area("Why", key=f"reason_{pid}", placeholder="e.g. the review date is in the revision table")
+    if not reason.strip():
+        missing.append(pid)
+    ratings.append({"precheck_id": pid, "rating": "down", "correct_verdict": verdict, "cause": cause,
+                    "reason": reason.strip(),
+                    "correct_passage": next((c for c in chunks if c["chunk_id"] == passage), None)})
+
+
+def show_registers(values: dict) -> None:
+    """The package's tables one row per item (an asset register, a training log, a rule export), with the columns
+    the agent matched titled by what they hold, and the checks that flagged each row. Every row, however many:
+    st.dataframe scrolls, sorts and searches."""
+    maps, findings = values.get("table_maps") or {}, values.get("table_findings") or {}
+    mapped = [t for t in values.get("tables") or [] if any(i is not None for i in
+                                                            (maps.get(t["table_id"]) or {}).get("columns", {}).values())]
+    if not mapped:
+        return
+    built = []
+    for t in mapped:
+        flags = ui.register_flags(t["table_id"], findings)
+        built.append((t, flags, ui.register_rows(t, maps[t["table_id"]], list(maps[t["table_id"]]["columns"]), flags)))
+    n_rows, n_flagged = sum(len(rows) for *_, rows in built), sum(len(f) for _, f, _ in built)
+    title = f"Tables in the package · {n_rows} rows" + (f" · {n_flagged} flagged" if n_flagged else "")
+    with st.expander(title, icon=":material/table_view:", expanded=bool(n_flagged)):
+        for t, flags, rows in built:
+            tid = t["table_id"]
+            used = ", ".join(f"{ui.role_label(role)} = \"{head}\""
+                             for role, head in _client_headers(t, maps[tid]).items())
+            st.markdown(f"**{t['file_name']}** · {t['location']} · {len(rows)} rows"
+                        + (f" · :red[{len(flags)} flagged]" if flags else ""))
+            st.caption(f"Columns the agent matched (their names in the file): {used}")
+            with st.container(horizontal=True):
+                only = st.toggle("Only flagged rows", key=f"reg_flagged_{tid}", disabled=not flags)
+                every = st.toggle("All columns", key=f"reg_all_{tid}")
+            if every:
+                rows = ui.register_rows(t, maps[tid], list(maps[tid]["columns"]), flags, all_columns=True)
+            if only:
+                rows = [r for r in rows if r["Flagged by"]]
+            frame = pd.DataFrame(rows)
+            # "Flagged by" right after the row number: with many columns it would sit past the scroll edge
+            st.dataframe(frame.style.apply(lambda row: ["background-color: #FDECEA" if row["Flagged by"] else ""]
+                                           * len(row), axis=1),
+                         width="stretch", hide_index=True,
+                         column_order=["Row", "Flagged by", *(c for c in frame.columns if c not in ("Row", "Flagged by"))],
+                         column_config={"Row": st.column_config.NumberColumn(width="small"),
+                                        "Flagged by": st.column_config.TextColumn(width="medium")})
+
+
+def _client_headers(table: dict, tmap: dict) -> dict[str, str]:
+    """Role -> the client's own header of that column."""
+    head = table["rows"][tmap["header_row"]] if table.get("rows") else []
+    return {role: head[i] for role, i in tmap["columns"].items() if i is not None and i < len(head)}
+
+
+def show_secrets_masked(secrets: dict | None) -> None:
+    """Files in which passwords, keys or tokens were masked before any LLM saw them (components/guardrails.py).
+    The setting's name is kept, so the checks still work; the assessor should ask the client for a clean copy."""
+    if not secrets:
+        return
+    names = "; ".join(f"{name}: {', '.join(k.replace('_', ' ').lower() for k in kinds)}" for name, kinds in secrets.items())
+    st.warning(f"Secrets were found and masked before the review ({names}). Evidence shouldn't carry live "
+               "credentials: ask the client for a copy with them removed, and to change them.", icon=":material/key_off:")
 
 
 def review(payload: dict) -> None:
-    """The graph is paused in nodes.assessor_review: one card per check, each with 👍/👎.
-    Cards are grouped by verdict, problems first."""
+    """The graph is paused in nodes.assessor_review. Each group of checks is one table (what each check asks, the
+    value found, where, the verdict); a 👍/👎 per check under it; a 👎 opens its form. The reasons, quotes and
+    passages are one click away, in the group's Details."""
     show_metadata(payload["classification"])
     show_documents(payload.get("documents", []))
+    show_secrets_masked(values.get("secrets_masked"))
     show_visual_findings(payload.get("visual_findings", []))
     show_client_history(payload.get("client_history", []))
     results = payload["results"]
     verdict_counts([r["verdict"] for r in results])
+    show_registers(values)
     passages = {c["chunk_id"]: f"{c['chunk_id']} · {c['location']} · {c['text'][:80]}" for c in payload["chunks"]}
 
-    # Collected while drawing the cards: the ratings to send, and 👎s that still lack a reason
+    # Collected while drawing: the ratings to send, and 👎s that still lack a reason
     ratings, missing = [], []
-    for v in ui.VERDICT_ORDER:
-        group = [r for r in results if r["verdict"] == v]
-        if not group:
-            continue
-        st.markdown(f"##### {VERDICTS[v]} · {len(group)}")
+    for name, group in check_groups(results, payload.get("doc_type")):
+        st.markdown(f"##### {name}")
+        st.html(ui.findings_table(group))
+        picked = rating_strip(group)
         for r in group:
-            check_card(r, passages, payload["chunks"], ratings, missing)
+            if picked[r["precheck_id"]] == "👍":
+                ratings.append({"precheck_id": r["precheck_id"], "rating": "up"})
+            elif picked[r["precheck_id"]] == "👎":
+                wrong_form(r, passages, payload["chunks"], ratings, missing)
+        with st.expander("Details: the agent's reasons, quotes and passages", icon=":material/notes:"):
+            for tab, r in zip(st.tabs([r["precheck_id"] for r in group]), group):
+                with tab:
+                    check_details(r)
 
     with st.container(border=True):
         bar, button = st.columns([4, 1], vertical_alignment="center")
@@ -507,25 +586,28 @@ def summary(values: dict) -> None:
         return
     show_metadata(values["classification"])
     show_documents(values.get("documents", []))
+    show_secrets_masked(values.get("secrets_masked"))
     show_visual_findings(values.get("visual_findings", []))
     final = s["final_verdicts"]
     verdict_counts(list(final.values()))
+    show_registers(values)
     ratings = {r["precheck_id"]: r for r in values.get("review", [])}
     rows = []
     for r in values["checked_results"]:
         rating = ratings.get(r["precheck_id"], {})
         rows.append({
             "Precheck": f"{r['precheck_id']} · {r['title']}",
+            "Found": ui.found_summary(r),
             "Agent": VERDICTS[r["verdict"]],
             "Assessor": {"up": "👍", "down": "👎"}.get(rating.get("rating"), "-"),
             "Final": VERDICTS[final[r["precheck_id"]]],
-            "Note": rating.get("reason") or r["reason"],
+            "Assessor's note": rating.get("reason") or "",
         })
     colour = {"Fail": "#C62828", "Insufficient": "#B26A00", "Pass": "#2E7D32"}
     st.dataframe(pd.DataFrame(rows).style.map(lambda v: f"color: {colour.get(v, 'inherit')}; font-weight: 600",
                                               subset=["Agent", "Final"]),
                  width="stretch", hide_index=True,
-                 column_config={"Note": st.column_config.TextColumn(width="large")})
+                 column_config={"Found": st.column_config.TextColumn(width="large")})
     show_client_history(values.get("client_history", []))
 
 

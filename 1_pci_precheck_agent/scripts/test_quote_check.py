@@ -115,10 +115,40 @@ GRAPH_CASES = [
 ]
 
 
-def graph_check(quote: str, chunk_id: str) -> dict:
+# Chunks like incident_response_plan_v3.docx's (2026-12-12): the review date is in the document control table
+# (c000), the tabletop exercise in section 6 (c007); d2 is a second file of the package
+IRP_CHUNKS = [
+    ("d1-c000", "Incident Response Plan\nVersion / owner, **Recorded value** = Version 3.2 | Owner: Rhys Calder, "
+     "Incident Readiness Manager. Review date, **Recorded value** = Reviewed on 06 Dec 2026. Management approval, "
+     "**Recorded value** = Approved by Chief Operating Officer Sera Vann on 06 Dec 2026."),
+    ("d1-c002", "2. Response roles and communications\nIncident Commander, **Named primary** = Rhys Calder. Incident "
+     "Commander, **Contact / responsibility** = <EMAIL_ADDRESS>; coordinates decisions and incident log.. Business "
+     "Continuity Lead, **Named primary** = Nadia Fen."),
+    ("d1-c007", "6. Testing and review\nA cross-functional tabletop exercise was completed on 22 Oct 2026. Lessons "
+     "learned were added to the plan."),
+    ("d2-c000", "Tabletop exercise report\nA ransomware scenario was walked through on 14 Nov 2026."),
+]
+IRP_CASES = [
+    ("IRP-04 on 2026-12-12: two pieces joined with '...' from two chunks of one file are verified",
+     "Review date, **Recorded value** = Reviewed on 06 Dec 2026...A cross-functional tabletop exercise was "
+     "completed on 22 Oct 2026.", None, True),
+    ("IRP-01 on 2026-12-12: table rows (with '..' inside, the masked email) ... a paragraph from another chunk",
+     "Incident Commander, **Named primary** = Rhys Calder. Incident Commander, **Contact / responsibility** = "
+     "<EMAIL_ADDRESS>; coordinates decisions and incident log.. Business Continuity Lead, **Named primary** = "
+     "Nadia Fen ... Lessons learned were added to the plan.", None, True),
+    ("REFUSED: pieces from two chunks, one with a changed date (22 Oct 2025)",
+     "Reviewed on 06 Dec 2026 ... A cross-functional tabletop exercise was completed on 22 Oct 2025.", None, False),
+    ("REFUSED: pieces from two files of a package (the review date in d1, the exercise in d2)",
+     "Reviewed on 06 Dec 2026 ... A ransomware scenario was walked through on 14 Nov 2026.", None, False),
+    ("REFUSED: one piece that isn't in any chunk", "Reviewed on 06 Dec 2026 ... The plan is tested every quarter.",
+     None, False),
+]
+
+
+def graph_check(quote: str, chunk_id: str | None, chunks: list = FW_CHUNKS) -> dict:
     """verify_evidence on one pass answer, over the chunks above (the node the graph runs, no LLM)."""
     state = {"chunks": [{"chunk_id": cid, "doc_id": cid.split("-")[0], "text": text, "location": cid}
-                        for cid, text in FW_CHUNKS],
+                        for cid, text in chunks],
              "prechecks": [{"id": "FW-05"}],
              "results": [{"precheck_id": "FW-05", "verdict": "pass", "reason": "r", "evidence_quote": quote,
                           "evidence_chunk_id": chunk_id, "retrieved": []}]}
@@ -141,6 +171,18 @@ def main() -> None:
         print(f"{'PASS' if ok else 'FAIL'}  {name}  (verdict {r['verdict']}, location {r['location']})")
         if not ok:
             failures.append(name)
+    print("\nverify_evidence: a quote's '...' pieces from different chunks of one file (incident_response_plan_v3):")
+    for name, quote, chunk_id, expected in IRP_CASES:
+        r = graph_check(quote, chunk_id, IRP_CHUNKS)
+        ok = r["evidence_verified"] == expected and (r["verdict"] == "pass") == expected
+        print(f"{'PASS' if ok else 'FAIL'}  {name}  (verdict {r['verdict']}, location {r['location']})")
+        if not ok:
+            failures.append(name)
+    name = "the location is the first piece's chunk when the LLM named none (IRP-04: d1-c000)"
+    location = graph_check(IRP_CASES[0][1], None, IRP_CHUNKS)["location"]
+    print(f"{'PASS' if location == 'd1-c000' else 'FAIL'}  {name}  ({location})")
+    if location != "d1-c000":
+        failures.append(name)
     print(f"\n{'All checks passed' if not failures else f'{len(failures)} failed: {failures}'}")
     sys.exit(1 if failures else 0)
 
