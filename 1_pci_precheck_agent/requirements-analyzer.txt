@@ -3,6 +3,8 @@
 langchain==1.4.9
 langchain-core==1.7.6
 langchain-groq==1.1.3
+langchain-openai==1.7.4  # LLM_PROVIDER=openrouter: OpenRouter speaks the OpenAI API (config._chat_model)
+openai==3.74.1
 langchain-postgres==0.0.19
 langchain-classic==1.0.8  # SQLRecordManager: components/vector_store.py imports it (incremental indexing); EnsembleRetriever
 rank-bm25==0.2.2  # BM25 keyword scoring for the optional hybrid search (RETRIEVAL_SEARCH_TYPE=hybrid)

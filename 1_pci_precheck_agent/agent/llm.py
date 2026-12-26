@@ -18,6 +18,24 @@ import groq
 
 from config import get_llm, llm
 
+# The same two errors from either route (config.LLM_PROVIDER): Groq's client, or the OpenAI client that talks to
+# OpenRouter. OpenRouter passes Groq's own error text through ("try again in 3.42s", "tool_use_failed"), so the
+# handling below reads both the same way. Images without the OpenAI client (the Groq-only route) skip it.
+try:
+    import openai
+
+    RATE_LIMIT_ERRORS = (groq.RateLimitError, openai.RateLimitError)
+    BAD_REQUEST_ERRORS = (groq.BadRequestError, openai.BadRequestError)
+except ImportError:
+    RATE_LIMIT_ERRORS, BAD_REQUEST_ERRORS = (groq.RateLimitError,), (groq.BadRequestError,)
+
+
+def retryable_model_error(exc: Exception) -> bool:
+    """For agents' ModelRetryMiddleware (the chat, the thumbs-down analysis): a rate limit, or "tool_use_failed"
+    (the model wrote a malformed tool call; asking again usually works). Anything else is a real error."""
+    return isinstance(exc, RATE_LIMIT_ERRORS) or (isinstance(exc, BAD_REQUEST_ERRORS) and "tool_use_failed" in str(exc))
+
+
 # How often calls had to be retried, and how long this process waited on rate limits. scripts/run_samples.py
 # reports them, so two models can be compared fairly: a model on a higher rate limit waits less, and wall-clock
 # time minus these waits is the time the model itself took.
@@ -40,7 +58,7 @@ def _with_retry(call, attempts: int = 6, max_wait: float = 120):
     for attempt in range(attempts):
         try:
             return call()
-        except groq.RateLimitError as exc:
+        except RATE_LIMIT_ERRORS as exc:
             # Groq's message says e.g. "Please try again in 3.42s" or "in 5m34.3s": wait exactly that long
             # (+1 s margin). If the message has no time, wait 5 s, 10 s, 15 s, ... (longer after each failure)
             wait = re.search(r"try again in (?:(\d+)m)?([\d.]+)s", str(exc))
@@ -49,7 +67,7 @@ def _with_retry(call, attempts: int = 6, max_wait: float = 120):
                 raise
             _count("rate_limit", seconds)
             time.sleep(seconds)
-        except groq.BadRequestError as exc:
+        except BAD_REQUEST_ERRORS as exc:
             # "tool_use_failed": the model sometimes writes malformed structured output; asking again
             # usually works. "output_parse_failed" is the same slip in another form: GPT-OSS 20B once wrote its
             # reasoning as the answer instead of the tool call (scripts/compare_table_mapping.py, 2026-12-09).
@@ -73,7 +91,7 @@ def _call_config() -> dict | None:
     return {"callbacks": standalone_callbacks()}
 
 
-def ask_structured(schema, prompt: str, attempts: int = 6, model: str | None = None):
+def ask_structured(schema, prompt: str, attempts: int = 6, model: str | None = None, provider: str | None = None):
     """LLM call with structured output.
 
     with_structured_output(PydanticModel) makes the LLM fill in that model's fields (through tool
@@ -84,11 +102,12 @@ def ask_structured(schema, prompt: str, attempts: int = 6, model: str | None = N
     wrote prose instead of calling the tool) would just fail again. Retries therefore add a plain
     instruction to answer through the tool. The first attempt is the prompt unchanged.
 
-    model: another Groq model for this call (e.g. TABLE_MAP_MODEL); None = LLM_MODEL."""
+    model: another Groq model for this call (e.g. TABLE_MAP_MODEL, CLASSIFY_MODEL); None = LLM_MODEL.
+    provider: another route than LLM_PROVIDER for this call (the report judge: "groq")."""
     nudge = (f"\n\nAnswer only by calling the {schema.__name__} tool with every field filled in. "
              "No prose and no markdown outside the tool call.")
     tries, config = [0], _call_config()
-    client = llm if model is None else get_llm(model)
+    client = llm if model is None and provider is None else get_llm(model, provider)
 
     def call():
         tries[0] += 1

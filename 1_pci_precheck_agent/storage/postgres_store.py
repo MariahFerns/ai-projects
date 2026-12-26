@@ -3,7 +3,7 @@
 - PostgresSaver saves the graph state after every step, per thread_id: a review can pause at interrupt()
   and resume later, even after Streamlit restarts.
 - PostgresStore is LangGraph's long-term memory (key-value by namespace). It holds client history:
-  what each organisation submitted before and which prechecks failed (agent/memory.py).
+  what each client (runs.client_id) submitted before and which prechecks failed (agent/memory.py).
 
 Both create their own tables on first use (setup()). Start the database with:  docker compose up -d
 Our own tables (runs, feedback, corrections, documents) are in storage/pg_records.py and use this pool.

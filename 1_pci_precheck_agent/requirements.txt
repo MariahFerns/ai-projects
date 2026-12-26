@@ -3,6 +3,7 @@ langgraph-checkpoint-postgres
 psycopg[binary,pool]
 langchain-postgres  # PGVector vector store (brings pgvector, SQLAlchemy)
 langchain-groq
+langchain-openai==1.7.4  # LLM_PROVIDER=openrouter (config._chat_model); 1.7.x matches langchain-core 1.7
 langchain  # create_agent + middleware for the review chat
 langchain-classic  # SQLRecordManager for LangChain's indexing API (incremental re-embedding); EnsembleRetriever
 rank-bm25==0.2.2  # BM25 keyword scoring for the optional hybrid search (components/vector_store.py)

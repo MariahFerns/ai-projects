@@ -124,6 +124,13 @@ CORRECTIONS_SELECT = os.getenv("CORRECTIONS_SELECT", "similar")
 CORRECTIONS_POOL = 50  # newest corrections per check loaded for the selection (and the fallback by date)
 CLIENT_HISTORY_LIMIT = 5  # earlier submissions of the same organisation recalled from memory
 MAX_REPORT_REVISIONS = 2  # client report: generate -> evaluate -> revise, at most this many revisions
+# The client report's LLM judge (agent/report.evaluate_report). Chosen by scripts/calibrate_report_judge.py
+# against 16 hand-labelled reports (2026-12-26): Qwen 16/16, kappa 1.0; GPT-OSS 120B (the writer) 14/16, kappa
+# 0.75, passing an invented name and an invented requirement. A judge from another model family than the writer
+# doesn't share its blind spots. Always on Groq directly (REPORT_JUDGE_PROVIDER), as the vision step is: the
+# OpenRouter route is pinned for GPT-OSS. It shares Qwen's 200k daily tokens with the vision step (~3k a round).
+REPORT_JUDGE_MODEL = os.getenv("REPORT_JUDGE_MODEL", "qwen/qwen3.8-27b")
+REPORT_JUDGE_PROVIDER = os.getenv("REPORT_JUDGE_PROVIDER", "groq").lower()
 
 # ---------- LLM (GPT-OSS 120B on Groq) ----------
 # LLM_MODEL in .env switches every node to another Groq model, e.g. qwen/qwen3.8-27b (paid, text + images).
@@ -131,13 +138,40 @@ MAX_REPORT_REVISIONS = 2  # client report: generate -> evaluate -> revise, at mo
 # the default model's (reports/model_comparison.md has the measured comparison).
 DEFAULT_LLM_MODEL = "openai/gpt-oss-120b"
 LLM_MODEL = os.getenv("LLM_MODEL", DEFAULT_LLM_MODEL)
-# The table column mapping (map_tables) can run on its own model: the task is narrow (point at column numbers in
-# 8 rows) and code checks every answer (table_rules.check_mapping), so a smaller model may be enough. Measured
-# with scripts/compare_table_mapping.py; Groq's daily token limit is per model, so it also has its own budget.
-TABLE_MAP_MODEL = os.getenv("TABLE_MAP_MODEL", LLM_MODEL)
+# Two narrow steps run on the smaller GPT-OSS 20B (since 2026-12-17), so they don't use 120B's daily budget:
+# Groq limits each model on its own (200k tokens and, since 2026-12-17, 100 requests a day on this key), and a full
+# sample run on 120B alone needed more than 100 requests.
+# - The table column mapping (map_tables): point at column numbers in 8 rows, and code checks every answer
+#   (table_rules.check_mapping). Measured with scripts/compare_table_mapping.py: every check flagged the same
+#   rows on both models (reports/table_mapping_comparison.md); 20B sometimes picks a different ID column.
+# - Classification (classify_document): pick a type from the catalog's list and copy the date, version and owner.
+#   A low confidence or an unknown type still goes to a person (confirm_doc_type).
+# Set either to openai/gpt-oss-120b in .env to go back. They don't follow LLM_MODEL, so a comparison run with
+# another LLM_MODEL changes only the checks.
+SMALL_LLM_MODEL = "openai/gpt-oss-20b"
+TABLE_MAP_MODEL = os.getenv("TABLE_MAP_MODEL", SMALL_LLM_MODEL)
+CLASSIFY_MODEL = os.getenv("CLASSIFY_MODEL", SMALL_LLM_MODEL)
 TEMPERATURE = 0  # no randomness: the same prompt gives (nearly) the same answer, so runs are comparable
-MAX_TOKENS = 2000  # GPT-OSS reasons before answering, so leave room
+# GPT-OSS reasons before answering, so leave room. 2000 was enough until each check also wrote its found values
+# (2026-12-24): answers grew from ~800 to ~1300 tokens at the 95th percentile, and on 2026-12-26 two calls were
+# cut off (1815 of 2000 tokens spent reasoning). A ceiling only: an answer costs what it writes.
+MAX_TOKENS = 4000
 MAX_PARALLEL_CHECKS = 2  # prechecks run at the same time; Groq's free tier allows 8,000 tokens a minute
+
+# Which route the LLM calls take (get_llm below):
+#   "groq"        straight to Groq with GROQ_API_KEY (the default)
+#   "openrouter"  through OpenRouter (an API that forwards to many hosts) with OPENROUTER_API_KEY, PINNED to one host,
+#                 OPENROUTER_PROVIDER = Groq by default, with fallbacks off
+# Why the pin: OpenRouter would otherwise send GPT-OSS to whichever host is free, and hosts serve the same open model
+# differently (quantisation, reasoning defaults, how tool calls are parsed), which can change verdicts. Pinned to
+# Groq it's the same model on the same hardware, so the results stay comparable with every earlier run, but the
+# calls count against OpenRouter's account at Groq, not against our key's 100 requests a day.
+# Only the calls made through get_llm move: the vision step (components/vision.py) and Prompt Guard stay on Groq.
+LLM_PROVIDER = os.getenv("LLM_PROVIDER", "groq").lower()
+OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
+OPENROUTER_PROVIDER = os.getenv("OPENROUTER_PROVIDER", "groq").lower()
+# The host that actually runs the model; recorded with each evaluation run (the release gate counts Groq-hosted runs)
+LLM_HOST = OPENROUTER_PROVIDER if LLM_PROVIDER == "openrouter" else "groq"
 
 # ---------- Vision step (components/vision.py) ----------
 # After OCR has read an image and the guardrails have passed it, a vision model looks at the picture itself,
@@ -157,19 +191,41 @@ VISION_MAX_SIDE = 2000  # pixels: larger photos are scaled down first (text stay
 # module-level __getattr__, PEP 562). So services that never call an LLM (the MCP server container) can
 # import config without GROQ_API_KEY, and least privilege holds: they aren't given the key at all.
 _llm = None
-_other_llms: dict = {}  # one client per other model (TABLE_MAP_MODEL when it differs from LLM_MODEL)
+_other_llms: dict = {}  # one client per other model (TABLE_MAP_MODEL, CLASSIFY_MODEL)
 
 
-def get_llm(model: str | None = None):
-    """The shared client for LLM_MODEL, or a cached one for another Groq model (same settings)."""
+def _chat_model(model: str, provider: str | None = None):
+    """A chat client for `model` on the LLM_PROVIDER route (or `provider`), with the shared settings."""
+    provider = provider or LLM_PROVIDER
+    if provider == "groq":
+        return ChatGroq(model=model, temperature=TEMPERATURE, max_tokens=MAX_TOKENS, max_retries=2)
+    if provider == "openrouter":
+        # OpenRouter speaks the OpenAI API, so LangChain's ChatOpenAI works with its address. Imported here: only
+        # this route needs langchain-openai. Its model ids for GPT-OSS are the same as Groq's (openai/gpt-oss-120b),
+        # so the model settings, the llm_prices rows and the report names don't change.
+        from langchain_openai import ChatOpenAI
+
+        return ChatOpenAI(model=model, temperature=TEMPERATURE, max_tokens=MAX_TOKENS, max_retries=2,
+                          base_url=OPENROUTER_BASE_URL, api_key=os.getenv("OPENROUTER_API_KEY"),
+                          # OpenRouter's provider routing: only this host, never another one, and only if it
+                          # supports every parameter we send (tool calls, temperature, max tokens)
+                          extra_body={"provider": {"order": [OPENROUTER_PROVIDER], "allow_fallbacks": False,
+                                                   "require_parameters": True}})
+    raise ValueError(f"LLM_PROVIDER must be 'groq' or 'openrouter', not {provider!r}")
+
+
+def get_llm(model: str | None = None, provider: str | None = None):
+    """The shared client for LLM_MODEL, or a cached one for another model (same settings; the LLM_PROVIDER route
+    unless `provider` names another, as the report judge does)."""
     global _llm
-    if model is None or model == LLM_MODEL:
+    if (model is None or model == LLM_MODEL) and provider in (None, LLM_PROVIDER):
         if _llm is None:
-            _llm = ChatGroq(model=LLM_MODEL, temperature=TEMPERATURE, max_tokens=MAX_TOKENS, max_retries=2)
+            _llm = _chat_model(LLM_MODEL)
         return _llm
-    if model not in _other_llms:
-        _other_llms[model] = ChatGroq(model=model, temperature=TEMPERATURE, max_tokens=MAX_TOKENS, max_retries=2)
-    return _other_llms[model]
+    key = (model or LLM_MODEL, provider or LLM_PROVIDER)
+    if key not in _other_llms:
+        _other_llms[key] = _chat_model(*key)
+    return _other_llms[key]
 
 
 def __getattr__(name: str):
@@ -190,10 +246,13 @@ PII_SPACY_MODEL = "en_core_web_sm"  # Presidio's language model (small; the defa
 CHAT_SEARCH_K = 4  # chunks returned by the chat's document / standard search tools
 CHAT_SUMMARY_TRIGGER_TOKENS = 6000  # summarise older chat turns once the history passes this size
 CHAT_KEEP_MESSAGES = 6  # the most recent messages are always kept word for word
+# What one question may cost (agent/limits.py): tool calls per question, and tokens per question (the sum
+# of each LLM call's input + output). A chat call is ~2-4k tokens, so 30k is well above a normal answer.
+CHAT_TOOL_CALL_LIMIT = int(os.getenv("CHAT_TOOL_CALL_LIMIT", "6"))
+CHAT_TOKEN_BUDGET = int(os.getenv("CHAT_TOKEN_BUDGET", "30000"))
+ANALYSIS_TOOL_CALL_LIMIT = int(os.getenv("ANALYSIS_TOOL_CALL_LIMIT", "3"))  # per tool, per thumbs-down
+ANALYSIS_TOKEN_BUDGET = int(os.getenv("ANALYSIS_TOKEN_BUDGET", "50000"))
 
-# ---------- Tracing (Langfuse, components/tracing.py) ----------
-# Keys and server come from .env. The Langfuse SDK reads these same variables itself; they're read here
-# too so tracing can be switched off cleanly when they're missing (the agent then runs untraced).
 # ---------- Jira (components/jira.py): tickets for approved thumbs-down fixes ----------
 # A Jira Cloud site and an API token (id.atlassian.com -> Security -> API tokens) for a test project.
 # Without them the ticket tool runs as a dry run: it returns the ticket it WOULD create.
@@ -207,6 +266,9 @@ JIRA_ISSUE_TYPE = os.getenv("JIRA_ISSUE_TYPE", "Task")
 ANALYTICS_READER = "analytics_reader"  # Postgres user that can only SELECT from the analytics views
 ANALYTICS_MAX_ROWS = 500  # LIMIT added to every query that has none
 
+# ---------- Tracing (Langfuse, components/tracing.py) ----------
+# Keys and server come from .env. The Langfuse SDK reads these same variables itself; they're read here
+# too so tracing can be switched off cleanly when they're missing (the agent then runs untraced).
 LANGFUSE_PUBLIC_KEY = os.getenv("LANGFUSE_PUBLIC_KEY")
 LANGFUSE_SECRET_KEY = os.getenv("LANGFUSE_SECRET_KEY")
 LANGFUSE_BASE_URL = os.getenv("LANGFUSE_BASE_URL")  # e.g. https://cloud.langfuse.com or a self-hosted server

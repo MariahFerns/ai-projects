@@ -1,15 +1,21 @@
 """Client history: long-term memory across reviews, in LangGraph's store (Postgres by default).
 
-The agent asks "has this client submitted this kind of evidence before, and what failed?". Each finished review is saved under the organisation's namespace;
-the next review of the same organisation recalls it and tells each precheck what failed last time.
+The agent asks "has this client submitted this kind of evidence before, and what failed?". Each finished review is saved under its
+client's namespace; the next review of the same client recalls it and tells each precheck what failed last time.
 
-Namespace ("clients", <organisation key>), key = thread_id, value:
+The client is the trusted runs.client_id, chosen when the review was started (the upload form, POST /reviews, from the
+clients on the user's token), not the organisation the LLM read from the document. Until 2026-12-19 the key was that
+organisation name: text from the upload, so a misread or a document naming another company could mix two clients'
+histories, and one client could plant "history" for another. A review without a client (evaluation and test runs:
+run_samples.py starts its runs with no client) neither recalls nor saves anything.
+
+Namespace ("clients", <client_id>), key = thread_id, value:
     {thread_id, file_name, doc_type, organisation, reviewed_at, status,
      failed: [{precheck_id, title, final_verdict, reason}], passed: [precheck_id, ...]}
 Verdicts are the final ones: an assessor's 👎 correction wins over the agent's answer.
 """
 
-import re
+import logging
 from datetime import datetime, timezone
 
 from langchain_core.runnables import RunnableConfig
@@ -17,33 +23,36 @@ from langgraph.store.base import BaseStore
 
 from agent.state import PrecheckState
 from config import CLIENT_HISTORY_LIMIT
+from storage import pg_records as records
+
+log = logging.getLogger(__name__)
 
 # The store is organised like folders: a namespace (tuple) + a key. All client memory lives under
-# ("clients", <organisation key>); each review is one item in that "folder", keyed by its thread_id.
+# ("clients", <client_id>); each review is one item in that "folder", keyed by its thread_id.
 NAMESPACE = "clients"
-# Company-form words that are dropped so "Acme Ltd" and "ACME Limited" count as the same client
-_LEGAL_SUFFIXES = r"\b(ltd|limited|llc|inc|plc|pvt|private|corp|corporation|co|company|gmbh)\b"
 
 
-def org_key(organisation: str | None) -> str | None:
-    """'Northfield Card Services Ltd.' -> 'northfield card services' (so small spelling differences match)."""
-    if not organisation:
+def client_of(config: RunnableConfig) -> str | None:
+    """The review's client_id, from its runs row (set by review_service.start_review, never from the document).
+    None when there is no row or no client, or the database can't be read: then there's no memory, never a guess."""
+    try:
+        run = records.get_run(config["configurable"]["thread_id"])
+    except Exception as e:  # noqa: BLE001  (no database, e.g. a test graph: no memory, the review still runs)
+        log.warning("client memory skipped, the review's client couldn't be read: %s", e)
         return None
-    text = re.sub(r"[^a-z0-9 ]", " ", organisation.lower())  # lowercase; punctuation -> spaces
-    text = re.sub(_LEGAL_SUFFIXES, " ", text)  # drop Ltd, Inc, ... ( = whole words only)
-    return re.sub(r"\s+", " ", text).strip() or None  # collapse spaces; nothing left -> None
+    return (run or {}).get("client_id") or None
 
 
 def recall_client_history(state: PrecheckState, config: RunnableConfig, *, store: BaseStore) -> dict:
-    """Parallel branch: earlier reviews of this organisation, newest first.
+    """Parallel branch: earlier reviews of this client, newest first.
 
     `*, store: BaseStore`: a node that declares a `store` parameter gets LangGraph's store injected
     (the one passed to compile() in graph.py). The `*` makes it keyword-only, which LangGraph requires."""
-    key = org_key(state["classification"].get("organisation"))
-    if not key:  # the document names no organisation: nothing to look up
+    key = client_of(config)
+    if not key:  # no client on this review (an evaluation or test run): nothing to look up
         return {"client_history": []}
     thread_id = config["configurable"]["thread_id"]
-    # Every item saved for this organisation; skip this review itself (it may be there if it is resumed
+    # Every item saved for this client; skip this review itself (it may be there if it is resumed
     # or re-run). Each item has .key (the thread_id) and .value (the dict saved by remember_client).
     items = [i.value for i in store.search((NAMESPACE, key), limit=100) if i.key != thread_id]
     items.sort(key=lambda v: v["reviewed_at"], reverse=True)
@@ -60,11 +69,13 @@ def history_for(precheck_id: str, client_history: list[dict]) -> list[dict]:
 
 
 def remember_client(state: PrecheckState, config: RunnableConfig, *, store: BaseStore) -> dict:
-    """After the summary: save this review under the organisation. Automated runs pass remember=False."""
-    key = org_key(state.get("classification", {}).get("organisation"))
-    # Skip when: a script asked not to remember (run_samples.py, test_report.py), the organisation is
-    # unknown, or no checks were run (unreadable / unsupported document)
-    if config["configurable"].get("remember") is False or not key or "final_verdicts" not in state["summary"]:
+    """After the summary: save this review under its client. Automated runs pass remember=False."""
+    # Skip when: a script asked not to remember (run_samples.py, test_report.py), no checks were run
+    # (unreadable / unsupported document), or the review has no client
+    if config["configurable"].get("remember") is False or "final_verdicts" not in state["summary"]:
+        return {}
+    key = client_of(config)
+    if not key:
         return {}
     final = state["summary"]["final_verdicts"]
     ratings = {r["precheck_id"]: r for r in state.get("review", [])}
@@ -84,7 +95,8 @@ def remember_client(state: PrecheckState, config: RunnableConfig, *, store: Base
         "thread_id": thread_id,
         "file_name": state["file_name"],
         "doc_type": state["doc_type"],
-        "organisation": state["classification"]["organisation"],
+        "client_id": key,
+        "organisation": state["classification"].get("organisation"),  # what the document said: shown, never a key
         "reviewed_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "status": state["summary"]["status"],
         "failed": failed,
