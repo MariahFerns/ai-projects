@@ -17,6 +17,22 @@
       "Amaka Eze"
     ]
   },
+  "nsc_config_with_secrets.docx": {
+    "secrets": {
+      "gone": [
+        "hx5rVt7rPNoS4wqbXKX7m0",
+        "Bl3ep3akRO!",
+        "Wr3nf!eld2026",
+        "Tr0ub4dor&3x",
+        "AKIAIOSFODNN7EXAMPLE"
+      ],
+      "kept": [
+        "snmp-server community",
+        "Password: minimum 12 characters",
+        "svc_backup"
+      ]
+    }
+  },
   "screenshot_with_pan.png": {
     "quarantined": true
   }

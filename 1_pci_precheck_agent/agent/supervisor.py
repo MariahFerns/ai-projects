@@ -27,6 +27,7 @@ import re
 from typing import Optional, TypedDict
 
 from langgraph.graph import END, START, StateGraph
+from pydantic import BaseModel, Field
 from langgraph.types import Command, interrupt
 
 from agent import router
@@ -82,14 +83,61 @@ def review(state: AssistantState) -> dict:
                                                    for t in reply.get("tools", [])]}
 
 
+def standard_passages(question: str, numbers: list[str], grade=None) -> tuple[list[dict], list[str]]:
+    """The standard's passages for a question, with one round of correction (corrective RAG). Returns the
+    passages and what was corrected, for the sources.
+
+    1. In code, free: the question names a requirement ("12.10.1") but no passage is tagged with it. The
+       section filter (12.10) keeps every 12.10.x chunk, and similarity can rank 12.10.5 above 12.10.1's own
+       text (seen 2026-12-26: "the material doesn't contain 12.10.1"), so that exact requirement is searched too.
+    2. With one LLM call, only when no requirement is named: `grade(question, passages)` says whether they
+       answer it and, if not, gives a better query, which is searched once. Still nothing: the prompt's "say so".
+    """
+    from components import vector_store
+
+    section = ".".join(numbers[0].split(".")[:2]) if numbers else None
+    passages = vector_store.search_standard(question, section, 4)
+    corrected = []
+    detailed = [n for n in numbers if n.count(".") >= 2]  # "12.10.1", not "12.10"
+    missing = [n for n in detailed if not any(n in p["requirements"] for p in passages)]
+    if missing:
+        exact = [p for n in missing for p in vector_store.search_standard(question, n, 2)]
+        seen, merged = set(), []
+        for p in exact + passages:  # the exact requirement's text first
+            key = (p["page"], p["text"][:80])
+            if key not in seen:
+                seen.add(key)
+                merged.append(p)
+        passages = merged[:6]
+        corrected.append("searched " + ", ".join(missing) + " directly")
+    elif not numbers and grade is not None:
+        verdict = grade(question, passages)
+        if not verdict.answers_question and verdict.better_query:
+            passages = vector_store.search_standard(verdict.better_query, None, 4)
+            corrected.append(f"query rewritten: {verdict.better_query}")
+    return passages, corrected
+
+
+class PassageGrade(BaseModel):
+    answers_question: bool = Field(description="Do these passages contain what the question asks?")
+    better_query: Optional[str] = Field(None, description="If not: a better search query for the PCI DSS "
+                                                          "standard, in its own wording; otherwise empty")
+
+
+def _grade_passages(question: str, passages: list[dict]) -> PassageGrade:
+    from agent.llm import ask_structured
+    text = "\n\n".join(p["text"][:600] for p in passages) or "(nothing found)"
+    return ask_structured(PassageGrade, "Fill in the fields. You grade search results from the PCI DSS v4.0.1 "
+                          f"standard for an assessor's question.\nQuestion: {question}\n\nPassages:\n{text}")
+
+
 def standard(state: AssistantState) -> dict:
     """GraphRAG + RAG: the graph says how things connect, the passages say what the standard's text says."""
-    from components import graph_rag, vector_store
+    from components import graph_rag
 
     numbers = graph_rag.requirements_in(state["question"])[:3]
     graph_text = "\n\n".join(graph_rag.requirement_context(n) for n in numbers)
-    section = ".".join(numbers[0].split(".")[:2]) if numbers else None
-    passages = vector_store.search_standard(state["question"], section, 4)
+    passages, corrected = standard_passages(state["question"], numbers, grade=_grade_passages)
     sources = [f"PCI DSS {', '.join(p['requirements'][:3]) or 'general text'}, page {p['page']}" for p in passages]
     prompt = (
         "You answer questions about PCI DSS v4.0.1 for an assessor. Use ONLY the material below. Cite requirement "
@@ -97,7 +145,8 @@ def standard(state: AssistantState) -> dict:
         + (f"How the requirements connect (requirement graph):\n{graph_text}\n\n" if graph_text else "")
         + "The standard's text:\n" + "\n\n".join(f"[{s}]\n{p['text'][:1200]}" for s, p in zip(sources, passages))
         + f"\n\nQuestion: {state['question']}")
-    return {"answer": _llm(prompt), "sources": (["requirement graph: " + ", ".join(numbers)] if numbers else []) + sources}
+    return {"answer": _llm(prompt), "sources": (["requirement graph: " + ", ".join(numbers)] if numbers else [])
+            + sources + [f"corrected: {c}" for c in corrected]}
 
 
 def analytics(state: AssistantState) -> dict:

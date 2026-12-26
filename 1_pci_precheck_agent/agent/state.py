@@ -24,6 +24,7 @@ class PrecheckState(TypedDict, total=False):
     documents: list[dict]  # [{"doc_id", "position", "file_name", "n_chunks", "classification"}] per file
     chunks: list[dict]  # [{"chunk_id", "doc_id", "file_name", "page", "headings", "location", "text", "suspicious"}]
     quarantine: Optional[dict]  # set when the upload contains card data: nothing is processed (guardrails)
+    secrets_masked: dict  # {file name: ["PASSWORD", "API_KEY", ...]}: secrets masked before any LLM saw them
     # one entry per uploaded picture: what the vision model saw after OCR, or why it wasn't sent (components/vision.py)
     visual_findings: list[dict]
     # (the chunks' vectors are NOT in the state: index_document stores them in Postgres with pgvector)
@@ -41,7 +42,7 @@ class PrecheckState(TypedDict, total=False):
     prechecks: list[dict]
     table_maps: dict[str, dict]  # table_id -> {"header_row", "columns": {role: column index}, "dropped"}
     corrections: dict[str, list[dict]]  # precheck_id -> recent assessor corrections
-    client_history: list[dict]  # earlier reviews of the same organisation (agent/memory.py), newest first
+    client_history: list[dict]  # earlier reviews of the same client (runs.client_id, agent/memory.py), newest first
 
     # plan_checks: each check's table_rule run over every row of the mapped tables (components/table_rules.py)
     table_findings: dict[str, dict]  # precheck_id -> finding (rows checked, flagged rows); no entry = no table check

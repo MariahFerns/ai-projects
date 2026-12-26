@@ -21,15 +21,17 @@ from dataclasses import dataclass
 from functools import lru_cache
 
 from langchain.agents import create_agent
-import groq
 from langchain.agents.middleware import (ModelCallLimitMiddleware, ModelRetryMiddleware,
-                                         SummarizationMiddleware)
+                                         SummarizationMiddleware, ToolCallLimitMiddleware)
 from langchain.tools import ToolRuntime, tool
-from langchain_core.messages import AIMessage, HumanMessage
+from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
 from agent import lookups
+from agent.limits import EmptyAnswerMiddleware, TokenBudgetMiddleware
+from agent.llm import retryable_model_error
 from components import guardrails, tracing
-from config import CHAT_KEEP_MESSAGES, CHAT_SEARCH_K, CHAT_SUMMARY_TRIGGER_TOKENS, llm
+from config import (CHAT_KEEP_MESSAGES, CHAT_SEARCH_K, CHAT_SUMMARY_TRIGGER_TOKENS, CHAT_TOKEN_BUDGET,
+                    CHAT_TOOL_CALL_LIMIT, llm)
 from storage import pg_records as records
 from storage.postgres_store import get_checkpointer
 
@@ -96,10 +98,26 @@ TOOLS = [search_documents, search_pci_standard, get_review_results, search_remed
 
 # ---------- the agent ----------
 
-def _retry_model_call(exc: Exception) -> bool:
-    """Which LLM errors are worth retrying: Groq's rate limit, and "tool_use_failed" (the model wrote a
-    malformed tool call; asking again usually works). Anything else is a real error."""
-    return isinstance(exc, groq.RateLimitError) or (isinstance(exc, groq.BadRequestError) and "tool_use_failed" in str(exc))
+
+def chat_middleware(model=llm) -> list:
+    """The chat's summarising, retries and limits (also used by scripts/test_agent_limits.py with a fake model)."""
+    return [
+        # When the history grows past the trigger, older turns are replaced by an LLM-written summary;
+        # the most recent messages are always kept as they are
+        SummarizationMiddleware(model=model, trigger=("tokens", CHAT_SUMMARY_TRIGGER_TOKENS),
+                                keep=("messages", CHAT_KEEP_MESSAGES)),
+        # Retry the LLM call on the errors above, waiting longer each time (1 s, 2 s, 4 s, ...)
+        ModelRetryMiddleware(max_retries=3, retry_on=retryable_model_error, initial_delay=2.0),
+        # At most 8 LLM calls per question, so a confused agent can't loop forever calling tools
+        ModelCallLimitMiddleware(run_limit=8),
+        # At most CHAT_TOOL_CALL_LIMIT tool calls per question: further calls aren't run, and the model
+        # is told so ("continue"), so it answers from what it already has instead of searching again
+        ToolCallLimitMiddleware(run_limit=CHAT_TOOL_CALL_LIMIT, exit_behavior="continue"),
+        # And at most CHAT_TOKEN_BUDGET tokens per question (agent/limits.py)
+        TokenBudgetMiddleware(CHAT_TOKEN_BUDGET),
+        # A reply with no text is asked for once more, so the assessor never sees a blank answer
+        EmptyAnswerMiddleware(),
+    ]
 
 
 @lru_cache(maxsize=1)  # built once per process; the conversation itself lives in the checkpointer
@@ -110,16 +128,7 @@ def get_chat_agent():
         system_prompt=SYSTEM_PROMPT,
         context_schema=ChatContext,
         checkpointer=get_checkpointer(),  # saves each chat's messages in Postgres (follow-ups, restarts)
-        middleware=[
-            # When the history grows past the trigger, older turns are replaced by an LLM-written summary;
-            # the most recent messages are always kept as they are
-            SummarizationMiddleware(model=llm, trigger=("tokens", CHAT_SUMMARY_TRIGGER_TOKENS),
-                                    keep=("messages", CHAT_KEEP_MESSAGES)),
-            # Retry the LLM call on the errors above, waiting longer each time (1 s, 2 s, 4 s, ...)
-            ModelRetryMiddleware(max_retries=3, retry_on=_retry_model_call, initial_delay=2.0),
-            # At most 8 LLM calls per question, so a confused agent can't loop forever calling tools
-            ModelCallLimitMiddleware(run_limit=8),
-        ],
+        middleware=chat_middleware(),
     )
 
 
@@ -130,6 +139,7 @@ def chat_thread(thread_id: str) -> str:
 
 def ask(thread_id: str, question: str) -> dict:
     """One chat turn. Returns {"answer": str, "tools": [{"name", "args"}]} (the tools used for THIS answer),
+    "context" (what those tools returned, joined: scripts/eval_chat.py checks every citation against it),
     plus "refused" or "redactions" when a guardrail acted.
 
     Input rail: a message that tries to give the assistant new instructions is refused before the LLM sees it.
@@ -139,7 +149,7 @@ def ask(thread_id: str, question: str) -> dict:
     if not gate["allowed"]:
         guardrails.log_event("input_refused", "refused", thread_id=thread_id,
                              detail={"where": "review_chat", "patterns": gate["patterns"], "score": gate["score"]})
-        return {"answer": gate["reason"], "tools": [], "refused": True}
+        return {"answer": gate["reason"], "tools": [], "context": "", "refused": True}
     config = tracing.run_config(chat_thread(thread_id), source="chat", session_id=thread_id, run_name="review_chat")
     result = get_chat_agent().invoke({"messages": [HumanMessage(question)]}, config,
                                      context=ChatContext(thread_id=thread_id))
@@ -154,7 +164,8 @@ def ask(thread_id: str, question: str) -> dict:
     if safe["problems"]:
         guardrails.log_event("output_redacted", "redacted", thread_id=thread_id,
                              detail={"where": "review_chat", "problems": safe["problems"]})
-    return {"answer": safe["text"], "tools": tools_used, "redactions": safe["problems"]}
+    context = "\n\n".join(str(m.content) for m in turn if isinstance(m, ToolMessage))
+    return {"answer": safe["text"], "tools": tools_used, "context": context, "redactions": safe["problems"]}
 
 
 def history(thread_id: str) -> list[dict]:

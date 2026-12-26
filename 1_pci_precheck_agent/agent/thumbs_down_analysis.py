@@ -24,9 +24,8 @@ from datetime import date
 from functools import lru_cache
 from typing import Annotated, Literal, Optional, TypedDict
 
-import groq
 from langchain.agents import create_agent
-from langchain.agents.middleware import ModelCallLimitMiddleware, ModelRetryMiddleware
+from langchain.agents.middleware import ModelCallLimitMiddleware, ModelRetryMiddleware, ToolCallLimitMiddleware
 from langchain.agents.structured_output import ToolStrategy
 from langchain.tools import ToolRuntime, tool
 from langchain_core.messages import HumanMessage
@@ -35,10 +34,11 @@ from langgraph.types import Send
 from pydantic import BaseModel, Field
 
 from agent.chat import search_pci_standard  # the same standard-search tool the chat uses
-from agent.llm import ask_text
+from agent.limits import TokenBudgetMiddleware
+from agent.llm import ask_text, retryable_model_error
 from components import html_reports, tracing, vector_store
 from components.catalog import load_catalog
-from config import CHAT_SEARCH_K, llm
+from config import ANALYSIS_TOKEN_BUDGET, ANALYSIS_TOOL_CALL_LIMIT, CHAT_SEARCH_K, llm
 from storage import pg_records as records
 
 ROOT_CAUSES = ["retrieval_miss", "wrong_judgement", "quote_check", "bad_text_extraction", "unclear_precheck",
@@ -80,6 +80,28 @@ class AnalysisContext:
 
 # ---------- tools ----------
 
+def _check_generations(client, thread_id: str, precheck_id: str) -> list:
+    """Every successful LLM call made for this check in the review's session, oldest first.
+
+    A check can have more than one: the quote-repair call (its prompt is the first prompt plus a request),
+    or the whole check run again when a failed job step was retried. The verdict the assessor rated came from
+    the LAST one, so the order matters, and the API's order isn't documented: sort by start time. Calls that
+    errored (a 429, a rejected tool call that ask_structured then retried) answered nothing and are left out."""
+    # Every precheck prompt has the line "Precheck {id} (PCI DSS {requirement}): {question}" (nodes.run_precheck).
+    # Match only up to the "(": the trace is the MASKED text, and the personal-data mask sometimes reads "DSS" as a
+    # name ("PCI <PERSON> 1.3.1", seen 2026-12-22), so a longer marker misses. The "(" still keeps AC-0 off AC-02.
+    marker = f"Precheck {precheck_id} ("
+    found, cursor = [], None
+    for _ in range(5):  # pages of 1000; a review makes tens of LLM calls, so one page is the norm
+        page = client.api.observations.get_many(session_id=thread_id, type="GENERATION", limit=1000,
+                                                fields="core,basic,io", cursor=cursor)
+        found += [g for g in page.data if marker in str(g.input) and g.level != "ERROR"]
+        cursor = page.meta.cursor
+        if not cursor:
+            break
+    return sorted(found, key=lambda g: g.start_time)
+
+
 @tool
 def get_llm_trace(runtime: ToolRuntime[AnalysisContext]) -> str:
     """The exact prompt the precheck LLM received for this check (precheck, pass criteria, corrections, PCI DSS
@@ -87,14 +109,16 @@ def get_llm_trace(runtime: ToolRuntime[AnalysisContext]) -> str:
     client = tracing.get_langfuse()
     if client is None:
         return "Tracing was off: use the retrieved chunks listed in the task instead."
-    marker = f"Precheck {runtime.context.precheck_id} ("
-    generations = client.api.observations.get_many(session_id=runtime.context.thread_id, type="GENERATION",
-                                                   limit=100, fields="core,basic,io").data
-    for g in generations:
-        if marker in str(g.input):
-            prompt = str(g.input)
-            return f"PROMPT (truncated to 6000 characters):\n{prompt[:6000]}\n\nANSWER:\n{str(g.output)[:1500]}"
-    return "No trace found for this check (the review may predate tracing): use the retrieved chunks in the task."
+    calls = _check_generations(client, runtime.context.thread_id, runtime.context.precheck_id)
+    if not calls:
+        return "No trace found for this check (the review may predate tracing): use the retrieved chunks in the task."
+    last = calls[-1]  # its input is the masked text as stored in Langfuse (tracing.get_langfuse's mask)
+    text = f"PROMPT (truncated to 6000 characters):\n{str(last.input)[:6000]}\n\nANSWER:\n{str(last.output)[:1500]}"
+    if len(calls) > 1:  # say so, and show what the earlier calls answered (e.g. the pass without a quote)
+        earlier = "\n".join(f"- {g.start_time:%H:%M:%S}: {str(g.output)[:300]}" for g in calls[:-1])
+        text = (f"This check had {len(calls)} LLM calls in this review (a quote repair, or a retried step). Shown: "
+                f"the LAST one, whose answer the review kept. Earlier answers:\n{earlier}\n\n{text}")
+    return text
 
 
 @tool
@@ -145,8 +169,15 @@ Don't recommend a correction when the 👎 isn't justified or the problem is ret
 future prompts for every client."""
 
 
-def _retry_model_call(exc: Exception) -> bool:
-    return isinstance(exc, groq.RateLimitError) or (isinstance(exc, groq.BadRequestError) and "tool_use_failed" in str(exc))
+def analysis_middleware() -> list:
+    """Retries and limits for one analysis (also used by scripts/test_agent_limits.py with a fake model)."""
+    return [ModelRetryMiddleware(max_retries=3, retry_on=retryable_model_error, initial_delay=2.0),
+            ModelCallLimitMiddleware(run_limit=10),
+            # A limit per tool, not one for all: the final ThumbsDownAnalysis is itself a tool call
+            # (ToolStrategy), and a shared limit could block the answer
+            *[ToolCallLimitMiddleware(tool_name=t.name, run_limit=ANALYSIS_TOOL_CALL_LIMIT, exit_behavior="continue")
+              for t in TOOLS],
+            TokenBudgetMiddleware(ANALYSIS_TOKEN_BUDGET)]
 
 
 @lru_cache(maxsize=1)
@@ -160,8 +191,7 @@ def get_analysis_agent():
         # The agent must finish with a ThumbsDownAnalysis. ToolStrategy delivers it as a final tool call;
         # the default (the provider's JSON mode) fails on Groq, which can't combine JSON mode with tools.
         response_format=ToolStrategy(ThumbsDownAnalysis),
-        middleware=[ModelRetryMiddleware(max_retries=3, retry_on=_retry_model_call, initial_delay=2.0),
-                    ModelCallLimitMiddleware(run_limit=10)],
+        middleware=analysis_middleware(),
     )
 
 
@@ -195,6 +225,7 @@ class DayState(TypedDict, total=False):
     downvotes: list[dict]
     analyses: Annotated[list[dict], operator.add]  # reducer: the parallel analyses are collected here
     summary: dict
+    playbook_edits: list[dict]
     report_path: str
 
 
@@ -215,7 +246,10 @@ def analyse_downvote(task: dict) -> dict:
         result = get_analysis_agent().invoke(
             {"messages": [HumanMessage(_task_text(f))]},
             context=AnalysisContext(thread_id=f["thread_id"], precheck_id=f["precheck_id"]),
-        )["structured_response"].model_dump()
+        )
+        if "structured_response" not in result:  # stopped by a limit before it answered
+            raise RuntimeError(f"the agent stopped without an answer ({result['messages'][-1].content[:200]})")
+        result = result["structured_response"].model_dump()
     except Exception as exc:  # one failed analysis must not stop the others; mark it clearly as failed
         result = {"thumbs_down_justified": "unknown", "root_cause": "analysis_failed",
                   "why_llm_answered": f"The analysis could not be completed: {exc}", "evidence": "",
@@ -252,6 +286,21 @@ def summarise_day(state: DayState) -> dict:
     return {"summary": summary}
 
 
+def propose_playbook_edits(state: DayState) -> dict:
+    """The playbook as a wiki (agent/playbook_wiki.py): one LLM call proposes edits to the failure patterns from
+    the day's justified 👎; code checks them, and they wait for a lead. A failure here never stops the report."""
+    from agent import playbook_wiki
+
+    try:
+        kept, dropped = playbook_wiki.propose(state["day"], state.get("analyses", []))
+    except Exception as exc:  # optional step: the day's report still gets written
+        return {"playbook_edits": [], "summary": {**state["summary"], "playbook_edits_error": str(exc)}}
+    edits = [e.model_dump() for e in kept]
+    records.save_playbook_edits(state["day"], edits)
+    return {"playbook_edits": edits, "summary": {**state["summary"], "playbook_edits_proposed": len(edits),
+                                                 "playbook_edits_dropped": dropped}}
+
+
 def write_report(state: DayState) -> dict:
     """Renders the day's HTML report from what's stored (so approvals made later show on a re-render)."""
     path = html_reports.write_thumbs_down_report(state["day"], records.thumbs_down_analyses(state["day"]),
@@ -265,11 +314,13 @@ def build_day_graph():
     g.add_node("load_downvotes", load_downvotes)
     g.add_node("analyse_downvote", analyse_downvote)
     g.add_node("summarise_day", summarise_day)
+    g.add_node("propose_playbook_edits", propose_playbook_edits)
     g.add_node("write_report", write_report)
     g.add_edge(START, "load_downvotes")
     g.add_conditional_edges("load_downvotes", dispatch, ["analyse_downvote", "summarise_day"])  # map
     g.add_edge("analyse_downvote", "summarise_day")  # reduce: waits for every analysis
-    g.add_edge("summarise_day", "write_report")
+    g.add_edge("summarise_day", "propose_playbook_edits")
+    g.add_edge("propose_playbook_edits", "write_report")
     g.add_edge("write_report", END)
     return g.compile()
 

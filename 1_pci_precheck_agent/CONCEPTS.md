@@ -11,7 +11,7 @@ Status: ✅ implemented · ≈ same concept, deliberately different tool
 | Concept | Status | Where | Why this way |
 |---|---|---|---|
 | Graph workflow with checkpointed state | ✅ | [agent/graph.py](agent/graph.py), `PostgresSaver` in [storage/](storage/) | Small testable nodes; a review pauses for people, survives restarts and resumes on any worker. Control flow in code, so no check can be skipped by the model |
-| Parallel work (map-reduce) | ✅ | `Send` per precheck in [agent/graph.py](agent/graph.py) | Every precheck runs, in parallel, and `verify_evidence` joins them |
+| Parallel work (map-reduce) | ✅ | `Send` per precheck, made by `dispatch_checks` in [agent/nodes.py](agent/nodes.py) and wired in [agent/graph.py](agent/graph.py) | Every precheck runs, in parallel, and `verify_evidence` joins them |
 | Reflection loop | ✅ | [agent/report.py](agent/report.py) | Generate → evaluate (code checks + LLM judge) → revise, bounded; the code half keeps the critic honest |
 | Supervisor routing to specialist agents | ✅ | [agent/supervisor.py](agent/supervisor.py), [pages/assistant.py](pages/assistant.py), `POST /assistant` | One specialist per request, routed in code (`Command(goto=...)`), rails before and after; specialists reuse the existing agents |
 | Trained intent router | ✅ | [agent/router.py](agent/router.py), [scripts/train_router.py](scripts/train_router.py), [data/router_examples.yaml](data/router_examples.yaml) | Logistic regression on Nomic embeddings: 89% cross-validated, 80% of requests skip the LLM (95% right); the LLM decides the unsure rest |

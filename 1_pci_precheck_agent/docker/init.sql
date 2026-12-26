@@ -108,6 +108,20 @@ CREATE TABLE IF NOT EXISTS thumbs_down_analyses (
 );
 CREATE INDEX IF NOT EXISTS thumbs_down_analyses_day ON thumbs_down_analyses (analysed_for);
 
+-- Playbook edits the daily analysis proposes (agent/playbook_wiki.py): a new failure pattern or an addition
+-- to one. Only a lead approves, and an approved edit is written to data/playbook_learned.yaml (applied_id)
+CREATE TABLE IF NOT EXISTS playbook_edits (
+    id           BIGSERIAL PRIMARY KEY,
+    day          DATE NOT NULL,                     -- the analysed day it came from
+    proposal     JSONB NOT NULL,                    -- the PlaybookEdit, as checked by validate()
+    status       TEXT NOT NULL DEFAULT 'proposed',  -- proposed / approved / rejected
+    decided_by   TEXT,
+    decided_at   TIMESTAMPTZ,
+    applied_id   TEXT,                              -- the learned entry's id (FP-LEARNED-n), once approved
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS playbook_edits_day ON playbook_edits (day);
+
 -- The Jira ticket created for an approved analysis (components/jira.py). Stored so that asking again returns
 -- the same ticket instead of creating a duplicate (the write is idempotent)
 ALTER TABLE thumbs_down_analyses ADD COLUMN IF NOT EXISTS jira_key TEXT;

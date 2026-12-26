@@ -62,6 +62,31 @@ def rails() -> None:
     check("trace: names and card numbers masked, numbers untouched", "Okafor" not in flat and "4111111111111111" not in flat
           and traced["n"] == 3, flat[:90])
 
+    print("\nData rail: secrets (passwords, keys, tokens)")
+    for text, kind in [("enable secret 5 $1$mERr$hx5rVt7rPNoS4wqbXKX7m0", "PASSWORD"),
+                       ("snmp-server community public RO", "PASSWORD"),
+                       ("aws_secret_access_key = wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY", "API_KEY"),
+                       ("db_url=postgresql://pci:S3cretPass@db:5432/app", "PASSWORD"),
+                       ("-----BEGIN RSA PRIVATE KEY-----\nMIIEowIBAAKCAQEAx3Yk9QJ5u0fZ8m7lTqXgUq2nV8bW4cR1sE6tY9pL0kH3"
+                        "\n-----END RSA PRIVATE KEY-----", "PRIVATE_KEY")]:
+        masked, kinds = gr.mask_secrets(text)
+        check(f"secret masked ({kind}): {text[:40]!r}", kinds == [kind] and f"<{kind}>" in masked, masked[:60])
+    check("the setting's name is kept", gr.mask_secrets("snmp-server community public RO")[0]
+          == "snmp-server community <PASSWORD> RO")
+    for text in ["Password: minimum 12 characters, changed every 90 days.",
+                 "API keys are rotated yearly; the secret: kept in the vault.",
+                 "Password: Complexity-enforced by the domain policy",
+                 "SNMP community strings must be changed from vendor defaults before deployment."]:
+        check(f"policy wording not a secret: {text[:45]}", not gr.find_secrets(text))
+    masked, kinds = gr.mask_for_llm("Password: Wr3nf!eld2026, mail priya.raman@bluepeak.example")
+    check("LLM text: secret and email both masked", "Wr3nf" not in masked and "@" not in masked
+          and {"PASSWORD", "EMAIL_ADDRESS"} <= set(kinds), masked)
+    traced = json.dumps(gr.mask_for_trace(data={"prompt": "token=ghp_aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789"}))
+    check("trace: a token is masked", "ghp_" not in traced, traced)
+    out = gr.check_output("The config shows enable secret 5 $1$mERr$hx5rVt7rPNoS4wqbXKX7m0.", organisations=set())
+    check("output rail removes a secret", "hx5rVt7" not in out["text"] and any("secret" in p for p in out["problems"]),
+          "; ".join(out["problems"]))
+
     print("\nOutput rail: leakage")
     out = gr.check_output("Bluepeak Payments must fix ISP-02.\nAssessor feedback: 👎 the agent was wrong.\n"
                           "Unlike Northwind Traders, the policy has no owner. Card 5555 5555 5555 4444 seen.",
@@ -109,10 +134,27 @@ def graph_steps() -> None:
                 text = " ".join(c["text"] for c in out["chunks"])
                 check(f"{name}: email and phone gone before the LLM", not any(m in text for m in expect["masked"]))
                 check(f"{name}: the owner's name kept (checks need it)", all(k in text for k in expect["kept"]))
-        events = records._execute("SELECT kind, action FROM guardrail_events WHERE thread_id = ANY(%s)", (thread_ids,))
+            if secrets := expect.get("secrets"):
+                text = " ".join(c["text"] for c in out["chunks"])
+                rows = json.dumps([t["rows"] for t in out["tables"]], ensure_ascii=False)
+                traced = json.dumps(gr.mask_for_trace(data=out), ensure_ascii=False)
+                check(f"{name}: no secret in the chunks", not [s for s in secrets["gone"] if s in text],
+                      ", ".join(s for s in secrets["gone"] if s in text))
+                check(f"{name}: no secret in the table rows", bool(out["tables"])
+                      and not [s for s in secrets["gone"] if s in rows], f"{len(out['tables'])} table(s)")
+                check(f"{name}: no secret in a trace", not [s for s in secrets["gone"] if s in traced])
+                check(f"{name}: setting names and policy wording kept", all(k in text for k in secrets["kept"]))
+                check(f"{name}: the assessor is told", name in (out.get("secrets_masked") or {}),
+                      json.dumps(out.get("secrets_masked")))
+        events = records._execute("SELECT kind, action, detail FROM guardrail_events WHERE thread_id = ANY(%s)",
+                                  (thread_ids,))
         kinds = sorted({f"{e['kind']}/{e['action']}" for e in events})
-        check("events logged: injection, card data, masking",
-              {"injection/flagged", "card_data/quarantined", "pii_masked/masked"} <= set(kinds), ", ".join(kinds))
+        check("events logged: injection, card data, masking, secrets",
+              {"injection/flagged", "card_data/quarantined", "pii_masked/masked", "secret_masked/masked"} <= set(kinds),
+              ", ".join(kinds))
+        logged = json.dumps([e["detail"] for e in events if e["kind"] == "secret_masked"])
+        check("the secret event names the files and kinds, never a value",
+              "PASSWORD" in logged and not any(s in logged for c in cases.values() for s in c.get("secrets", {}).get("gone", [])))
     finally:
         records._execute("DELETE FROM guardrail_events WHERE thread_id = ANY(%s)", (thread_ids,))
 

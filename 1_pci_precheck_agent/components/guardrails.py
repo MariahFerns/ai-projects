@@ -15,10 +15,13 @@ it goes straight into prompts. Three rails:
    quoted data, and a verdict whose evidence is a suspicious chunk can't be "pass" (agent/nodes.py).
    A flagged chat message is refused.
 
-2. DATA: card numbers and personal data (find_card_numbers, mask_for_llm, mask_for_trace)
+2. DATA: card numbers, secrets and personal data (find_card_numbers, mask_secrets, mask_for_llm, mask_for_trace)
    - A card number (PAN) in evidence must never reach an LLM or a trace: PCI DSS evidence should never contain
      cardholder data at all. Found with a pattern + the Luhn checksum (the check digit every card number has),
      so random long numbers don't count. The whole upload is quarantined (agent/nodes.py load_document).
+   - Passwords, keys and tokens (a firewall or device config export, a pasted .env) are masked, not
+     quarantined: the rest of the file is still good evidence. The setting's name stays ("snmp-server community
+     <PASSWORD>"), so a check can still see that it's set. The assessor is told which files had them.
    - Emails, phone numbers and bank account numbers (IBAN) are replaced before the text reaches the LLM: no
      precheck needs them. People's names are KEPT for the LLM, because checks like "approved by a named
      manager" need them, but masked in Langfuse traces (mask_for_trace, components/tracing.py).
@@ -201,14 +204,91 @@ def mask_pii(text: str, entities: list[str]) -> tuple[str, list[str]]:
     return text, kinds
 
 
+# Secrets: passwords, keys and tokens. Firewall exports, device configs and screenshots of them can hold them,
+# and no precheck needs one: "is a default SNMP community in use?" is answered by the setting being there, not by
+# its value. Code patterns only (no secret is ever sent anywhere to be classified). Each keeps what the line is
+# ("enable secret <PASSWORD>") and replaces only the value. Written so policy wording never matches:
+# "Password: minimum 12 characters" or "API keys are rotated yearly" state a rule, not a secret.
+SECRET_KINDS = ("PRIVATE_KEY", "API_KEY", "PASSWORD")
+
+_PRIVATE_KEY_RE = re.compile(  # the whole block, or what of it a chunk holds (a chunk may cut it in two)
+    r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|\Z)"
+    r"|(?:[A-Za-z0-9+/=]{40,}\s*)+-----END [A-Z ]*PRIVATE KEY-----")
+_TOKEN_RE = re.compile(  # formats that are a key whatever surrounds them
+    r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b"                        # AWS access key id
+    r"|\bgh[pousr]_[A-Za-z0-9]{30,}\b"                      # GitHub
+    r"|\bxox[abposr]-[A-Za-z0-9-]{10,}"                     # Slack
+    r"|\b[sr]k_(?:live|test)_[A-Za-z0-9]{16,}\b"            # payment-provider secret keys
+    r"|\bgsk_[A-Za-z0-9]{20,}\b"                            # Groq
+    r"|\bsk-(?:or-v1-|proj-|ant-)?[A-Za-z0-9_-]{20,}"       # OpenAI-style keys (OpenRouter, Anthropic, ...)
+    r"|\bAIza[0-9A-Za-z_-]{35}\b"                           # Google API key
+    r"|\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}")  # a signed token (JWT)
+# Device configuration lines: the value after these keywords is a secret whatever it looks like ("public" too)
+_CONFIG_SECRET_RE = re.compile(
+    r"(?i)(\b(?:enable\s+(?:secret|password)|username\s+\S+\s+(?:privilege\s+\d+\s+)?(?:secret|password)"
+    r"|snmp-server\s+community|key-string|pre-shared-key|wpa-psk|(?:tacacs|radius)-server\s+key"
+    r"|authentication-key\s+\d+\s+md5)(?:\s+\d{1,2})?\s+)([^\s|¦]+)")
+# "password = ...", "api_key: ...": masked only when the value looks like a secret (below)
+_ASSIGNED_SECRET_RE = re.compile(  # also with a prefix: db_password, aws_secret_access_key, CLIENT_SECRET
+    r"(?i)(\b(?:[a-z0-9]+[_.-])*((?:password|passwd|pwd|passphrase|secret|api[_-]?key|apikey|access[_-]?key"
+    r"|secret[_-]?key|private[_-]?key|auth[_-]?token|access[_-]?token|token|community|psk"
+    r"|pre[_-]?shared[_-]?key))\b[ \t]*[:=][ \t]*[\"']?)([^\s\"',;|¦]{6,})")
+_URL_PASSWORD_RE = re.compile(r"(\b[a-z][a-z0-9+.-]*://[^\s:/@]+:)([^\s@/]+)(@)", re.IGNORECASE)
+
+
+def _looks_secret(value: str) -> bool:
+    """A value after "password:" that is a secret, not a rule: letters mixed with digits ("Wr3nf!eld2026",
+    a hash) or with a symbol ("P@ssword"). "minimum", "12", "Complexity-enforced" and "every 90 days" aren't."""
+    has_letter, has_digit = any(ch.isalpha() for ch in value), any(ch.isdigit() for ch in value)
+    return has_letter and (has_digit or any(ch in "!@#$%^&*+=?~/\\" for ch in value))
+
+
+def find_secrets(text: str) -> list[str]:
+    """The kinds of secret in a text (PRIVATE_KEY, API_KEY, PASSWORD), without the values."""
+    return mask_secrets(text)[1]
+
+
+def mask_secrets(text: str) -> tuple[str, list[str]]:
+    """Passwords, keys and tokens replaced with <KIND>, the setting's name kept. Returns (text, kinds found)."""
+    if not text:
+        return text, []
+    kinds = set()
+
+    def sub(pattern, kind, repl):
+        nonlocal text
+        new = pattern.sub(repl, text)
+        if new != text:
+            kinds.add(kind)
+            text = new
+
+    sub(_PRIVATE_KEY_RE, "PRIVATE_KEY", "<PRIVATE_KEY>")
+    sub(_TOKEN_RE, "API_KEY", "<API_KEY>")
+    sub(_CONFIG_SECRET_RE, "PASSWORD", lambda m: m.group(1) + "<PASSWORD>")
+
+    def assigned(m):  # "api_key = ..." is a key, "password: ..." a password; a rule ("minimum 12") stays
+        value = m.group(3)
+        if value.startswith("<") or not _looks_secret(value):
+            return m.group(0)
+        kind = "API_KEY" if re.search(r"key|token", m.group(2), re.IGNORECASE) else "PASSWORD"
+        kinds.add(kind)
+        return f"{m.group(1)}<{kind}>"
+
+    text = _ASSIGNED_SECRET_RE.sub(assigned, text)
+    sub(_URL_PASSWORD_RE, "PASSWORD", lambda m: m.group(1) + "<PASSWORD>" + m.group(3))
+    return text, sorted(kinds)
+
+
 def mask_for_llm(text: str) -> tuple[str, list[str]]:
-    """What the LLM may see: emails, phone numbers and IBANs replaced, names kept (checks need them)."""
-    return mask_pii(text, LLM_ENTITIES)
+    """What the LLM may see: secrets, emails, phone numbers and IBANs replaced, names kept (checks need them).
+    The kinds found include SECRET_KINDS when a secret was masked (agent/nodes.py logs those apart)."""
+    text, secret_kinds = mask_secrets(text)
+    text, kinds = mask_pii(text, LLM_ENTITIES)
+    return text, sorted(set(kinds) | set(secret_kinds))
 
 
 @lru_cache(maxsize=4096)  # the same prompt text is traced many times (one per span it passes through)
 def _mask_trace_text(text: str) -> str:
-    return mask_pii(redact_card_numbers(text), TRACE_ENTITIES)[0]
+    return mask_pii(mask_secrets(redact_card_numbers(text))[0], TRACE_ENTITIES)[0]
 
 
 def mask_for_trace(*, data, **kwargs):
@@ -261,6 +341,9 @@ def check_output(text: str, *, organisation: str | None = None, audience: str = 
     safe = redact_card_numbers(text)
     if safe != text:
         problems.append("card number removed")
+    safe, secret_kinds = mask_secrets(safe)
+    if secret_kinds:
+        problems.append(f"secret removed ({', '.join(secret_kinds)})")
     others = {o for o in (organisations if organisations is not None else known_organisations())
               if not (organisation and _same_org(o, organisation))}
     for org in sorted(others, key=len, reverse=True):  # longest first, so "Acme Payments Ltd" before "Acme"

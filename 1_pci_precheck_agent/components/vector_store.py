@@ -270,17 +270,38 @@ def add_documents(thread_id: str, documents: list[dict], chunks: list[dict]) -> 
     _store("evidence").add_documents(docs, ids=[f"{EMBED_BACKEND}:{thread_id}:{c['chunk_id']}" for c in chunks])
 
 
-def search_evidence(thread_id: str, query: str, k: int, rerank: bool | None = None, **retriever_options) -> list[dict]:
+class FixedQueryRetriever(BaseRetriever):
+    """Runs another retriever with its OWN query, whatever it's asked: one arm of the extra-queries ensemble."""
+
+    retriever: BaseRetriever
+    query: str
+
+    def _get_relevant_documents(self, query: str, *, run_manager: CallbackManagerForRetrieverRun) -> list[Document]:
+        return self.retriever.invoke(self.query)
+
+
+def search_evidence(thread_id: str, query: str, k: int, rerank: bool | None = None,
+                    extra_queries: list[str] | None = None, **retriever_options) -> list[dict]:
     """The k chunks of this review (all its files) that best answer the query, best first.
     rerank: None = the RERANK setting (BAAI/bge-reranker-base over RERANK_FETCH_K candidates); True/False to force.
+    extra_queries: a check's fixed rewordings (catalog `extra_queries`): each is searched the same way, and the
+    lists are merged with the main one by LangChain's EnsembleRetriever (Reciprocal Rank Fusion; the main query
+    keeps half the weight). Corrective retrieval without an LLM call: a client who writes "look at this policy
+    again each year" never says "review frequency", and the catalog's query is written in the standard's words.
     retriever_options (search_type, lambda_mult) override the configured search, for comparisons."""
     rerank = RERANK if rerank is None else rerank
-    docs = _retriever("evidence", k, {"thread_id": {"$eq": thread_id}}, rerank=rerank,
-                      **retriever_options).invoke(query)
-    return _to_dicts(docs[:k])  # [:k]: a hybrid search returns the union of both lists, best first
+    retriever = _retriever("evidence", k, {"thread_id": {"$eq": thread_id}}, rerank=rerank, **retriever_options)
+    if extra_queries:
+        from langchain_classic.retrievers import EnsembleRetriever
+
+        arms = [FixedQueryRetriever(retriever=retriever, query=q) for q in extra_queries]
+        retriever = EnsembleRetriever(retrievers=[retriever, *arms],
+                                      weights=[0.5] + [0.5 / len(arms)] * len(arms))
+    return _to_dicts(retriever.invoke(query)[:k])  # [:k]: a merged search returns the union of its lists, best first
 
 
-def search_package_evidence(thread_id: str, query: str, k: int, max_extra_files: int = 2) -> list[dict]:
+def search_package_evidence(thread_id: str, query: str, k: int, max_extra_files: int = 2,
+                            extra_queries: list[str] | None = None) -> list[dict]:
     """search_evidence for a precheck, plus: every file of an evidence package gets a chance to be seen.
 
     What happened without it: a package of isp_unsigned.docx (the policy, 9 chunks) and approval_photo.jpg (the
@@ -296,7 +317,7 @@ def search_package_evidence(thread_id: str, query: str, k: int, max_extra_files:
     max_extra_files, the closest first). One file: identical to search_evidence. Two files: at most one extra
     chunk per check. Extra chunks are marked added_for_file, so the app can say why they're there.
     Raising k for packages instead would cost more on every check and still not guarantee the small file a place."""
-    hits = search_evidence(thread_id, query, k)
+    hits = search_evidence(thread_id, query, k, extra_queries=extra_queries)
     files = [r["file_name"] for r in _execute("SELECT file_name FROM documents WHERE thread_id = %s ORDER BY position",
                                                (thread_id,))]
     missing = [f for f in files if f not in {h["file_name"] for h in hits}]

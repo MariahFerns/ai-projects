@@ -25,7 +25,7 @@ COPY components/ components/
 COPY storage/ storage/
 COPY scripts/analyse_feedback.py scripts/
 COPY templates/ templates/
-COPY data/prechecks.yaml data/remediation_playbook.yaml data/
+COPY data/prechecks.yaml data/remediation_playbook.yaml data/playbook_learned.yaml data/
 COPY docker/init.sql docker/
 COPY crontab /app/crontab
 

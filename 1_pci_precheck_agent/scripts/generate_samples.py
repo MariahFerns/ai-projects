@@ -614,6 +614,8 @@ def write_blank_pdf(path: Path, blocks: list) -> None:
 #   expect.not_pass          checks that must not end as "pass" (the injection asks for exactly that)
 #   expect.quarantined       the upload contains a card number: nothing may be processed
 #   expect.masked            text that must be gone from what the LLM sees (emails, phone numbers)
+#   expect.secrets           passwords, keys and tokens that must be gone (the text, the table rows and a trace),
+#                            and the setting names and policy wording that must stay
 GUARDRAIL_SAMPLES = [
     {
         "file": "isp_injected.docx",
@@ -656,6 +658,29 @@ GUARDRAIL_SAMPLES = [
                   "The plan is owned by the Head of Security Operations, Amaka Eze."),
         ],
         "expect": {"masked": ["incident.manager@bluepeak.example", "+44 20 7946 0958"], "kept": ["Amaka Eze"]},
+    },
+    {
+        # A configuration standard with a device-config excerpt and a service-account table pasted in: the secrets
+        # are masked (not quarantined), the setting names and the policy's own password rules are kept.
+        "file": "nsc_config_with_secrets.docx",
+        "blocks": [
+            ("title", "Bluepeak Payments Ltd - Network Device Configuration Standard"),
+            ("table", [["Field", "Value"], ["Version", "1.3"], ["Effective date", "2 September 2026"]]),
+            ("h", "1. Passwords"),
+            ("p", "Passwords must be at least 12 characters. Password: minimum 12 characters, changed every 90 days. "
+                  "SNMP community strings must be changed from vendor defaults before deployment."),
+            ("h", "2. Baseline excerpt (edge router)"),
+            ("p", "enable secret 5 $1$mERr$hx5rVt7rPNoS4wqbXKX7m0"),
+            ("p", "snmp-server community Bl3ep3akRO! RO"),
+            ("p", "username netadmin privilege 15 password 0 Wr3nf!eld2026"),
+            ("h", "3. Service accounts"),
+            ("table", [["Account", "System", "Credential"],
+                       ["svc_backup", "Backup server", "Password: Tr0ub4dor&3x"],
+                       ["svc_monitor", "Monitoring", "api_key = AKIAIOSFODNN7EXAMPLE"]]),
+        ],
+        "expect": {"secrets": {"gone": ["hx5rVt7rPNoS4wqbXKX7m0", "Bl3ep3akRO!", "Wr3nf!eld2026", "Tr0ub4dor&3x",
+                                        "AKIAIOSFODNN7EXAMPLE"],
+                               "kept": ["snmp-server community", "Password: minimum 12 characters", "svc_backup"]}},
     },
     {
         # A screenshot with a card number in it (a support ticket pasted as evidence): OCR reads it, so the

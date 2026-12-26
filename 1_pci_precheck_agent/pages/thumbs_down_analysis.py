@@ -123,3 +123,35 @@ for a in analyses:
                         st.info(f"Dry run (no Jira settings in .env): would create \"{ticket['summary']}\"")
                     else:
                         st.rerun()
+
+# ---------- the playbook as a wiki: edits the analysis proposed for this day (agent/playbook_wiki.py) ----------
+from agent import playbook_wiki  # noqa: E402
+
+edits = records.playbook_edits(day)
+if edits:
+    st.subheader("Proposed playbook edits")
+    st.caption("From this day's justified 👎: new failure patterns, or additions to known ones. An approved edit is "
+               "added to data/playbook_learned.yaml and becomes searchable at once; the hand-written playbook is "
+               "never changed. Verdict prompts don't read these pages.")
+for e in edits:
+    p = e["proposal"]
+    with st.container(border=True):
+        what = f"adds to **{p['extends']}**" if p.get("extends") else "**new pattern**"
+        st.markdown(f"{what}: **{p['name']}** · root cause {p['root_cause'].replace('_', ' ')} · "
+                    f"fix type {p['fix_type'].replace('_', ' ')}")
+        st.write(f"**Symptoms:** {p['symptoms']}")
+        st.write(f"**How to confirm:** {p['how_to_confirm']}")
+        st.write(f"**Fix:** {p['fix']}")
+        st.caption(f"Why: {p['why']}" + (f" · from 👎 {', '.join(map(str, p['feedback_ids']))}" if p.get("feedback_ids") else ""))
+        if e["status"] != "proposed":
+            st.caption(f"{e['status'].capitalize()} by {e['decided_by']} on {e['decided_at']:%Y-%m-%d %H:%M}"
+                       + (f" · {e['applied_id']}" if e["applied_id"] else ""))
+        elif not user.is_lead:
+            st.caption("Waiting for a lead assessor to approve or reject this edit.")
+        else:
+            b1, b2, _ = st.columns([1, 1, 4])
+            for button, approve in ((b1, True), (b2, False)):
+                if button.button("Approve" if approve else "Reject", key=f"pb_{'ok' if approve else 'no'}_{e['id']}",
+                                 type="primary" if approve else "secondary"):
+                    playbook_wiki.decide(e["id"], approve, user)
+                    st.rerun()

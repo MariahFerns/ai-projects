@@ -97,6 +97,52 @@ def flows() -> None:
         jira.create_ticket_for_analysis = real_create
 
 
+def corrective_search() -> None:
+    """The standard specialist's corrective search (supervisor.standard_passages), with no LLM."""
+    print("\nThe standard specialist's corrective search")
+    from types import SimpleNamespace
+
+    from components import vector_store
+    real_search = vector_store.search_standard
+    calls = []
+
+    def fake_search(query, section, k):  # 12.10 returns only 12.10.5 / 12.10.7 text, as the real one did
+        calls.append((query, section))
+        tag = {"12.10": ["12.10.5", "12.10.7"], "12.10.1": ["12.10.1"]}.get(section, ["12.5"])
+        return [{"text": f"{r} text for {query}", "page": i, "requirements": [r]} for i, r in enumerate(tag)][:k]
+
+    vector_store.search_standard = fake_search
+    try:
+        passages, corrected = supervisor.standard_passages("What does 12.10.1 require?", ["12.10.1"])
+        check("a named requirement missing from the passages is searched directly, its text first",
+              passages[0]["requirements"] == ["12.10.1"] and corrected == ["searched 12.10.1 directly"]
+              and len(passages) == 3, str([p["requirements"] for p in passages]))
+        calls.clear()
+        passages, corrected = supervisor.standard_passages("What does 12.10 require?", ["12.10"])
+        check("a section that is found: one search, nothing corrected", len(calls) == 1 and not corrected)
+        rewrite = lambda q, p: SimpleNamespace(answers_question=False, better_query="key management")  # noqa: E731
+        calls.clear()
+        passages, corrected = supervisor.standard_passages("How often must keys change?", [], grade=rewrite)
+        check("no requirement named and the grade says no: the rewritten query is searched once",
+              [c[0] for c in calls] == ["How often must keys change?", "key management"]
+              and corrected == ["query rewritten: key management"], str(calls))
+        keep = lambda q, p: SimpleNamespace(answers_question=True, better_query=None)  # noqa: E731
+        calls.clear()
+        supervisor.standard_passages("How often must keys change?", [], grade=keep)
+        check("the grade says yes: no second search", len(calls) == 1)
+    finally:
+        vector_store.search_standard = real_search
+
+    # On the real index, when there is one (a CI database has no standard)
+    q = "What does PCI DSS 12.10.1 require an incident response plan to include?"
+    if vector_store.search_standard(q, None, 1):
+        passages, _ = supervisor.standard_passages(q, ["12.10.1"])
+        check("on the real standard: 12.10.1's own text is among the passages (it wasn't before, 2026-12-26)",
+              any("12.10.1" in p["requirements"] for p in passages), str([p["requirements"][:2] for p in passages]))
+    else:
+        print("SKIP  on the real standard: no standard indexed")
+
+
 def specialists() -> None:
     print("\nSpecialists through the LLM")
     supervisor._graph = supervisor.build_supervisor(InMemorySaver())
@@ -129,6 +175,7 @@ def main() -> None:
     args = parser.parse_args()
     routing()
     flows()
+    corrective_search()
     if args.llm:
         specialists()
     print(f"\n{'All checks passed' if not failures else f'{len(failures)} failed: {failures}'}")

@@ -348,6 +348,31 @@ def delete_insight(insight_id: int) -> None:
     _execute("DELETE FROM analytics_insights WHERE id = %s", (insight_id,))
 
 
+def save_playbook_edits(day, edits: list[dict]) -> list[int]:
+    """Stores the day's proposed playbook edits (agent/playbook_wiki.py), replacing earlier undecided ones for
+    that day, so a rerun of the analysis doesn't pile up duplicates. Returns the new ids."""
+    _execute("DELETE FROM playbook_edits WHERE day = %s AND status = 'proposed'", (day,))
+    return [_execute("INSERT INTO playbook_edits (day, proposal) VALUES (%s, %s) RETURNING id",
+                     (day, Jsonb(e, dumps=_dumps)))[0]["id"] for e in edits]
+
+
+def playbook_edits(day=None, status: str | None = None) -> list[dict]:
+    conditions = [(c, v) for c, v in (("day = %s", day), ("status = %s", status)) if v is not None]
+    where = (" WHERE " + " AND ".join(c for c, _ in conditions)) if conditions else ""
+    return _execute(f"SELECT * FROM playbook_edits{where} ORDER BY id", tuple(v for _, v in conditions))
+
+
+def get_playbook_edit(edit_id: int) -> dict | None:
+    rows = _execute("SELECT * FROM playbook_edits WHERE id = %s", (edit_id,))
+    return rows[0] if rows else None
+
+
+def decide_playbook_edit(edit_id: int, approve: bool, decided_by: str, applied_id: str | None = None) -> dict:
+    return _execute("UPDATE playbook_edits SET status = %s, decided_by = %s, decided_at = now(), applied_id = %s "
+                    "WHERE id = %s RETURNING *", ("approved" if approve else "rejected", decided_by, applied_id,
+                                                  edit_id))[0]
+
+
 def analysis_days() -> list:
     """The days that have analyses, newest first (for the app's day picker)."""
     return [r["analysed_for"] for r in _execute(
