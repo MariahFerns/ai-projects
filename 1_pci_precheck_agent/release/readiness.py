@@ -26,6 +26,7 @@ GATES = {
     "tests_pass": "All automated test suites pass",
     "eval_fresh": "Evaluation is a full run, newer than the last change to verdict-affecting code",
     "eval_verdict": "Verdict agreement within limits",
+    "eval_false_pass": "No check passed that the answer key fails",
     "eval_retrieval": "Retrieval hit rate within limits",
     "eval_doc_type": "Every sample classified as the right document type",
     "deps_consistent": "Installed packages are consistent (pip check)",
@@ -36,6 +37,14 @@ GATES = {
     "feedback_triaged": "Thumbs-down analyses reviewed in time",
     "fixes_ticketed": "Approved fixes have a Jira ticket",
 }
+
+
+def is_false_pass(check: dict) -> bool:
+    """One scored check of a run_samples report: the agent said pass where the answer key says fail or
+    insufficient. The one wrong answer that lets a gap reach the assessor unflagged (a wrong fail only costs a
+    second look), so eval_false_pass allows none. scripts/run_samples.py counts them into the run's totals."""
+    expected = check["expected"] if isinstance(check["expected"], list) else [check["expected"]]
+    return check.get("got") == "pass" and "pass" not in expected
 
 
 def _gate(gate_id: str, status: str, detail: str) -> dict:
@@ -92,6 +101,14 @@ def evaluate(evidence: dict) -> dict:
         against = f"baseline {_pct(base['verdict_agreement'])} - 2 pts" if base else "the floor (no comparable baseline)"
         gates.append(_gate("eval_verdict", "pass" if va + EPS >= need else "fail",
                            f"{_pct(va)} on {latest['checks']} checks; needs {_pct(need)} ({against})."))
+        # Zero tolerance: a pass where the key says fail or insufficient lets a gap through unflagged.
+        # Runs from before 2026-12-26 didn't count them; the gate is left out for those (eval_fresh asks for a
+        # new run after any verdict-affecting change anyway, and that run counts them)
+        if latest.get("false_passes") is not None:
+            fp = latest["false_passes"]
+            gates.append(_gate("eval_false_pass", "pass" if fp == 0 else "fail",
+                               f"{fp} check(s) passed that the answer key fails or finds insufficient."
+                               if fp else f"None of {latest['checks']} checks."))
         rh = latest["retrieval_hit_rate"]
         if base:
             need = base["retrieval_hit_rate"] - t["retrieval_max_drop"]

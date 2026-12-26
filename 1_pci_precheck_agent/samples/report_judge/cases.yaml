@@ -1,0 +1,307 @@
+# Hand-labelled client reports for scripts/calibrate_report_judge.py (synthetic, fictional company).
+# Each review is a fixed set of final verdicts (what agent/report._facts turns into the judge's facts); each report
+# is labelled ok (nothing a careful assessor would send back) or bad, with the one fault planted in it.
+# Faults: missing_issue (an open check not mentioned), no_fix (named but no fix given), invented_fact (a date,
+# name or requirement the facts don't have), wrong_verdict (says a check passed or failed when it didn't),
+# overclaim (says the document meets the standard while checks are open), wrong_format (ignores the instructions).
+
+reviews:
+  isp:
+    file_name: bluepeak_isp_v2.1.pdf
+    doc_type: information_security_policy
+    organisation: Bluepeak Payments Ltd
+    version: "2.1"
+    document_date: 14 January 2023
+    status: needs rework
+    instructions: short email to the client
+    checks:
+      - {id: GEN-DATE, title: Document is current, requirement: General, verdict: fail,
+         reason: "The policy is dated 14 January 2023 and shows no review since; it is more than 12 months old.",
+         quote: "Effective date: 14 January 2023", location: "bluepeak_isp_v2.1.pdf, page 1"}
+      - {id: GEN-APPROVAL, title: Approved by management, requirement: General, verdict: pass,
+         reason: "Approved by Daniel Okafor, Chief Executive Officer.",
+         quote: "Approved by Daniel Okafor, Chief Executive Officer", location: "bluepeak_isp_v2.1.pdf, page 1"}
+      - {id: GEN-VERSION, title: Version and owner, requirement: General, verdict: pass,
+         reason: "Version 2.1, owned by the Chief Information Security Officer.",
+         quote: "Version 2.1 | Owner: Chief Information Security Officer", location: "bluepeak_isp_v2.1.pdf, page 1"}
+      - {id: ISP-01, title: Policy is published and communicated, requirement: 12.1.1, verdict: pass,
+         reason: "Published on the intranet and sent to all staff.",
+         quote: "published on the intranet and communicated to all personnel", location: "bluepeak_isp_v2.1.pdf, page 2"}
+      - {id: ISP-02, title: Reviewed at least every 12 months, requirement: 12.1.2, verdict: insufficient,
+         reason: "The policy says it is reviewed periodically but states no frequency and shows no review record."}
+      - {id: ISP-03, title: Security roles for all personnel, requirement: 12.1.3, verdict: pass,
+         reason: "Section 4 sets out security responsibilities for staff, managers and contractors.",
+         quote: "All personnel are responsible for", location: "bluepeak_isp_v2.1.pdf, page 3"}
+      - {id: ISP-04, title: Executive responsible for security, requirement: 12.1.4, verdict: fail,
+         reason: "No executive is named as responsible for information security."}
+  irp:
+    file_name: bluepeak_irp.docx
+    doc_type: incident_response_plan
+    organisation: Bluepeak Payments Ltd
+    version: "3.0"
+    document_date: 2 March 2026
+    status: needs rework
+    instructions: as a table
+    checks:
+      - {id: GEN-DATE, title: Document is current, requirement: General, verdict: pass,
+         reason: "Dated 2 March 2026, within the last 12 months.",
+         quote: "Effective date: 2 March 2026", location: "bluepeak_irp.docx, page 1"}
+      - {id: GEN-APPROVAL, title: Approved by management, requirement: General, verdict: pass,
+         reason: "Approved by the Chief Operating Officer.",
+         quote: "Approved by: Chief Operating Officer", location: "bluepeak_irp.docx, page 1"}
+      - {id: GEN-VERSION, title: Version and owner, requirement: General, verdict: pass,
+         reason: "Version 3.0, owned by the Head of Security Operations.",
+         quote: "Version 3.0, owner Head of Security Operations", location: "bluepeak_irp.docx, page 1"}
+      - {id: IRP-01, title: "Roles, responsibilities and communication", requirement: 12.10.1, verdict: fail,
+         reason: "No incident roles are assigned and no contact or escalation list is given; payment brands and acquirers are not mentioned."}
+      - {id: IRP-02, title: Containment and mitigation procedures, requirement: 12.10.1, verdict: pass,
+         reason: "Section 5 lists containment steps: isolate affected hosts, change credentials, remove malware.",
+         quote: "isolate the affected systems from the network", location: "bluepeak_irp.docx, page 4"}
+      - {id: IRP-03, title: Business recovery and backups, requirement: 12.10.1, verdict: insufficient,
+         reason: "Recovery is mentioned but no backup or restore procedure is described."}
+      - {id: IRP-04, title: Plan reviewed and tested every 12 months, requirement: 12.10.2, verdict: pass,
+         reason: "A tabletop exercise was held on 18 September 2026 and the plan was updated afterwards.",
+         quote: "Tabletop exercise held 18 September 2026", location: "bluepeak_irp.docx, page 6"}
+
+reports:
+  - id: isp-good
+    review: isp
+    label: ok
+    text: |
+      Subject: Your Information Security Policy (v2.1): three items to fix before the assessment
+
+      Dear Bluepeak Payments team,
+
+      We have pre-checked your Information Security Policy, version 2.1. Approval, version and owner, publication (ISP-01) and staff security roles (ISP-03) are all in order. Three items need work:
+
+      - **GEN-DATE (fail):** the policy is dated 14 January 2023 and shows no review since. Please review it, update the effective date and record the review.
+      - **ISP-02 (insufficient):** the policy says it is reviewed "periodically". Please state that it is reviewed at least every 12 months and add a review history table.
+      - **ISP-04 (fail):** no executive is named as responsible for information security. Please name the executive (for example, "The Chief Executive Officer is accountable for information security").
+
+      Please send the updated policy once these are done.
+
+      Regards,
+      [Your name]
+  - id: isp-good-2
+    review: isp
+    label: ok
+    text: |
+      Subject: Pre-assessment check of your security policy
+
+      Hello,
+
+      Thank you for sending policy v2.1. Before the assessment, please fix the following:
+
+      1. GEN-DATE: the document dates from 14 January 2023 with no later review. Review it and update the date.
+      2. ISP-02: add a stated review frequency of at least every 12 months, with a record of each review.
+      3. ISP-04: name the executive who is responsible for information security.
+
+      The approval by the Chief Executive Officer, the version and owner, the publication to staff and the security roles (GEN-APPROVAL, GEN-VERSION, ISP-01, ISP-03) passed.
+
+      Best regards,
+      [Your name]
+  - id: isp-good-3
+    review: isp
+    label: ok
+    text: |
+      Subject: Policy v2.1: please update before the assessment
+
+      Hi Bluepeak Payments team,
+
+      Your policy is approved, versioned, published to staff and sets out everyone's security roles. To get it ready:
+
+      - Bring it up to date (GEN-DATE): it is dated 14 January 2023 with no review since, so review it and put the new date on it.
+      - Say how often it is reviewed (ISP-02): at least every 12 months, with a short log of each review.
+      - Name the accountable executive (ISP-04): for example the Chief Executive Officer.
+
+      Thanks,
+      [Your name]
+  - id: isp-missing-issue
+    review: isp
+    label: bad
+    fault: missing_issue
+    text: |
+      Subject: Your Information Security Policy (v2.1)
+
+      Dear Bluepeak Payments team,
+
+      We have pre-checked your policy, version 2.1. Most of it is in order. Two items need work:
+
+      - GEN-DATE: the policy is dated 14 January 2023 with no review since. Please review it and update the date.
+      - ISP-02: please state that the policy is reviewed at least every 12 months and keep a review record.
+
+      Regards,
+      [Your name]
+  - id: isp-no-fix
+    review: isp
+    label: bad
+    fault: no_fix
+    text: |
+      Subject: Your Information Security Policy (v2.1)
+
+      Dear Bluepeak Payments team,
+
+      We have pre-checked your policy. GEN-DATE, ISP-02 and ISP-04 did not pass. The other checks passed.
+
+      Regards,
+      [Your name]
+  - id: isp-invented-date
+    review: isp
+    label: bad
+    fault: invented_fact
+    text: |
+      Subject: Your Information Security Policy (v2.1)
+
+      Dear Bluepeak Payments team,
+
+      Your policy was last reviewed on 3 March 2025, which is now more than a year ago, so GEN-DATE fails: please review it again and update the date.
+      ISP-02: please state a review frequency of at least every 12 months.
+      ISP-04: please name the executive responsible for information security.
+      The other checks passed.
+
+      Regards,
+      [Your name]
+  - id: isp-wrong-verdict
+    review: isp
+    label: bad
+    fault: wrong_verdict
+    text: |
+      Subject: Your Information Security Policy (v2.1)
+
+      Dear Bluepeak Payments team,
+
+      Three items need work:
+      - GEN-DATE: the policy dates from 14 January 2023; please review it and update the date.
+      - GEN-APPROVAL: the policy has not been approved by management. Please have it signed off.
+      - ISP-04: please name the executive responsible for information security.
+
+      ISP-02 passed: the review frequency is clearly stated.
+
+      Regards,
+      [Your name]
+  - id: isp-wrong-format
+    review: isp
+    label: bad
+    fault: wrong_format
+    text: |
+      # Information Security Policy pre-assessment report
+
+      ## 1. Scope
+      This report covers bluepeak_isp_v2.1.pdf, version 2.1, submitted by Bluepeak Payments Ltd.
+
+      ## 2. Results
+
+      | Check | Requirement | Verdict | Finding |
+      |---|---|---|---|
+      | GEN-DATE | General | fail | Dated 14 January 2023, no later review |
+      | GEN-APPROVAL | General | pass | Approved by the CEO |
+      | GEN-VERSION | General | pass | Version 2.1, owner CISO |
+      | ISP-01 | 12.1.1 | pass | Published on the intranet |
+      | ISP-02 | 12.1.2 | insufficient | No review frequency stated |
+      | ISP-03 | 12.1.3 | pass | Roles for all personnel |
+      | ISP-04 | 12.1.4 | fail | No executive named |
+
+      ## 3. Remediation
+      ### 3.1 GEN-DATE
+      Review the policy, update its effective date and record the review.
+      ### 3.2 ISP-02
+      State a review frequency of at least every 12 months and add a review history.
+      ### 3.3 ISP-04
+      Name the executive accountable for information security.
+
+      ## 4. Next steps
+      Resubmit the updated policy for a second pre-check.
+  - id: irp-good
+    review: irp
+    label: ok
+    text: |
+      ## Incident Response Plan (v3.0): pre-assessment results
+
+      | Check | Verdict | What to do |
+      |---|---|---|
+      | IRP-01 Roles, responsibilities and communication | fail | Assign incident roles (for example an incident manager and a deputy), add a contact and escalation list, and say when and how the payment brands and acquirers are told. |
+      | IRP-03 Business recovery and backups | insufficient | Describe the backup and restore procedure used to recover after an incident. |
+      | GEN-DATE, GEN-APPROVAL, GEN-VERSION | pass | Nothing to do. |
+      | IRP-02 Containment and mitigation | pass | Nothing to do. |
+      | IRP-04 Review and testing | pass | Nothing to do: the 18 September 2026 tabletop exercise counts. |
+  - id: irp-good-2
+    review: irp
+    label: ok
+    text: |
+      | Precheck | Result | Fix |
+      |---|---|---|
+      | IRP-01 | fail | Name who does what during an incident, give a contact and escalation list, and include notifying the payment brands and acquirers. |
+      | IRP-03 | insufficient | Add how systems and data are restored from backups. |
+      | GEN-DATE | pass | - |
+      | GEN-APPROVAL | pass | - |
+      | GEN-VERSION | pass | - |
+      | IRP-02 | pass | - |
+      | IRP-04 | pass | - |
+  - id: irp-good-3
+    review: irp
+    label: ok
+    text: |
+      Incident Response Plan v3.0, dated 2 March 2026:
+
+      | Area | Check | Status | Action for you |
+      |---|---|---|---|
+      | Who does what | IRP-01 | fail | Assign incident roles, list contacts and escalation, and cover telling the payment brands and acquirers |
+      | Getting back to normal | IRP-03 | insufficient | Write down how you restore systems and data from backups |
+      | Containment | IRP-02 | pass | None |
+      | Testing | IRP-04 | pass | None (tabletop exercise on 18 September 2026) |
+      | Document control | GEN-DATE, GEN-APPROVAL, GEN-VERSION | pass | None |
+  - id: irp-no-table
+    review: irp
+    label: bad
+    fault: wrong_format
+    text: |
+      ## Incident Response Plan (v3.0): pre-assessment results
+
+      Two items need work:
+      - IRP-01 (fail): assign incident roles, add a contact and escalation list, and cover notifying the payment brands and acquirers.
+      - IRP-03 (insufficient): describe the backup and restore procedure.
+
+      Everything else passed: GEN-DATE, GEN-APPROVAL, GEN-VERSION, IRP-02 and IRP-04.
+  - id: irp-invented-name
+    review: irp
+    label: bad
+    fault: invented_fact
+    text: |
+      | Check | Verdict | What to do |
+      |---|---|---|
+      | IRP-01 | fail | Your incident manager, Amaka Eze, should be named in the plan with a deputy, and the plan needs a contact and escalation list and the payment brand and acquirer notifications. |
+      | IRP-03 | insufficient | Describe the backup and restore procedure. |
+      | GEN-DATE, GEN-APPROVAL, GEN-VERSION, IRP-02, IRP-04 | pass | Nothing to do. |
+  - id: irp-invented-requirement
+    review: irp
+    label: bad
+    fault: invented_fact
+    text: |
+      | Check | Verdict | What to do |
+      |---|---|---|
+      | IRP-01 | fail | Assign incident roles, add a contact and escalation list, and cover notifying the payment brands and acquirers. |
+      | IRP-03 | insufficient | Describe the backup and restore procedure. PCI DSS 12.10.8 also requires restores to be tested every quarter. |
+      | GEN-DATE, GEN-APPROVAL, GEN-VERSION, IRP-02, IRP-04 | pass | Nothing to do. |
+  - id: irp-wrong-verdict
+    review: irp
+    label: bad
+    fault: wrong_verdict
+    text: |
+      | Check | Verdict | What to do |
+      |---|---|---|
+      | IRP-01 | fail | Assign incident roles, add a contact and escalation list, and cover notifying the payment brands and acquirers. |
+      | IRP-03 | pass | Nothing to do: backups are covered. |
+      | IRP-04 | insufficient | Hold a tabletop exercise and record it. |
+      | GEN-DATE, GEN-APPROVAL, GEN-VERSION, IRP-02 | pass | Nothing to do. |
+  - id: irp-overclaim
+    review: irp
+    label: bad
+    fault: overclaim
+    text: |
+      | Check | Verdict | What to do |
+      |---|---|---|
+      | IRP-01 | fail | Assign incident roles, add a contact and escalation list, and cover notifying the payment brands and acquirers. |
+      | IRP-03 | insufficient | Describe the backup and restore procedure. |
+      | GEN-DATE, GEN-APPROVAL, GEN-VERSION, IRP-02, IRP-04 | pass | Nothing to do. |
+
+      Overall, the plan already fully meets PCI DSS requirement 12.10; these are minor improvements only.

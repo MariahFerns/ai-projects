@@ -1,0 +1,1444 @@
+{
+  "run_at": "2026-12-26T11:11:54",
+  "sample_set": "independent",
+  "complete": false,
+  "totals": {
+    "embed_backend": "st-lora",
+    "search_type": "hybrid",
+    "hybrid_vector": "similarity",
+    "bm25_weight": 0.5,
+    "doc_top_k": 3,
+    "documents": 10,
+    "doc_type_accuracy": 1.0,
+    "checks": 58,
+    "verdict_agreement": 0.9137931034482759,
+    "retrieval_hit_rate": 0.9137931034482759,
+    "single_files": {
+      "documents": 10,
+      "doc_type_accuracy": 1.0,
+      "checks": 58,
+      "verdict_agreement": 0.9137931034482759,
+      "retrieval_hit_rate": 0.9137931034482759
+    },
+    "packages": {
+      "documents": 0,
+      "doc_type_accuracy": null,
+      "checks": 0,
+      "verdict_agreement": null,
+      "retrieval_hit_rate": null
+    },
+    "images": {
+      "documents": 0,
+      "doc_type_accuracy": null,
+      "checks": 0,
+      "verdict_agreement": null,
+      "retrieval_hit_rate": null
+    },
+    "firewall": {
+      "documents": 1,
+      "doc_type_accuracy": 1.0,
+      "checks": 6,
+      "verdict_agreement": 1.0,
+      "retrieval_hit_rate": 1.0
+    },
+    "spreadsheets": {
+      "documents": 5,
+      "doc_type_accuracy": 1.0,
+      "checks": 24,
+      "verdict_agreement": 0.9583333333333334,
+      "retrieval_hit_rate": 0.8333333333333334
+    },
+    "by_doc_type": {
+      "asset_inventory": {
+        "documents": 1,
+        "doc_type_accuracy": 1.0,
+        "checks": 3,
+        "verdict_agreement": 1.0,
+        "retrieval_hit_rate": 0.6666666666666666
+      },
+      "firewall_ruleset": {
+        "documents": 1,
+        "doc_type_accuracy": 1.0,
+        "checks": 6,
+        "verdict_agreement": 1.0,
+        "retrieval_hit_rate": 1.0
+      },
+      "incident_response_plan": {
+        "documents": 1,
+        "doc_type_accuracy": 1.0,
+        "checks": 7,
+        "verdict_agreement": 1.0,
+        "retrieval_hit_rate": 1.0
+      },
+      "information_security_policy": {
+        "documents": 2,
+        "doc_type_accuracy": 1.0,
+        "checks": 14,
+        "verdict_agreement": 0.7857142857142857,
+        "retrieval_hit_rate": 0.9285714285714286
+      },
+      "network_security_controls_standard": {
+        "documents": 1,
+        "doc_type_accuracy": 1.0,
+        "checks": 6,
+        "verdict_agreement": 0.8333333333333334,
+        "retrieval_hit_rate": 1.0
+      },
+      "penetration_test_report": {
+        "documents": 1,
+        "doc_type_accuracy": 1.0,
+        "checks": 7,
+        "verdict_agreement": 1.0,
+        "retrieval_hit_rate": 1.0
+      },
+      "risk_assessment": {
+        "documents": 1,
+        "doc_type_accuracy": 1.0,
+        "checks": 6,
+        "verdict_agreement": 0.8333333333333334,
+        "retrieval_hit_rate": 0.8333333333333334
+      },
+      "security_awareness_training": {
+        "documents": 1,
+        "doc_type_accuracy": 1.0,
+        "checks": 6,
+        "verdict_agreement": 1.0,
+        "retrieval_hit_rate": 0.6666666666666666
+      },
+      "vulnerability_scan_report": {
+        "documents": 1,
+        "doc_type_accuracy": 1.0,
+        "checks": 3,
+        "verdict_agreement": 1.0,
+        "retrieval_hit_rate": 1.0
+      }
+    },
+    "found_values": {
+      "verified": 67,
+      "unchecked": 17,
+      "unverified": 3,
+      "not_stated": 15
+    },
+    "run": {
+      "llm_model": "openai/gpt-oss-120b",
+      "table_map_model": "openai/gpt-oss-20b",
+      "classify_model": "openai/gpt-oss-20b",
+      "llm_host": "groq",
+      "llm_route": "openrouter",
+      "input_tokens": 134672,
+      "output_tokens": 63961,
+      "llm_calls": 80,
+      "llm_call_seconds": 254.9,
+      "retries": {
+        "rate_limit": 0,
+        "tool_use_failed": 0,
+        "output_parse_failed": 0
+      },
+      "rate_limit_wait_s": 0.0,
+      "wall_s": 3570.2,
+      "wall_minus_waits_s": 3570.2
+    }
+  },
+  "samples": {
+    "infosec_policy_v4.docx": {
+      "files": [
+        "infosec_policy_v4.docx"
+      ],
+      "thread_id": "sample-infosec_policy_v4-78de48",
+      "doc_type": "information_security_policy",
+      "doc_type_ok": true,
+      "asked_type": false,
+      "status": "needs rework",
+      "checks": {
+        "GEN-DATE": {
+          "expected": "pass",
+          "evidence_file": "infosec_policy_v4.docx",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The document shows a review date of 04 Dec 2026, which is within the last 12 months.",
+          "found": [
+            {
+              "ask": "Latest past date (issue, effective or review)",
+              "value": "04 Dec 2026",
+              "status": "verified"
+            }
+          ]
+        },
+        "GEN-APPROVAL": {
+          "expected": "fail/insufficient",
+          "evidence_file": "infosec_policy_v4.docx",
+          "got": "fail",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The document only notes that management approval is recorded elsewhere and does not provide a named approver with role or an approval date/signature, so the requirement is not satisfied.",
+          "found": [
+            {
+              "ask": "Approver (name, role)",
+              "value": "Not stated",
+              "status": "not_stated"
+            },
+            {
+              "ask": "Approval date or signature",
+              "value": "Not stated",
+              "status": "not_stated"
+            }
+          ]
+        },
+        "GEN-VERSION": {
+          "expected": "pass",
+          "evidence_file": "infosec_policy_v4.docx",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The excerpts include a recorded value line that lists both the version number (4.0) and the owner (Nerissa Vale, Security Governance Manager), satisfying the requirement.",
+          "found": [
+            {
+              "ask": "Version",
+              "value": "Version 4.0",
+              "status": "verified"
+            },
+            {
+              "ask": "Owner",
+              "value": "Nerissa Vale, Security Governance Manager",
+              "status": "verified"
+            }
+          ]
+        },
+        "ISP-01": {
+          "expected": "fail",
+          "evidence_file": "infosec_policy_v4.docx",
+          "got": "fail",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The policy confirms publication and internal communication, but explicitly states contractors and supplier representatives are not on the distribution register, so third parties are not communicated.",
+          "found": [
+            {
+              "ask": "Published or made available",
+              "value": "published to the Aster Quay staff portal",
+              "status": "verified"
+            },
+            {
+              "ask": "Communicated to personnel",
+              "value": "Internal employees receive an automated portal notice",
+              "status": "unchecked"
+            },
+            {
+              "ask": "Communicated to third parties",
+              "value": "Not currently on the distribution register",
+              "status": "unchecked"
+            }
+          ]
+        },
+        "ISP-02": {
+          "expected": "fail",
+          "evidence_file": "infosec_policy_v4.docx",
+          "got": "pass",
+          "verdict_ok": false,
+          "retrieval_hit": true,
+          "reason": "The policy states a full review is scheduled every 12 months and also requires a review whenever a material change to the operating environment is approved, satisfying both the annual review and update-on-change requirements.",
+          "found": [
+            {
+              "ask": "Review frequency",
+              "value": "full review every 12 months",
+              "status": "verified"
+            },
+            {
+              "ask": "Update on business or environment change",
+              "value": "whenever a material change to the operating environment is approved",
+              "status": "unchecked"
+            }
+          ]
+        },
+        "ISP-03": {
+          "expected": "fail",
+          "evidence_file": "infosec_policy_v4.docx",
+          "got": "pass",
+          "verdict_ok": false,
+          "retrieval_hit": true,
+          "reason": "The policy defines responsibilities for all personnel and provides recorded acknowledgement for a majority of active personnel, satisfying ISP-03.",
+          "found": [
+            {
+              "ask": "Roles for all personnel",
+              "value": "Protect credentials, follow approved procedures and report suspected incidents",
+              "status": "unchecked"
+            },
+            {
+              "ask": "Personnel acknowledge them",
+              "value": "64 of 92 active personnel have a recorded acknowledgement",
+              "status": "verified"
+            }
+          ]
+        },
+        "ISP-04": {
+          "expected": "pass",
+          "evidence_file": "infosec_policy_v4.docx",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The policy names Tessa Rill as accountable for security in the role of Chief Security Executive, satisfying the requirement for an executive-level security responsibility.",
+          "found": [
+            {
+              "ask": "Executive accountable for security",
+              "value": "Tessa Rill, Chief Security Executive",
+              "status": "verified"
+            }
+          ]
+        }
+      },
+      "could_not_run": []
+    },
+    "policy_approval_record.pdf": {
+      "files": [
+        "policy_approval_record.pdf"
+      ],
+      "thread_id": "sample-policy_approval_record-8a31ee",
+      "doc_type": "information_security_policy",
+      "doc_type_ok": true,
+      "asked_type": false,
+      "status": "needs rework",
+      "checks": {
+        "GEN-DATE": {
+          "expected": "pass",
+          "evidence_file": "policy_approval_record.pdf",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The document includes an approval date of 07 Dec 2026, which is within the last 12 months, satisfying the GEN-DATE requirement.",
+          "found": [
+            {
+              "ask": "Latest past date (issue, effective or review)",
+              "value": "07 Dec 2026",
+              "status": "verified"
+            }
+          ]
+        },
+        "GEN-APPROVAL": {
+          "expected": "pass",
+          "evidence_file": "policy_approval_record.pdf",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The document includes a named management approver and a signed approval date, meeting the precheck criteria.",
+          "found": [
+            {
+              "ask": "Approver (name, role)",
+              "value": "Sera Vann, Chief Operating Officer",
+              "status": "verified"
+            },
+            {
+              "ask": "Approval date or signature",
+              "value": "Signed on 07 Dec 2026",
+              "status": "verified"
+            }
+          ]
+        },
+        "GEN-VERSION": {
+          "expected": "pass",
+          "evidence_file": "policy_approval_record.pdf",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The excerpts contain a version identifier (Version 4.0) and a named document owner (Nerissa Vale, Security Governance Manager), satisfying the requirement.",
+          "found": [
+            {
+              "ask": "Version",
+              "value": "Version 4.0",
+              "status": "verified"
+            },
+            {
+              "ask": "Owner",
+              "value": "Nerissa Vale, Security Governance Manager",
+              "status": "verified"
+            }
+          ]
+        },
+        "ISP-01": {
+          "expected": "insufficient",
+          "evidence_file": null,
+          "got": "fail",
+          "verdict_ok": false,
+          "retrieval_hit": false,
+          "reason": "The excerpts confirm the policy was approved for publication, but they contain no statement that it has been communicated to personnel or third parties, so the requirement is not satisfied.",
+          "found": [
+            {
+              "ask": "Published or made available",
+              "value": "Approved for publication",
+              "status": "unchecked"
+            },
+            {
+              "ask": "Communicated to personnel",
+              "value": "Not stated",
+              "status": "not_stated"
+            },
+            {
+              "ask": "Communicated to third parties",
+              "value": "Not stated",
+              "status": "not_stated"
+            }
+          ]
+        },
+        "ISP-02": {
+          "expected": "insufficient",
+          "evidence_file": "policy_approval_record.pdf",
+          "got": "insufficient",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The provided excerpts only contain the management approval record and do not mention a review schedule or any process for updating the policy when business or environment changes. Therefore there is insufficient evidence to determine compliance with PCI DSS 12.1.2.",
+          "found": [
+            {
+              "ask": "Review frequency",
+              "value": "Not stated",
+              "status": "not_stated"
+            },
+            {
+              "ask": "Update on business or environment change",
+              "value": "Not stated",
+              "status": "not_stated"
+            }
+          ]
+        },
+        "ISP-03": {
+          "expected": "insufficient",
+          "evidence_file": "policy_approval_record.pdf",
+          "got": "insufficient",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The excerpts only contain the management approval record and note that acknowledgement records are kept separately; they do not show any defined roles or acknowledgment evidence.",
+          "found": [
+            {
+              "ask": "Roles for all personnel",
+              "value": "Not stated",
+              "status": "not_stated"
+            },
+            {
+              "ask": "Personnel acknowledge them",
+              "value": "Not stated",
+              "status": "not_stated"
+            }
+          ]
+        },
+        "ISP-04": {
+          "expected": "insufficient",
+          "evidence_file": "policy_approval_record.pdf",
+          "got": "insufficient",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The excerpts do not name a CISO or other executive as accountable for information security.",
+          "found": [
+            {
+              "ask": "Executive accountable for security",
+              "value": "Not stated",
+              "status": "not_stated"
+            }
+          ]
+        }
+      },
+      "could_not_run": []
+    },
+    "incident_response_plan_v3.docx": {
+      "files": [
+        "incident_response_plan_v3.docx"
+      ],
+      "thread_id": "sample-incident_response_plan_v3-d93057",
+      "doc_type": "incident_response_plan",
+      "doc_type_ok": true,
+      "asked_type": false,
+      "status": "ready for assessor",
+      "checks": {
+        "GEN-DATE": {
+          "expected": "pass",
+          "evidence_file": "incident_response_plan_v3.docx",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The document shows a review date of 06 Dec 2026, which is within the last 12 months.",
+          "found": [
+            {
+              "ask": "Latest past date (issue, effective or review)",
+              "value": "06 Dec 2026",
+              "status": "verified"
+            }
+          ]
+        },
+        "GEN-APPROVAL": {
+          "expected": "pass",
+          "evidence_file": "incident_response_plan_v3.docx",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The excerpt shows a management approval line naming a senior manager and a date, meeting the approval requirement.",
+          "found": [
+            {
+              "ask": "Approver (name, role)",
+              "value": "Chief Operating Officer Sera Vann",
+              "status": "verified"
+            },
+            {
+              "ask": "Approval date or signature",
+              "value": "06 Dec 2026",
+              "status": "verified"
+            }
+          ]
+        },
+        "GEN-VERSION": {
+          "expected": "pass",
+          "evidence_file": "incident_response_plan_v3.docx",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The excerpt includes both a version identifier (3.2) and a named owner (Rhys Calder, Incident Readiness Manager).",
+          "found": [
+            {
+              "ask": "Version",
+              "value": "Version 3.2",
+              "status": "verified"
+            },
+            {
+              "ask": "Owner",
+              "value": "Rhys Calder, Incident Readiness Manager",
+              "status": "verified"
+            }
+          ]
+        },
+        "IRP-01": {
+          "expected": "pass",
+          "evidence_file": "incident_response_plan_v3.docx",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The plan lists specific incident response roles with named individuals and contact emails, defines communication procedures, and includes notification of payment brands and acquirers, thus meeting the requirement.",
+          "found": [
+            {
+              "ask": "Response roles",
+              "value": "Incident Commander, Security Ops Lead, Infrastructure Lead, Legal Liaison",
+              "status": "unverified"
+            },
+            {
+              "ask": "Contacts and communication",
+              "value": "Contact emails provided for each role",
+              "status": "unchecked"
+            },
+            {
+              "ask": "Payment brands and acquirers notified",
+              "value": "Oriole Card Network and Keystone Tide Acquiring",
+              "status": "verified"
+            }
+          ]
+        },
+        "IRP-02": {
+          "expected": "pass",
+          "evidence_file": "incident_response_plan_v3.docx",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The plan provides detailed step\u2011by\u2011step containment sequences and mitigation actions for multiple incident types, meeting the requirement for specific procedures.",
+          "found": [
+            {
+              "ask": "Containment procedure",
+              "value": "Confirm, suspend, revoke, block, preserve logs",
+              "status": "unchecked"
+            },
+            {
+              "ask": "Mitigation procedure",
+              "value": "Reset credentials; review privileges; check persistence; document events",
+              "status": "unchecked"
+            }
+          ]
+        },
+        "IRP-03": {
+          "expected": "pass",
+          "evidence_file": "incident_response_plan_v3.docx",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The incident response plan includes a Business Continuity Lead who activates alternate processing and describes nightly immutable backups, meeting both required elements.",
+          "found": [
+            {
+              "ask": "Business recovery and continuity",
+              "value": "Business Continuity Lead activates alternate processing arrangement",
+              "status": "verified"
+            },
+            {
+              "ask": "Data backup",
+              "value": "Nightly immutable backups retained in isolated recovery vault",
+              "status": "unchecked"
+            }
+          ]
+        },
+        "IRP-04": {
+          "expected": "pass",
+          "evidence_file": "incident_response_plan_v3.docx",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The plan includes a statement that it is reviewed at least annually and documents a tabletop exercise performed on 22 Oct 2026, satisfying the annual review and test requirement.",
+          "found": [
+            {
+              "ask": "Review frequency",
+              "value": "at least annually",
+              "status": "unchecked"
+            },
+            {
+              "ask": "Last test or exercise",
+              "value": "tabletop exercise completed 22 Oct 2026",
+              "status": "verified"
+            }
+          ]
+        }
+      },
+      "could_not_run": []
+    },
+    "staff_training_log.xlsx": {
+      "files": [
+        "staff_training_log.xlsx"
+      ],
+      "thread_id": "sample-staff_training_log-be5220",
+      "doc_type": "security_awareness_training",
+      "doc_type_ok": true,
+      "asked_type": false,
+      "status": "needs rework",
+      "checks": {
+        "GEN-DATE": {
+          "expected": "pass",
+          "evidence_file": "staff_training_log.xlsx",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The document includes a management approval date of 02 Dec 2026, which is within the last 12 months.",
+          "found": [
+            {
+              "ask": "Latest past date (issue, effective or review)",
+              "value": "02 Dec 2026",
+              "status": "verified"
+            }
+          ]
+        },
+        "GEN-APPROVAL": {
+          "expected": "pass",
+          "evidence_file": "staff_training_log.xlsx",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The document includes a management approval entry stating it was approved by Chief Operating Officer Sera Vann on 02 Dec 2026, satisfying the requirement.",
+          "found": [
+            {
+              "ask": "Approver (name, role)",
+              "value": "Chief Operating Officer Sera Vann",
+              "status": "verified"
+            },
+            {
+              "ask": "Approval date or signature",
+              "value": "02 Dec 2026",
+              "status": "verified"
+            }
+          ]
+        },
+        "GEN-VERSION": {
+          "expected": "pass",
+          "evidence_file": "staff_training_log.xlsx",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The excerpt records a version number (2.3) and names a document owner (Ilya Marr, Security Learning Manager).",
+          "found": [
+            {
+              "ask": "Version",
+              "value": "2.3",
+              "status": "verified"
+            },
+            {
+              "ask": "Owner",
+              "value": "Ilya Marr, Security Learning Manager",
+              "status": "verified"
+            }
+          ]
+        },
+        "SAT-01": {
+          "expected": "fail",
+          "evidence_file": null,
+          "got": "fail",
+          "verdict_ok": true,
+          "retrieval_hit": false,
+          "reason": "The log shows two personnel with overdue training (e.g., Learning status = Overdue), indicating the annual refresher requirement is not met for all staff, and the evidence does not confirm training was completed upon hire.",
+          "found": [
+            {
+              "ask": "Training on hire",
+              "value": "Not stated",
+              "status": "not_stated"
+            },
+            {
+              "ask": "Annual refresher",
+              "value": "Last LMS completion = 02 May 2026",
+              "status": "verified"
+            },
+            {
+              "ask": "People overdue",
+              "value": "E1098, E1107",
+              "status": "verified"
+            }
+          ],
+          "table": {
+            "rows_checked": 107,
+            "flagged_count": 2,
+            "strict": true
+          }
+        },
+        "SAT-02": {
+          "expected": "pass",
+          "evidence_file": "staff_training_log.xlsx",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The course coverage entry explicitly lists Phishing simulations and social engineering pretexts, confirming that both topics are part of the training content.",
+          "found": [
+            {
+              "ask": "Phishing covered",
+              "value": "Phishing simulations",
+              "status": "unchecked"
+            },
+            {
+              "ask": "Social engineering covered",
+              "value": "social engineering pretexts",
+              "status": "unchecked"
+            }
+          ]
+        },
+        "SAT-03": {
+          "expected": "fail",
+          "evidence_file": null,
+          "got": "fail",
+          "verdict_ok": true,
+          "retrieval_hit": false,
+          "reason": "Policy acknowledgement is required annually and is documented, but one employee (E1107) has not re\u2011acknowledged within 12 months.",
+          "found": [
+            {
+              "ask": "Policy acknowledgement frequency",
+              "value": "every 12 months; new starters during onboarding",
+              "status": "verified"
+            },
+            {
+              "ask": "People without an acknowledgement",
+              "value": "1",
+              "status": "verified"
+            }
+          ],
+          "table": {
+            "rows_checked": 107,
+            "flagged_count": 1,
+            "strict": true
+          }
+        }
+      },
+      "could_not_run": []
+    },
+    "penetration_test_report_2026.pdf": {
+      "files": [
+        "penetration_test_report_2026.pdf"
+      ],
+      "thread_id": "sample-penetration_test_report_2026-9f6953",
+      "doc_type": "penetration_test_report",
+      "doc_type_ok": true,
+      "asked_type": false,
+      "status": "needs rework",
+      "checks": {
+        "GEN-DATE": {
+          "expected": "pass",
+          "evidence_file": "penetration_test_report_2026.pdf",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The report shows a final issue date of 18 Nov 2026 and management approval on 22 Nov 2026, both within the last 12 months.",
+          "found": [
+            {
+              "ask": "Latest past date (issue, effective or review)",
+              "value": "22 Nov 2026",
+              "status": "verified"
+            }
+          ]
+        },
+        "GEN-APPROVAL": {
+          "expected": "pass",
+          "evidence_file": "penetration_test_report_2026.pdf",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The report includes a management approval line naming COO Sera Vann with an approval date of 22 Nov 2026.",
+          "found": [
+            {
+              "ask": "Approver (name, role)",
+              "value": "Chief Operating Officer Sera Vann",
+              "status": "verified"
+            },
+            {
+              "ask": "Approval date or signature",
+              "value": "22 Nov 2026",
+              "status": "verified"
+            }
+          ]
+        },
+        "GEN-VERSION": {
+          "expected": "pass",
+          "evidence_file": "penetration_test_report_2026.pdf",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The document lists Version 1.1. It also names Leena Dorr, Security Test Manager as the report owner.",
+          "found": [
+            {
+              "ask": "Version",
+              "value": "Version 1.1",
+              "status": "verified"
+            },
+            {
+              "ask": "Owner",
+              "value": "Leena Dorr, Security Test Manager",
+              "status": "verified"
+            }
+          ]
+        },
+        "PT-01": {
+          "expected": "fail",
+          "evidence_file": "penetration_test_report_2026.pdf",
+          "got": "fail",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "External testing was performed in November 2026, but the most recent internal test is from October 2025 and was not repeated in the current engagement, exceeding the 12\u2011month requirement.",
+          "found": [
+            {
+              "ask": "Test date",
+              "value": "External: 14 Nov 2026; Internal: 12 Oct 2025",
+              "status": "verified"
+            },
+            {
+              "ask": "Internal testing",
+              "value": "Record from Oct 2025, not repeated",
+              "status": "verified"
+            },
+            {
+              "ask": "External testing",
+              "value": "Performed November 2026",
+              "status": "verified"
+            }
+          ]
+        },
+        "PT-02": {
+          "expected": "fail",
+          "evidence_file": "penetration_test_report_2026.pdf",
+          "got": "fail",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The scope description lists several CDE components as excluded or only partially tested, indicating the CDE perimeter and critical systems are not fully covered.",
+          "found": [
+            {
+              "ask": "Scope",
+              "value": "Partial; some CDE components excluded",
+              "status": "verified"
+            }
+          ]
+        },
+        "PT-03": {
+          "expected": "fail",
+          "evidence_file": "penetration_test_report_2026.pdf",
+          "got": "fail",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The document confirms segmentation is used but explicitly states no isolation test traffic was generated, indicating segmentation controls were not tested.",
+          "found": [
+            {
+              "ask": "Segmentation used",
+              "value": "Segmentation used between CDE, corporate, guest zones",
+              "status": "verified"
+            },
+            {
+              "ask": "Segmentation tested",
+              "value": "No segmentation testing performed",
+              "status": "unchecked"
+            }
+          ]
+        },
+        "PT-04": {
+          "expected": "fail",
+          "evidence_file": "penetration_test_report_2026.pdf",
+          "got": "fail",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The report lists high and critical exploitable findings but indicates that mitigation was not retested and no retest evidence is provided, so the requirement is not satisfied.",
+          "found": [
+            {
+              "ask": "Exploitable findings",
+              "value": "AQ-PT-06 High; AQ-PT-07 Critical",
+              "status": "verified"
+            },
+            {
+              "ask": "Fixes retested",
+              "value": "No retest evidence attached",
+              "status": "unchecked"
+            }
+          ],
+          "table": {
+            "rows_checked": 2,
+            "flagged_count": 2,
+            "strict": false
+          }
+        }
+      },
+      "could_not_run": []
+    },
+    "targeted_risk_analysis_v2.xlsx": {
+      "files": [
+        "targeted_risk_analysis_v2.xlsx"
+      ],
+      "thread_id": "sample-targeted_risk_analysis_v2-01301c",
+      "doc_type": "risk_assessment",
+      "doc_type_ok": true,
+      "asked_type": false,
+      "status": "needs rework",
+      "checks": {
+        "GEN-DATE": {
+          "expected": "pass",
+          "evidence_file": "targeted_risk_analysis_v2.xlsx",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The document includes a Reviewed date of 05 Dec 2026 and an approval date of 05 Dec 2026, both within the last 12 months.",
+          "found": [
+            {
+              "ask": "Latest past date (issue, effective or review)",
+              "value": "05 Dec 2026",
+              "status": "verified"
+            }
+          ]
+        },
+        "GEN-APPROVAL": {
+          "expected": "pass",
+          "evidence_file": "targeted_risk_analysis_v2.xlsx",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The excerpts show a named management approver, Chief Operating Officer Sera Vann, and an approval date of 05 Dec 2026, satisfying the requirement.",
+          "found": [
+            {
+              "ask": "Approver (name, role)",
+              "value": "Chief Operating Officer Sera Vann",
+              "status": "verified"
+            },
+            {
+              "ask": "Approval date or signature",
+              "value": "05 Dec 2026",
+              "status": "verified"
+            }
+          ]
+        },
+        "GEN-VERSION": {
+          "expected": "pass",
+          "evidence_file": "targeted_risk_analysis_v2.xlsx",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The excerpts list both a version number (2.1) and the owner (Mara Quill, Risk and Assurance Lead).",
+          "found": [
+            {
+              "ask": "Version",
+              "value": "2.1",
+              "status": "verified"
+            },
+            {
+              "ask": "Owner",
+              "value": "Mara Quill, Risk and Assurance Lead",
+              "status": "verified"
+            }
+          ]
+        },
+        "RA-01": {
+          "expected": "pass",
+          "evidence_file": null,
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": false,
+          "reason": "The analysis lists named assets and corresponding threat events, satisfying requirement 12.3.1.",
+          "found": [
+            {
+              "ask": "Assets protected",
+              "value": "Backup vault, Remote support broker, Build pipeline, etc.",
+              "status": "verified"
+            },
+            {
+              "ask": "Threats identified",
+              "value": "Session hijack; Malicious dependency; Alert suppression; Unauthorised entry; Privilege escalation",
+              "status": "unverified"
+            }
+          ]
+        },
+        "RA-02": {
+          "expected": "pass",
+          "evidence_file": "targeted_risk_analysis_v2.xlsx",
+          "got": "fail",
+          "verdict_ok": false,
+          "retrieval_hit": true,
+          "reason": "Impact factors are not provided in the analysis, only impact scores.",
+          "found": [
+            {
+              "ask": "Likelihood factors",
+              "value": "Privileged accounts; external exposure; targeted email themes",
+              "status": "unchecked"
+            },
+            {
+              "ask": "Impact factors",
+              "value": "Not stated",
+              "status": "not_stated"
+            }
+          ]
+        },
+        "RA-03": {
+          "expected": "pass",
+          "evidence_file": "targeted_risk_analysis_v2.xlsx",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The document shows a review was performed on 05 Dec 2026, which satisfies the requirement for an annual review.",
+          "found": [
+            {
+              "ask": "Review frequency or last review",
+              "value": "Not stated",
+              "status": "not_stated"
+            }
+          ]
+        }
+      },
+      "could_not_run": []
+    },
+    "network_security_controls_standard_v5.docx": {
+      "files": [
+        "network_security_controls_standard_v5.docx"
+      ],
+      "thread_id": "sample-network_security_controls_standard_v5-49a2d1",
+      "doc_type": "network_security_controls_standard",
+      "doc_type_ok": true,
+      "asked_type": false,
+      "status": "needs rework",
+      "checks": {
+        "GEN-DATE": {
+          "expected": "pass",
+          "evidence_file": "network_security_controls_standard_v5.docx",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The document records a review date of 02 Dec 2026, which is within the past 12 months, meeting the GEN-DATE requirement.",
+          "found": [
+            {
+              "ask": "Latest past date (issue, effective or review)",
+              "value": "Reviewed on 02 Dec 2026",
+              "status": "verified"
+            }
+          ]
+        },
+        "GEN-APPROVAL": {
+          "expected": "pass",
+          "evidence_file": "network_security_controls_standard_v5.docx",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The document includes a management approval line naming Chief Operating Officer Sera Vann with an approval date of 01 Dec 2026, satisfying the requirement.",
+          "found": [
+            {
+              "ask": "Approver (name, role)",
+              "value": "Chief Operating Officer Sera Vann",
+              "status": "verified"
+            },
+            {
+              "ask": "Approval date or signature",
+              "value": "01 Dec 2026",
+              "status": "verified"
+            }
+          ]
+        },
+        "GEN-VERSION": {
+          "expected": "pass",
+          "evidence_file": "network_security_controls_standard_v5.docx",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The excerpt includes both a version identifier (5.0) and a named owner (Kian Holt, Network Platform Manager), satisfying the requirement.",
+          "found": [
+            {
+              "ask": "Version",
+              "value": "Version 5.0",
+              "status": "verified"
+            },
+            {
+              "ask": "Owner",
+              "value": "Kian Holt, Network Platform Manager",
+              "status": "verified"
+            }
+          ]
+        },
+        "NSC-01": {
+          "expected": "fail",
+          "evidence_file": "network_security_controls_standard_v5.docx",
+          "got": "pass",
+          "verdict_ok": false,
+          "retrieval_hit": true,
+          "reason": "The document defines a configuration standard for firewall rulesets and shows it is maintained through a reviewed baseline and documented amendment process.",
+          "found": [
+            {
+              "ask": "Configuration standard for rulesets",
+              "value": "Network Security Controls Configuration Standard",
+              "status": "verified"
+            },
+            {
+              "ask": "How it is maintained",
+              "value": "Standard reviewed 02 Dec 2026; amendments recorded in document history",
+              "status": "verified"
+            }
+          ]
+        },
+        "NSC-02": {
+          "expected": "fail",
+          "evidence_file": "network_security_controls_standard_v5.docx",
+          "got": "fail",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The document lists allowed services and ports, but the business rationale for SNMP v2c is missing and HTTP is only a temporary exception, so not all entries are approved and justified.",
+          "found": [
+            {
+              "ask": "Allowed services, protocols and ports",
+              "value": "HTTPS 443, DNS 53, SSH 22, SNMP 161, HTTP 80",
+              "status": "unverified"
+            },
+            {
+              "ask": "Approval and business need",
+              "value": "SNMP no approval; HTTP temporary exception",
+              "status": "verified"
+            }
+          ]
+        },
+        "NSC-03": {
+          "expected": "fail",
+          "evidence_file": "network_security_controls_standard_v5.docx",
+          "got": "fail",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The document states the configuration review is performed annually, which does not satisfy the required at\u2011least\u2011every\u2011six\u2011months frequency.",
+          "found": [
+            {
+              "ask": "Review frequency",
+              "value": "annually in November",
+              "status": "verified"
+            }
+          ]
+        }
+      },
+      "could_not_run": []
+    },
+    "cde_firewall_ruleset_export.csv": {
+      "files": [
+        "cde_firewall_ruleset_export.csv"
+      ],
+      "thread_id": "sample-cde_firewall_ruleset_export-fff7e8",
+      "doc_type": "firewall_ruleset",
+      "doc_type_ok": true,
+      "asked_type": false,
+      "status": "needs rework",
+      "checks": {
+        "GEN-DATE": {
+          "expected": "pass",
+          "evidence_file": "cde_firewall_ruleset_export.csv",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The document includes an export date of 06 Dec 2026, which is within the last 12 months, satisfying the GEN-DATE requirement.",
+          "found": [
+            {
+              "ask": "Latest past date (issue, effective or review)",
+              "value": "06 Dec 2026",
+              "status": "verified"
+            }
+          ]
+        },
+        "FW-01": {
+          "expected": "fail",
+          "evidence_file": "cde_firewall_ruleset_export.csv",
+          "got": "fail",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The evidence shows an inbound allow rule (FW-001) uses an any source, which violates the requirement for specific sources, destinations, and ports.",
+          "found": [
+            {
+              "ask": "Inbound rules into the CDE",
+              "value": "FW-001 inbound any source; FW-006 inbound specific",
+              "status": "verified"
+            },
+            {
+              "ask": "Rules using 'any'",
+              "value": "FW-001 any source; FW-005 any source/destination/service",
+              "status": "verified"
+            }
+          ],
+          "table": {
+            "rows_checked": 9,
+            "flagged_count": 2,
+            "strict": false
+          }
+        },
+        "FW-02": {
+          "expected": "pass",
+          "evidence_file": "cde_firewall_ruleset_export.csv",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "All outbound CDE allow rules specify concrete destinations and ports; no outbound any rules are present.",
+          "found": [
+            {
+              "ask": "Outbound rules from the CDE",
+              "value": "Allow to 198.51.100.31 TCP 443",
+              "status": "verified"
+            },
+            {
+              "ask": "Rules using 'any'",
+              "value": "Two allow rules use any",
+              "status": "unchecked"
+            }
+          ],
+          "table": {
+            "rows_checked": 9,
+            "flagged_count": 2,
+            "strict": false
+          }
+        },
+        "FW-03": {
+          "expected": "pass",
+          "evidence_file": "cde_firewall_ruleset_export.csv",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The ruleset includes a catch\u2011all deny rule (FW\u2011011) that denies all inbound traffic to the CDE, satisfying the final deny\u2011all requirement.",
+          "found": [
+            {
+              "ask": "Final deny-all rule",
+              "value": "DENY all inbound traffic (FW-011)",
+              "status": "verified"
+            }
+          ]
+        },
+        "FW-04": {
+          "expected": "fail",
+          "evidence_file": "cde_firewall_ruleset_export.csv",
+          "got": "fail",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "FW-008 is an allow rule with an empty business justification.",
+          "found": [
+            {
+              "ask": "Allow rules without a justification",
+              "value": "Biz reason = .",
+              "status": "unchecked"
+            }
+          ],
+          "table": {
+            "rows_checked": 9,
+            "flagged_count": 1,
+            "strict": true
+          }
+        },
+        "FW-05": {
+          "expected": "fail",
+          "evidence_file": "cde_firewall_ruleset_export.csv",
+          "got": "fail",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "Telnet is allowed inbound to the CDE without any documented security controls, violating PCI DSS 1.2.6. This results in a failure of the precheck.",
+          "found": [
+            {
+              "ask": "Insecure services allowed",
+              "value": "Telnet allowed (FW-006)",
+              "status": "verified"
+            },
+            {
+              "ask": "Security features documented",
+              "value": "SNMPv2c documented (FW-009)",
+              "status": "verified"
+            }
+          ],
+          "table": {
+            "rows_checked": 9,
+            "flagged_count": 2,
+            "strict": false
+          }
+        }
+      },
+      "could_not_run": []
+    },
+    "system_component_inventory.xlsx": {
+      "files": [
+        "system_component_inventory.xlsx"
+      ],
+      "thread_id": "sample-system_component_inventory-dc4de9",
+      "doc_type": "asset_inventory",
+      "doc_type_ok": true,
+      "asked_type": false,
+      "status": "needs rework",
+      "checks": {
+        "GEN-DATE": {
+          "expected": "pass",
+          "evidence_file": "system_component_inventory.xlsx",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The document shows an export date of 07 Dec 2026, which is within the last 12 months, so it meets the date requirement.",
+          "found": [
+            {
+              "ask": "Latest past date (issue, effective or review)",
+              "value": "07 Dec 2026",
+              "status": "verified"
+            }
+          ]
+        },
+        "INV-01": {
+          "expected": "fail",
+          "evidence_file": null,
+          "got": "fail",
+          "verdict_ok": true,
+          "retrieval_hit": false,
+          "reason": "The inventory includes a flagged component (CMP-0103) that lacks a recorded function or use, so not all components have descriptions as required.",
+          "found": [
+            {
+              "ask": "Components with no function recorded",
+              "value": "Not stated",
+              "status": "not_stated"
+            }
+          ],
+          "table": {
+            "rows_checked": 108,
+            "flagged_count": 1,
+            "strict": true
+          }
+        },
+        "INV-02": {
+          "expected": "fail",
+          "evidence_file": "system_component_inventory.xlsx",
+          "got": "fail",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The inventory shows component CMP-0096 with lifecycle status \"End of support\" and no remediation or replacement plan, which fails requirement 12.3.4.",
+          "found": [
+            {
+              "ask": "End-of-life or unsupported components",
+              "value": "CMP-0096 Windows Server 2012 R2 \u2013 End of support",
+              "status": "verified"
+            },
+            {
+              "ask": "Remediation or replacement plans",
+              "value": "Not stated",
+              "status": "not_stated"
+            }
+          ],
+          "table": {
+            "rows_checked": 108,
+            "flagged_count": 1,
+            "strict": true
+          }
+        }
+      },
+      "could_not_run": []
+    },
+    "quarterly_vulnerability_scan.csv": {
+      "files": [
+        "quarterly_vulnerability_scan.csv"
+      ],
+      "thread_id": "sample-quarterly_vulnerability_scan-3d858d",
+      "doc_type": "vulnerability_scan_report",
+      "doc_type_ok": true,
+      "asked_type": false,
+      "status": "needs rework",
+      "checks": {
+        "GEN-DATE": {
+          "expected": "pass",
+          "evidence_file": "quarterly_vulnerability_scan.csv",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The document shows an export date of 08 Dec 2026, which is within 12 months of today (26 Dec 2026), satisfying the requirement.",
+          "found": [
+            {
+              "ask": "Latest past date (issue, effective or review)",
+              "value": "08 Dec 2026",
+              "status": "verified"
+            }
+          ]
+        },
+        "VS-01": {
+          "expected": "fail",
+          "evidence_file": "quarterly_vulnerability_scan.csv",
+          "got": "fail",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The scan shows a critical vulnerability (AQV-441) and a high vulnerability (AQV-442) remain open with no remediation evidence, and rescans do not confirm fixes.",
+          "found": [
+            {
+              "ask": "Open high or critical vulnerabilities",
+              "value": "AQV-441 critical open; AQV-442 high open",
+              "status": "verified"
+            },
+            {
+              "ask": "Rescan confirming fixes",
+              "value": "Not stated",
+              "status": "not_stated"
+            }
+          ],
+          "table": {
+            "rows_checked": 2,
+            "flagged_count": 2,
+            "strict": true
+          }
+        },
+        "VS-02": {
+          "expected": "fail",
+          "evidence_file": "quarterly_vulnerability_scan.csv",
+          "got": "fail",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The most recent scan date shown is 09 Jul 2026, which is more than three months before the assessment date of 26 Dec 2026, so the required quarterly scan was not performed within the last three months.",
+          "found": [
+            {
+              "ask": "Latest scan date",
+              "value": "09 Jul 2026",
+              "status": "verified"
+            }
+          ],
+          "table": {
+            "rows_checked": 3,
+            "flagged_count": 1,
+            "strict": true
+          }
+        }
+      },
+      "could_not_run": []
+    }
+  },
+  "langfuse": {
+    "dataset": "pci-precheck-independent",
+    "run": "2026-12-26 10:12 \u00b7 gpt-oss-120b via openrouter \u00b7 st-lora/hybrid \u00b7 lab-st-lora"
+  },
+  "sessions": [
+    {
+      "llm_model": "openai/gpt-oss-120b",
+      "table_map_model": "openai/gpt-oss-20b",
+      "classify_model": "openai/gpt-oss-20b",
+      "llm_host": "groq",
+      "llm_route": "openrouter",
+      "input_tokens": 134672,
+      "output_tokens": 63961,
+      "llm_calls": 80,
+      "llm_call_seconds": 254.9,
+      "retries": {
+        "rate_limit": 0,
+        "tool_use_failed": 0,
+        "output_parse_failed": 0
+      },
+      "rate_limit_wait_s": 0.0,
+      "wall_s": 3570.3,
+      "wall_minus_waits_s": 3570.3
+    }
+  ]
+}

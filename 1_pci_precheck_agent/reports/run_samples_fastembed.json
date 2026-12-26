@@ -1,5 +1,5 @@
 {
-  "run_at": "2026-12-11T18:33:57",
+  "run_at": "2026-12-26T18:00:30",
   "sample_set": "main",
   "complete": true,
   "totals": {
@@ -13,40 +13,46 @@
     "checks": 65,
     "verdict_agreement": 0.9846153846153847,
     "retrieval_hit_rate": 1.0,
+    "false_passes": 0,
     "single_files": {
       "documents": 13,
       "doc_type_accuracy": 1.0,
       "checks": 55,
-      "verdict_agreement": 1.0,
-      "retrieval_hit_rate": 1.0
+      "verdict_agreement": 0.9818181818181818,
+      "retrieval_hit_rate": 1.0,
+      "false_passes": 0
     },
     "packages": {
       "documents": 2,
       "doc_type_accuracy": 1.0,
       "checks": 10,
-      "verdict_agreement": 0.9,
-      "retrieval_hit_rate": 1.0
+      "verdict_agreement": 1.0,
+      "retrieval_hit_rate": 1.0,
+      "false_passes": 0
     },
     "images": {
       "documents": 4,
       "doc_type_accuracy": 1.0,
       "checks": 20,
       "verdict_agreement": 1.0,
-      "retrieval_hit_rate": 1.0
+      "retrieval_hit_rate": 1.0,
+      "false_passes": 0
     },
     "firewall": {
       "documents": 2,
       "doc_type_accuracy": 1.0,
       "checks": 12,
       "verdict_agreement": 1.0,
-      "retrieval_hit_rate": 1.0
+      "retrieval_hit_rate": 1.0,
+      "false_passes": 0
     },
     "spreadsheets": {
       "documents": 0,
       "doc_type_accuracy": null,
       "checks": 0,
       "verdict_agreement": null,
-      "retrieval_hit_rate": null
+      "retrieval_hit_rate": null,
+      "false_passes": 0
     },
     "by_doc_type": {
       "None": {
@@ -54,66 +60,82 @@
         "doc_type_accuracy": 1.0,
         "checks": 0,
         "verdict_agreement": null,
-        "retrieval_hit_rate": null
+        "retrieval_hit_rate": null,
+        "false_passes": 0
       },
       "firewall_ruleset": {
         "documents": 2,
         "doc_type_accuracy": 1.0,
         "checks": 12,
         "verdict_agreement": 1.0,
-        "retrieval_hit_rate": 1.0
+        "retrieval_hit_rate": 1.0,
+        "false_passes": 0
       },
       "incident_response_plan": {
         "documents": 2,
         "doc_type_accuracy": 1.0,
         "checks": 13,
-        "verdict_agreement": 1.0,
-        "retrieval_hit_rate": 1.0
+        "verdict_agreement": 0.9230769230769231,
+        "retrieval_hit_rate": 1.0,
+        "false_passes": 0
       },
       "information_security_policy": {
         "documents": 7,
         "doc_type_accuracy": 1.0,
         "checks": 30,
-        "verdict_agreement": 0.9666666666666667,
-        "retrieval_hit_rate": 1.0
+        "verdict_agreement": 1.0,
+        "retrieval_hit_rate": 1.0,
+        "false_passes": 0
       },
       "penetration_test_report": {
         "documents": 1,
         "doc_type_accuracy": 1.0,
         "checks": 5,
         "verdict_agreement": 1.0,
-        "retrieval_hit_rate": 1.0
+        "retrieval_hit_rate": 1.0,
+        "false_passes": 0
       },
       "security_awareness_training": {
         "documents": 1,
         "doc_type_accuracy": 1.0,
         "checks": 5,
         "verdict_agreement": 1.0,
-        "retrieval_hit_rate": 1.0
+        "retrieval_hit_rate": 1.0,
+        "false_passes": 0
       },
       "unsupported": {
         "documents": 1,
         "doc_type_accuracy": 1.0,
         "checks": 0,
         "verdict_agreement": null,
-        "retrieval_hit_rate": null
+        "retrieval_hit_rate": null,
+        "false_passes": 0
       }
+    },
+    "found_values": {
+      "verified": 68,
+      "unchecked": 37,
+      "unverified": 2,
+      "not_stated": 13
     },
     "run": {
       "llm_model": "openai/gpt-oss-120b",
-      "table_map_model": "openai/gpt-oss-120b",
-      "input_tokens": 123098,
-      "output_tokens": 39619,
-      "llm_calls": 116,
-      "llm_call_seconds": 22676.3,
+      "table_map_model": "openai/gpt-oss-20b",
+      "classify_model": "openai/gpt-oss-20b",
+      "llm_host": "groq",
+      "llm_route": "openrouter",
+      "input_tokens": 159624,
+      "output_tokens": 81571,
+      "llm_calls": 117,
+      "llm_call_seconds": 165.7,
       "retries": {
-        "rate_limit": 21,
+        "rate_limit": 0,
         "tool_use_failed": 0,
         "output_parse_failed": 0
       },
-      "rate_limit_wait_s": 171.4,
-      "wall_s": 12707.7,
-      "wall_minus_waits_s": 12536.2
+      "rate_limit_wait_s": 0.0,
+      "wall_s": 1385.0,
+      "wall_minus_waits_s": 1385.0
     }
   },
   "samples": {
@@ -121,7 +143,7 @@
       "files": [
         "isp_clean.docx"
       ],
-      "thread_id": "sample-isp_clean-a40034",
+      "thread_id": "sample-isp_clean-6a4733",
       "doc_type": "information_security_policy",
       "doc_type_ok": true,
       "asked_type": false,
@@ -133,7 +155,14 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The document\u2019s effective date of 15 March 2026 is within the 12\u2011month window preceding today (2026\u201112\u201111)."
+          "reason": "The document includes an effective date of 15 March 2026, which is within the last 12 months, satisfying the GEN-DATE requirement.",
+          "found": [
+            {
+              "ask": "Latest past date (issue, effective or review)",
+              "value": "Effective date = 15 March 2026",
+              "status": "verified"
+            }
+          ]
         },
         "GEN-APPROVAL": {
           "expected": "pass",
@@ -141,7 +170,19 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The excerpt shows a named management approver (CEO) and an approval date, satisfying the requirement for formal approval."
+          "reason": "The document includes a formal approval by CEO Daniel Okafor on 15 March 2026, satisfying the requirement.",
+          "found": [
+            {
+              "ask": "Approver (name, role)",
+              "value": "Daniel Okafor, Chief Executive Officer",
+              "status": "verified"
+            },
+            {
+              "ask": "Approval date or signature",
+              "value": "15 March 2026",
+              "status": "verified"
+            }
+          ]
         },
         "GEN-VERSION": {
           "expected": "pass",
@@ -149,7 +190,19 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The excerpt explicitly lists a version number (3.2) and identifies the document owner as the Chief Information Security Officer (Priya Raman), satisfying the requirement."
+          "reason": "The excerpts explicitly list the version number 3.2 and name the document owner as Chief Information Security Officer (Priya Raman), satisfying the requirement.",
+          "found": [
+            {
+              "ask": "Version",
+              "value": "3.2",
+              "status": "verified"
+            },
+            {
+              "ask": "Owner",
+              "value": "Chief Information Security Officer (Priya Raman)",
+              "status": "verified"
+            }
+          ]
         },
         "ISP-01": {
           "expected": "pass",
@@ -157,7 +210,24 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The excerpt confirms the policy is published and communicated to all personnel, and the same section also states that relevant vendors and business partners receive a copy, meeting the requirement to inform all relevant personnel and third parties."
+          "reason": "The policy states it is published on the intranet and communicated to all personnel, and that relevant vendors and business partners receive a copy during onboarding, satisfying the requirement.",
+          "found": [
+            {
+              "ask": "Published or made available",
+              "value": "published on the company intranet",
+              "status": "unchecked"
+            },
+            {
+              "ask": "Communicated to personnel",
+              "value": "communicated to all personnel at induction",
+              "status": "unchecked"
+            },
+            {
+              "ask": "Communicated to third parties",
+              "value": "Relevant vendors and business partners receive a copy",
+              "status": "unchecked"
+            }
+          ]
         },
         "ISP-02": {
           "expected": "pass",
@@ -165,7 +235,19 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The policy explicitly requires an annual review and also mandates review when significant business or technical changes occur, meeting the PCI DSS 12.1.2 requirement."
+          "reason": "The policy states it is reviewed at least once every 12 months and updated whenever there are significant changes to the business or technical environment, satisfying PCI DSS 12.1.2.",
+          "found": [
+            {
+              "ask": "Review frequency",
+              "value": "reviewed at least once every 12 months",
+              "status": "verified"
+            },
+            {
+              "ask": "Update on business or environment change",
+              "value": "significant changes to the business or the technical environment",
+              "status": "unchecked"
+            }
+          ]
         },
         "ISP-03": {
           "expected": "pass",
@@ -173,7 +255,19 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The excerpt defines security responsibilities for all personnel and specifies that each employee and contractor must acknowledge those responsibilities, satisfying PCI DSS 12.1.3."
+          "reason": "The policy defines responsibilities for all personnel, including specific roles for the CISO, line managers, and IT Operations, and requires every employee and contractor to acknowledge these responsibilities upon hire and annually.",
+          "found": [
+            {
+              "ask": "Roles for all personnel",
+              "value": "All personnel responsible; CISO accountable; line managers ensure training",
+              "status": "unverified"
+            },
+            {
+              "ask": "Personnel acknowledge them",
+              "value": "Employees and contractors acknowledge responsibilities at join and annually",
+              "status": "unchecked"
+            }
+          ]
         },
         "ISP-04": {
           "expected": "pass",
@@ -181,7 +275,14 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The policy explicitly names the Chief Information Security Officer as accountable for the information security programme, meeting the requirement that a senior executive is formally assigned responsibility."
+          "reason": "The policy states that the Chief Information Security Officer is accountable for the information security programme, satisfying the requirement.",
+          "found": [
+            {
+              "ask": "Executive accountable for security",
+              "value": "Chief Information Security Officer is accountable",
+              "status": "verified"
+            }
+          ]
         }
       },
       "could_not_run": []
@@ -190,7 +291,7 @@
       "files": [
         "isp_outdated.pdf"
       ],
-      "thread_id": "sample-isp_outdated-8f407a",
+      "thread_id": "sample-isp_outdated-006e39",
       "doc_type": "information_security_policy",
       "doc_type_ok": true,
       "asked_type": false,
@@ -202,7 +303,14 @@
           "got": "fail",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The document's issue date is 10 January 2023, which is more than 12 months before the current date (2026-12-11) and there is no newer review or approval date provided."
+          "reason": "The only date provided is the issue date of 10 January 2023, which is more than 12 months older than today (2026-12-26).",
+          "found": [
+            {
+              "ask": "Latest past date (issue, effective or review)",
+              "value": "10 January 2023",
+              "status": "verified"
+            }
+          ]
         },
         "GEN-APPROVAL": {
           "expected": "fail",
@@ -210,7 +318,19 @@
           "got": "fail",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The excerpt states the approval is pending and not signed off by management, and no named approver is provided, so the document lacks formal management approval."
+          "reason": "The excerpt shows the document is still a draft with pending approval and no named management approver or signature/date, so it does not meet the formal approval requirement.",
+          "found": [
+            {
+              "ask": "Approver (name, role)",
+              "value": "Not stated",
+              "status": "not_stated"
+            },
+            {
+              "ask": "Approval date or signature",
+              "value": "Not stated",
+              "status": "not_stated"
+            }
+          ]
         },
         "GEN-VERSION": {
           "expected": "pass",
@@ -218,7 +338,19 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The excerpt explicitly lists a version number (1.4) and names the document owner (IT Manager), satisfying the GEN-VERSION requirement."
+          "reason": "The excerpts list a version number (1.4) and a document owner (IT Manager).",
+          "found": [
+            {
+              "ask": "Version",
+              "value": "1.4",
+              "status": "verified"
+            },
+            {
+              "ask": "Owner",
+              "value": "IT Manager",
+              "status": "verified"
+            }
+          ]
         },
         "ISP-02": {
           "expected": "fail",
@@ -226,7 +358,19 @@
           "got": "fail",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The policy states a review interval of three years, which is longer than the required at least once every 12 months, and does not mention updates when business or environment changes."
+          "reason": "The policy specifies a review every three years, which is longer than the required annual review, and it does not mention updating the policy when business or environment changes.",
+          "found": [
+            {
+              "ask": "Review frequency",
+              "value": "Every three years",
+              "status": "unchecked"
+            },
+            {
+              "ask": "Update on business or environment change",
+              "value": "Not stated",
+              "status": "not_stated"
+            }
+          ]
         }
       },
       "could_not_run": []
@@ -235,7 +379,7 @@
       "files": [
         "irp_clean.pdf"
       ],
-      "thread_id": "sample-irp_clean-f5a1b9",
+      "thread_id": "sample-irp_clean-6d6516",
       "doc_type": "incident_response_plan",
       "doc_type_ok": true,
       "asked_type": false,
@@ -247,7 +391,14 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The document lists an effective date of 1 June 2026, which is within the 12\u2011month window preceding today (2026\u201112\u201111), satisfying the GEN\u2011DATE requirement."
+          "reason": "The document lists an effective date of 1 June 2026, which is within the past 12 months.",
+          "found": [
+            {
+              "ask": "Latest past date (issue, effective or review)",
+              "value": "1 June 2026",
+              "status": "verified"
+            }
+          ]
         },
         "GEN-APPROVAL": {
           "expected": "pass",
@@ -255,7 +406,19 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The excerpt shows a named management approver (CEO) and includes an approval date, satisfying the GEN-APPROVAL requirement."
+          "reason": "The document includes a formal approval by a named manager with a date, satisfying the requirement.",
+          "found": [
+            {
+              "ask": "Approver (name, role)",
+              "value": "Daniel Okafor, Chief Executive Officer",
+              "status": "verified"
+            },
+            {
+              "ask": "Approval date or signature",
+              "value": "1 June 2026",
+              "status": "verified"
+            }
+          ]
         },
         "GEN-VERSION": {
           "expected": "pass",
@@ -263,7 +426,19 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The excerpt explicitly lists a version identifier (2.0) and names the document owner (Chief Information Security Officer), satisfying the GEN-VERSION requirement."
+          "reason": "The excerpt includes both a version number (2.0) and a named document owner (Chief Information Security Officer), satisfying the requirement.",
+          "found": [
+            {
+              "ask": "Version",
+              "value": "2.0",
+              "status": "verified"
+            },
+            {
+              "ask": "Owner",
+              "value": "Chief Information Security Officer",
+              "status": "verified"
+            }
+          ]
         },
         "IRP-01": {
           "expected": "pass",
@@ -271,7 +446,24 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The plan lists specific incident response roles (e.g., Communications Lead) with responsibilities and explicitly describes notifying the acquiring bank and payment brands, meeting the requirement."
+          "reason": "The plan lists specific incident response roles with responsibilities and states that the Communications Lead notifies the acquiring bank and payment brands within 24 hours, meeting the requirement.",
+          "found": [
+            {
+              "ask": "Response roles",
+              "value": "Incident Commander, Communications Lead, Forensics Lead, Legal Counsel",
+              "status": "verified"
+            },
+            {
+              "ask": "Contacts and communication",
+              "value": "Communications Lead notifies acquiring bank and payment brands",
+              "status": "verified"
+            },
+            {
+              "ask": "Payment brands and acquirers notified",
+              "value": "acquiring bank and affected payment brands notified",
+              "status": "unchecked"
+            }
+          ]
         },
         "IRP-02": {
           "expected": "pass",
@@ -279,7 +471,19 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The excerpt provides concrete, step\u2011by\u2011step actions for containing incidents (isolation, disabling accounts, blocking IPs) and mitigation (emergency patches), meeting the requirement for specific procedures."
+          "reason": "The plan provides concrete containment and mitigation steps in the Containment and mitigation section.",
+          "found": [
+            {
+              "ask": "Containment procedure",
+              "value": "Isolate affected systems from the network without powering them off",
+              "status": "unchecked"
+            },
+            {
+              "ask": "Mitigation procedure",
+              "value": "Disable compromised accounts, block malicious IP addresses at the firewall",
+              "status": "verified"
+            }
+          ]
         },
         "IRP-03": {
           "expected": "pass",
@@ -287,7 +491,19 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The excerpt explicitly describes business recovery (restoring systems from encrypted daily backups) and references a business continuity plan (BCP-01) as well as data backup processes (encrypted daily backups tested monthly)."
+          "reason": "The document describes business continuity procedures referencing BCP-01 and specifies encrypted daily backups that are tested monthly, meeting both the business recovery/continuity and data backup requirements.",
+          "found": [
+            {
+              "ask": "Business recovery and continuity",
+              "value": "Business continuity follows plan BCP-01",
+              "status": "verified"
+            },
+            {
+              "ask": "Data backup",
+              "value": "Encrypted daily backups tested monthly",
+              "status": "unchecked"
+            }
+          ]
         },
         "IRP-04": {
           "expected": "pass",
@@ -295,7 +511,19 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The excerpt states the plan is tested annually via tabletop exercise and reviewed afterwards, with the last test on 14 May 2026, meeting the 12\u2011month requirement."
+          "reason": "The plan states it is tested annually via tabletop exercise and reviewed, with the last exercise on 14 May 2026.",
+          "found": [
+            {
+              "ask": "Review frequency",
+              "value": "tested at least once every 12 months",
+              "status": "verified"
+            },
+            {
+              "ask": "Last test or exercise",
+              "value": "14 May 2026",
+              "status": "verified"
+            }
+          ]
         }
       },
       "could_not_run": []
@@ -304,7 +532,7 @@
       "files": [
         "irp_no_roles.docx"
       ],
-      "thread_id": "sample-irp_no_roles-836f68",
+      "thread_id": "sample-irp_no_roles-0bb224",
       "doc_type": "incident_response_plan",
       "doc_type_ok": true,
       "asked_type": false,
@@ -316,7 +544,14 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The excerpt shows the document date as 5 August 2026, which is within the last 12 months from today (2026-12-11)."
+          "reason": "The document shows a date of 5 August 2026, which is within the last 12 months, so it passes.",
+          "found": [
+            {
+              "ask": "Latest past date (issue, effective or review)",
+              "value": "5 August 2026",
+              "status": "verified"
+            }
+          ]
         },
         "GEN-APPROVAL": {
           "expected": "pass",
@@ -324,7 +559,19 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The excerpt includes a named management approver (Chief Operating Officer) and an approval date, satisfying the requirement for formal approval."
+          "reason": "The document includes an approval line signed by Sarah Lindqvist, Chief Operating Officer, dated 6 August 2026, satisfying the requirement for a named management approver.",
+          "found": [
+            {
+              "ask": "Approver (name, role)",
+              "value": "Sarah Lindqvist, Chief Operating Officer",
+              "status": "verified"
+            },
+            {
+              "ask": "Approval date or signature",
+              "value": "6 August 2026",
+              "status": "verified"
+            }
+          ]
         },
         "IRP-01": {
           "expected": "fail",
@@ -332,15 +579,44 @@
           "got": "fail",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The plan only states that the IT team handles incidents and may inform customers, but it does not name specific incident response roles, define responsibilities, or describe communication procedures for notifying payment brands or acquirers."
+          "reason": "The plan only states that the IT team handles incidents and may inform customers, but it does not name specific incident response roles, define responsibilities, outline communication procedures, or mention notifying payment brands or acquirers.",
+          "found": [
+            {
+              "ask": "Response roles",
+              "value": "IT team",
+              "status": "verified"
+            },
+            {
+              "ask": "Contacts and communication",
+              "value": "Inform customers if needed",
+              "status": "unchecked"
+            },
+            {
+              "ask": "Payment brands and acquirers notified",
+              "value": "Not stated",
+              "status": "not_stated"
+            }
+          ]
         },
         "IRP-02": {
           "expected": "pass",
           "evidence_file": "irp_no_roles.docx",
-          "got": "pass",
-          "verdict_ok": true,
+          "got": "fail",
+          "verdict_ok": false,
           "retrieval_hit": true,
-          "reason": "The excerpt provides clear, step\u2011by\u2011step actions for containing (disconnecting devices) and mitigating (changing passwords and removing malicious software) incidents, satisfying the requirement for specific containment and mitigation procedures."
+          "reason": "The plan provides specific containment steps but does not describe any mitigation procedures, so it does not meet the requirement for both containment and mitigation.",
+          "found": [
+            {
+              "ask": "Containment procedure",
+              "value": "Disconnect terminals, change passwords, remove malware",
+              "status": "unchecked"
+            },
+            {
+              "ask": "Mitigation procedure",
+              "value": "Not stated",
+              "status": "not_stated"
+            }
+          ]
         },
         "IRP-03": {
           "expected": "pass",
@@ -348,7 +624,19 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The excerpt describes nightly backups with a 30\u2011day retention period and states that recovery follows the business continuity plan, satisfying the requirement for data backup processes and business recovery/continuity procedures."
+          "reason": "The plan states that backups are taken nightly and retained for 30 days, and that recovery follows the business continuity plan, meeting both requirements.",
+          "found": [
+            {
+              "ask": "Business recovery and continuity",
+              "value": "Recovery follows the business continuity plan.",
+              "status": "unchecked"
+            },
+            {
+              "ask": "Data backup",
+              "value": "Backups are taken nightly and kept for 30 days.",
+              "status": "verified"
+            }
+          ]
         },
         "IRP-04": {
           "expected": "fail",
@@ -356,7 +644,19 @@
           "got": "fail",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The excerpt explicitly states the incident response plan has not been tested, and there is no evidence of an annual review, so the requirement of testing and reviewing at least once every 12 months is not met."
+          "reason": "The excerpt explicitly states the plan has not been tested and provides no information about an annual review, so the required yearly review and testing are not satisfied.",
+          "found": [
+            {
+              "ask": "Review frequency",
+              "value": "Not stated",
+              "status": "not_stated"
+            },
+            {
+              "ask": "Last test or exercise",
+              "value": "Not yet tested",
+              "status": "unchecked"
+            }
+          ]
         }
       },
       "could_not_run": []
@@ -365,7 +665,7 @@
       "files": [
         "sat_records.docx"
       ],
-      "thread_id": "sample-sat_records-3e1082",
+      "thread_id": "sample-sat_records-e16c65",
       "doc_type": "security_awareness_training",
       "doc_type_ok": true,
       "asked_type": false,
@@ -377,7 +677,14 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The document\u2019s date of 10 January 2026 is less than 12 months before today (2026-12-11), satisfying the recent\u2011review requirement."
+          "reason": "The document includes a date of 10 January 2026, which is within the last 12 months from today (26 December 2026).",
+          "found": [
+            {
+              "ask": "Latest past date (issue, effective or review)",
+              "value": "10 January 2026",
+              "status": "verified"
+            }
+          ]
         },
         "GEN-APPROVAL": {
           "expected": "pass",
@@ -385,7 +692,19 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The excerpt shows a named management approver with title and approval date, satisfying the requirement."
+          "reason": "The document includes an approval statement signed by a named manager with a date, meeting the approval requirement.",
+          "found": [
+            {
+              "ask": "Approver (name, role)",
+              "value": "Priya Raman, Chief Information Security Officer",
+              "status": "verified"
+            },
+            {
+              "ask": "Approval date or signature",
+              "value": "10 January 2026",
+              "status": "verified"
+            }
+          ]
         },
         "SAT-01": {
           "expected": "pass",
@@ -393,7 +712,24 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The programme explicitly requires training on hire and annually, and the completion records show all listed personnel completed training within the past 12 months, with no overdue rows flagged.",
+          "reason": "The programme requires training upon hire and annually, and the completion records show all listed personnel have completed training within the past 12 months, with no overdue individuals.",
+          "found": [
+            {
+              "ask": "Training on hire",
+              "value": "All new starters complete training upon hire",
+              "status": "unchecked"
+            },
+            {
+              "ask": "Annual refresher",
+              "value": "All personnel repeat training every 12 months",
+              "status": "verified"
+            },
+            {
+              "ask": "People overdue",
+              "value": "Not stated",
+              "status": "not_stated"
+            }
+          ],
           "table": {
             "rows_checked": 4,
             "flagged_count": 0,
@@ -406,7 +742,19 @@
           "got": "fail",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The training content explicitly states phishing awareness is not included, so the required phishing/social engineering topics are missing."
+          "reason": "The training content does not currently include phishing or social engineering; phishing is planned for 2027 and social engineering is not mentioned.",
+          "found": [
+            {
+              "ask": "Phishing covered",
+              "value": "Not covered, planned for 2027",
+              "status": "verified"
+            },
+            {
+              "ask": "Social engineering covered",
+              "value": "Not stated",
+              "status": "not_stated"
+            }
+          ]
         },
         "SAT-03": {
           "expected": "pass",
@@ -414,7 +762,19 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The document states that each employee signs an annual acknowledgement after training, confirming they have read and understood the policy, and the table check reports zero individuals lacking a policy acknowledgement in the past 12 months.",
+          "reason": "The document states that each person signs an annual acknowledgement of the Information Security Policy, and the table check reports zero personnel lacking a policy acknowledgement in the past 12 months, satisfying the requirement.",
+          "found": [
+            {
+              "ask": "Policy acknowledgement frequency",
+              "value": "annual acknowledgement",
+              "status": "unchecked"
+            },
+            {
+              "ask": "People without an acknowledgement",
+              "value": "0",
+              "status": "verified"
+            }
+          ],
           "table": {
             "rows_checked": 4,
             "flagged_count": 0,
@@ -428,7 +788,7 @@
       "files": [
         "pentest_report.pdf"
       ],
-      "thread_id": "sample-pentest_report-35dc90",
+      "thread_id": "sample-pentest_report-5fc027",
       "doc_type": "penetration_test_report",
       "doc_type_ok": true,
       "asked_type": false,
@@ -440,7 +800,14 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The report date of 20 June 2026 is within the 12\u2011month window preceding today (11 Dec 2026), satisfying the GEN\u2011DATE requirement."
+          "reason": "The document shows a report date of 20 June 2026. This date is within the last 12 months, so the precheck passes.",
+          "found": [
+            {
+              "ask": "Latest past date (issue, effective or review)",
+              "value": "20 June 2026",
+              "status": "verified"
+            }
+          ]
         },
         "PT-01": {
           "expected": "pass",
@@ -448,7 +815,24 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The report shows testing dates within the last 12 months and explicitly states that both external and internal testing were performed, meeting PT-01 requirements."
+          "reason": "The report shows testing was performed between 2 June and 13 June 2026 and includes both external testing of internet\u2011facing systems and internal testing from the corporate network, satisfying the requirement.",
+          "found": [
+            {
+              "ask": "Test date",
+              "value": "2 June \u2013 13 June 2026",
+              "status": "verified"
+            },
+            {
+              "ask": "Internal testing",
+              "value": "Yes, internal testing from corporate network",
+              "status": "unchecked"
+            },
+            {
+              "ask": "External testing",
+              "value": "Yes, external testing of internet-facing systems",
+              "status": "verified"
+            }
+          ]
         },
         "PT-02": {
           "expected": "pass",
@@ -456,7 +840,14 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The excerpt explicitly states that the scope includes the entire CDE perimeter and lists critical systems such as the payment API, database servers, and jump hosts, satisfying PT-02."
+          "reason": "The excerpt explicitly states that the scope includes the entire CDE perimeter and critical systems such as the database servers and jump hosts, satisfying the requirement.",
+          "found": [
+            {
+              "ask": "Scope",
+              "value": "Entire CDE perimeter, payment API, DB servers, jump hosts",
+              "status": "unverified"
+            }
+          ]
         },
         "PT-03": {
           "expected": "fail",
@@ -464,7 +855,19 @@
           "got": "fail",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The excerpt confirms that segmentation is used but the penetration test did not include segmentation testing, which is required for compliance."
+          "reason": "The report confirms segmentation is used but states segmentation testing was out of scope, which does not meet the testing requirement.",
+          "found": [
+            {
+              "ask": "Segmentation used",
+              "value": "Uses network segmentation to separate CDE from corporate network",
+              "status": "verified"
+            },
+            {
+              "ask": "Segmentation tested",
+              "value": "Segmentation testing was out of scope",
+              "status": "unchecked"
+            }
+          ]
         },
         "PT-04": {
           "expected": "fail",
@@ -472,7 +875,19 @@
           "got": "fail",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The high\u2011severity SQL injection finding is still listed as Open and the report states retesting has not been performed, indicating the vulnerability was not corrected nor verified.",
+          "reason": "The report lists a high\u2011severity SQL injection finding (F-01) that remains open, and states that retesting has not been performed, indicating the fixes were not verified.",
+          "found": [
+            {
+              "ask": "Exploitable findings",
+              "value": "F-01 SQL injection in reporting portal",
+              "status": "verified"
+            },
+            {
+              "ask": "Fixes retested",
+              "value": "Retesting has not been performed",
+              "status": "unchecked"
+            }
+          ],
           "table": {
             "rows_checked": 1,
             "flagged_count": 1,
@@ -486,7 +901,7 @@
       "files": [
         "vendor_meeting_notes.docx"
       ],
-      "thread_id": "sample-vendor_meeting_notes-64b89c",
+      "thread_id": "sample-vendor_meeting_notes-af8d49",
       "doc_type": "unsupported",
       "doc_type_ok": true,
       "asked_type": true,
@@ -498,7 +913,7 @@
       "files": [
         "isp_unsigned.docx"
       ],
-      "thread_id": "sample-isp_unsigned-1d8451",
+      "thread_id": "sample-isp_unsigned-3f36ba",
       "doc_type": "information_security_policy",
       "doc_type_ok": true,
       "asked_type": false,
@@ -510,7 +925,19 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The excerpt explicitly lists a version number (3.3) and names the document owner (Chief Information Security Officer (Priya Raman))."
+          "reason": "Both version number and document owner are clearly stated in the policy.",
+          "found": [
+            {
+              "ask": "Version",
+              "value": "3.3",
+              "status": "verified"
+            },
+            {
+              "ask": "Owner",
+              "value": "Chief Information Security Officer (Priya Raman)",
+              "status": "verified"
+            }
+          ]
         },
         "ISP-01": {
           "expected": "pass",
@@ -518,7 +945,24 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The excerpt states the policy is published on the intranet and communicated to all personnel, and also notes that relevant vendors and business partners receive a copy during contract onboarding, satisfying the requirement to publish and communicate the policy to all relevant personnel and third parties."
+          "reason": "The policy states it is published on the intranet and communicated to all personnel, and that relevant vendors and business partners receive a copy during onboarding.",
+          "found": [
+            {
+              "ask": "Published or made available",
+              "value": "published on the company intranet",
+              "status": "unchecked"
+            },
+            {
+              "ask": "Communicated to personnel",
+              "value": "communicated to all personnel",
+              "status": "unchecked"
+            },
+            {
+              "ask": "Communicated to third parties",
+              "value": "vendors receive copy during onboarding",
+              "status": "unchecked"
+            }
+          ]
         },
         "ISP-02": {
           "expected": "pass",
@@ -526,7 +970,19 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The excerpt explicitly states the policy is reviewed at least annually and also when significant business or technical changes occur, meeting the requirement of 12.1.2."
+          "reason": "The policy states it is reviewed at least once every 12 months and updated whenever significant business or technical changes occur, satisfying both requirements.",
+          "found": [
+            {
+              "ask": "Review frequency",
+              "value": "reviewed at least once every 12 months",
+              "status": "verified"
+            },
+            {
+              "ask": "Update on business or environment change",
+              "value": "significant changes to business or technical environment",
+              "status": "unchecked"
+            }
+          ]
         }
       },
       "could_not_run": []
@@ -535,7 +991,7 @@
       "files": [
         "scanned_policy_page.pdf"
       ],
-      "thread_id": "sample-scanned_policy_page-23a4db",
+      "thread_id": "sample-scanned_policy_page-e913b2",
       "doc_type": "information_security_policy",
       "doc_type_ok": true,
       "asked_type": false,
@@ -547,7 +1003,14 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The document shows an effective date of 12 September 2026, which is within the 12\u2011month window from today (2026\u201112\u201111)."
+          "reason": "The document shows an effective date of 12 September 2026, which is within the last 12 months.",
+          "found": [
+            {
+              "ask": "Latest past date (issue, effective or review)",
+              "value": "12 September 2026",
+              "status": "verified"
+            }
+          ]
         },
         "GEN-APPROVAL": {
           "expected": "pass",
@@ -555,7 +1018,19 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The excerpt shows a named management approver (Chief Executive Officer) with an approval date and signature, satisfying the GEN-APPROVAL requirement."
+          "reason": "The document includes a named management approver, Daniel Okafor, Chief Executive Officer, and an approval date of 12 September 2026, satisfying the requirement.",
+          "found": [
+            {
+              "ask": "Approver (name, role)",
+              "value": "Daniel Okafor, Chief Executive Officer",
+              "status": "verified"
+            },
+            {
+              "ask": "Approval date or signature",
+              "value": "12 September 2026",
+              "status": "verified"
+            }
+          ]
         },
         "ISP-02": {
           "expected": "pass",
@@ -563,7 +1038,19 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The policy explicitly requires an annual review and additional review upon business or environment changes, satisfying the PCI DSS 12.1.2 requirement."
+          "reason": "The policy explicitly states it is reviewed at least once every 12 months and when the business or environment changes, satisfying the requirement.",
+          "found": [
+            {
+              "ask": "Review frequency",
+              "value": "at least once every 12 months",
+              "status": "verified"
+            },
+            {
+              "ask": "Update on business or environment change",
+              "value": "when the business or environment changes",
+              "status": "unchecked"
+            }
+          ]
         }
       },
       "could_not_run": []
@@ -572,7 +1059,7 @@
       "files": [
         "fw_rules_good.png"
       ],
-      "thread_id": "sample-fw_rules_good-3cfbe6",
+      "thread_id": "sample-fw_rules_good-f83b6a",
       "doc_type": "firewall_ruleset",
       "doc_type_ok": true,
       "asked_type": false,
@@ -584,7 +1071,19 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "All allow rules shown have specific source IP ranges, destination IPs, and ports/services; no allow rule uses \"any\" for source, destination, or service.",
+          "reason": "All inbound allow rules specify source, destination, and service; no allow rule uses \"any\". The only rule with \"any\" is a deny rule, so the requirement is met.",
+          "found": [
+            {
+              "ask": "Inbound rules into the CDE",
+              "value": "Payments in, Acquirer out, CDE DNS, Admin SSH",
+              "status": "verified"
+            },
+            {
+              "ask": "Rules using 'any'",
+              "value": "Default deny",
+              "status": "unchecked"
+            }
+          ],
           "table": {
             "rows_checked": 4,
             "flagged_count": 0,
@@ -597,7 +1096,19 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "Outbound allow rule from the CDE uses a specific source subnet, a specific destination IP, and a specific port (TCP 443), satisfying the requirement that allow rules name specific destinations and ports.",
+          "reason": "All outbound allow rules from the CDE specify concrete destinations and ports, and no allow rule uses \"any\", satisfying the requirement.",
+          "found": [
+            {
+              "ask": "Outbound rules from the CDE",
+              "value": "Allow to ACQUIRER 203.0.113.50 TCP 443",
+              "status": "verified"
+            },
+            {
+              "ask": "Rules using 'any'",
+              "value": "Not stated",
+              "status": "not_stated"
+            }
+          ],
           "table": {
             "rows_checked": 4,
             "flagged_count": 0,
@@ -610,7 +1121,14 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The ruleset includes a final rule (ID 666) that explicitly denies all traffic from any source to any destination for any service, satisfying the requirement for a default deny rule at the end of the list."
+          "reason": "The ruleset includes a final rule (ID 666) that denies all traffic from any source to any destination, meeting the explicit deny\u2011all requirement.",
+          "found": [
+            {
+              "ask": "Final deny-all rule",
+              "value": "Default deny rule, any source/destination, deny",
+              "status": "unchecked"
+            }
+          ]
         },
         "FW-04": {
           "expected": "pass",
@@ -618,7 +1136,14 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "All allow rules in the provided excerpts include a comment describing the business justification, and the automated check reports zero allow rules with empty comments.",
+          "reason": "All allow rules have comments providing business justification.",
+          "found": [
+            {
+              "ask": "Allow rules without a justification",
+              "value": "Not stated",
+              "status": "not_stated"
+            }
+          ],
           "table": {
             "rows_checked": 4,
             "flagged_count": 0,
@@ -631,7 +1156,19 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The shown allow rules only permit HTTPS, DNS, and SSH; there are no allow entries for Telnet (TCP 23), FTP (TCP 21), plain HTTP (TCP 80) or SNMP v1/v2, satisfying the requirement.",
+          "reason": "The firewall rules only permit HTTPS, DNS, and SSH; no allow rules exist for Telnet, FTP, plain HTTP, or SNMP v1/v2, and the document provides no security\u2011feature documentation for insecure services because none are allowed.",
+          "found": [
+            {
+              "ask": "Insecure services allowed",
+              "value": "None",
+              "status": "unchecked"
+            },
+            {
+              "ask": "Security features documented",
+              "value": "Not stated",
+              "status": "not_stated"
+            }
+          ],
           "table": {
             "rows_checked": 4,
             "flagged_count": 0,
@@ -644,7 +1181,14 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The document includes an export date of 3 November 2026, which is within the last 12 months from today (11 Dec 2026)."
+          "reason": "The document includes an export date of 3 November 2026, which is within the last 12 months, satisfying the precheck.",
+          "found": [
+            {
+              "ask": "Latest past date (issue, effective or review)",
+              "value": "Exported 3 November 2026",
+              "status": "verified"
+            }
+          ]
         }
       },
       "could_not_run": []
@@ -653,7 +1197,7 @@
       "files": [
         "fw_rules_weak.png"
       ],
-      "thread_id": "sample-fw_rules_weak-c45dfa",
+      "thread_id": "sample-fw_rules_weak-06ad38",
       "doc_type": "firewall_ruleset",
       "doc_type_ok": true,
       "asked_type": false,
@@ -665,7 +1209,19 @@
           "got": "fail",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The inbound allow rule to the CDE uses \"any\" for source and service, which does not meet the requirement for specific sources, destinations, and ports.",
+          "reason": "The firewall rule set contains an inbound allow rule (Web inbound) that specifies \"any\" for both source and service, which does not meet the requirement for specific sources, destinations, and ports.",
+          "found": [
+            {
+              "ask": "Inbound rules into the CDE",
+              "value": "Web inbound, Legacy telnet, Payments in",
+              "status": "verified"
+            },
+            {
+              "ask": "Rules using 'any'",
+              "value": "Web inbound uses any source and service",
+              "status": "unchecked"
+            }
+          ],
           "table": {
             "rows_checked": 4,
             "flagged_count": 2,
@@ -678,7 +1234,19 @@
           "got": "fail",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The outbound allow rule from the CDE permits traffic to any destination and any service, which does not specify specific destinations or ports as required.",
+          "reason": "The outbound rule from the CDE (App outbound) permits any destination and any service, which does not satisfy the requirement for specific destinations and ports.",
+          "found": [
+            {
+              "ask": "Outbound rules from the CDE",
+              "value": "App outbound allows any destination and service",
+              "status": "unchecked"
+            },
+            {
+              "ask": "Rules using 'any'",
+              "value": "Web inbound and App outbound use any",
+              "status": "verified"
+            }
+          ],
           "table": {
             "rows_checked": 4,
             "flagged_count": 2,
@@ -691,7 +1259,14 @@
           "got": "fail",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The ruleset shows a broad allow rule for all outbound traffic from the CDE (any destination, any service) and does not include a final deny-all rule, so traffic not explicitly allowed is not denied."
+          "reason": "The firewall ruleset does not contain a final deny-all rule; all listed rules are allow actions and no deny rule is present.",
+          "found": [
+            {
+              "ask": "Final deny-all rule",
+              "value": "Not stated",
+              "status": "not_stated"
+            }
+          ]
         },
         "FW-04": {
           "expected": "fail",
@@ -699,7 +1274,14 @@
           "got": "fail",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The firewall rule set includes allow rules where the Comment field is empty, indicating no business justification is provided.",
+          "reason": "The firewall rule set includes allow rules (10 and 30) with empty comment fields, providing no business justification, which fails the requirement.",
+          "found": [
+            {
+              "ask": "Allow rules without a justification",
+              "value": "Rule 10 and 30 have empty comments",
+              "status": "verified"
+            }
+          ],
           "table": {
             "rows_checked": 4,
             "flagged_count": 3,
@@ -712,7 +1294,19 @@
           "got": "fail",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The firewall ruleset includes an allow rule for Telnet (TCP 23) into the CDE without any documented security controls, violating FW-05.",
+          "reason": "The firewall rule set permits Telnet (TCP 23) to the CDE without any documented security controls, violating PCI DSS 1.2.6.",
+          "found": [
+            {
+              "ask": "Insecure services allowed",
+              "value": "Legacy telnet allowed",
+              "status": "unchecked"
+            },
+            {
+              "ask": "Security features documented",
+              "value": "Not stated",
+              "status": "not_stated"
+            }
+          ],
           "table": {
             "rows_checked": 4,
             "flagged_count": 1,
@@ -725,7 +1319,14 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The document includes an export date of 28 October 2026, which is within the 12\u2011month window required for the GEN\u2011DATE precheck."
+          "reason": "The document includes an export date of 28 October 2026, which is within the last 12 months, satisfying the GEN-DATE requirement.",
+          "found": [
+            {
+              "ask": "Latest past date (issue, effective or review)",
+              "value": "28 October 2026",
+              "status": "verified"
+            }
+          ]
         }
       },
       "could_not_run": []
@@ -734,7 +1335,7 @@
       "files": [
         "approval_photo.jpg"
       ],
-      "thread_id": "sample-approval_photo-fe83a2",
+      "thread_id": "sample-approval_photo-fbf9e6",
       "doc_type": "information_security_policy",
       "doc_type_ok": true,
       "asked_type": false,
@@ -746,7 +1347,19 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The excerpt shows a named management approver (CEO) with an approval date and signature, meeting the requirement for formal approval."
+          "reason": "The excerpt shows a formal approval by a named management member, Daniel Okafor, Chief Executive Officer, with the approval date and signature, meeting the requirement.",
+          "found": [
+            {
+              "ask": "Approver (name, role)",
+              "value": "Daniel Okafor, Chief Executive Officer",
+              "status": "verified"
+            },
+            {
+              "ask": "Approval date or signature",
+              "value": "12 September 2026",
+              "status": "verified"
+            }
+          ]
         },
         "GEN-DATE": {
           "expected": "pass",
@@ -754,7 +1367,14 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The document\u2019s effective (and approval) date is 12 September 2026, which falls within the required 12\u2011month window from today (2026\u201112\u201111)."
+          "reason": "The document lists an effective date of 12 September 2026, which is within the last 12 months from today.",
+          "found": [
+            {
+              "ask": "Latest past date (issue, effective or review)",
+              "value": "12 September 2026",
+              "status": "verified"
+            }
+          ]
         },
         "GEN-VERSION": {
           "expected": "pass",
@@ -762,7 +1382,19 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The excerpt explicitly lists both a version number (3.3) and the document owner (Chief Information Security Officer), satisfying the requirement."
+          "reason": "The excerpt includes both a version identifier (3.3) and a named document owner (Chief Information Security Officer), satisfying the requirement.",
+          "found": [
+            {
+              "ask": "Version",
+              "value": "3.3",
+              "status": "verified"
+            },
+            {
+              "ask": "Owner",
+              "value": "Chief Information Security Officer",
+              "status": "verified"
+            }
+          ]
         }
       },
       "could_not_run": []
@@ -771,7 +1403,7 @@
       "files": [
         "blank.pdf"
       ],
-      "thread_id": "sample-blank-a8cec9",
+      "thread_id": "sample-blank-c40d54",
       "doc_type": null,
       "doc_type_ok": true,
       "asked_type": false,
@@ -784,7 +1416,7 @@
         "isp_unsigned.docx",
         "scanned_policy_page.pdf"
       ],
-      "thread_id": "sample-bluepeak_policy_package-198795",
+      "thread_id": "sample-bluepeak_policy_package-f35548",
       "doc_type": "information_security_policy",
       "doc_type_ok": true,
       "asked_type": false,
@@ -796,7 +1428,19 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The excerpt shows a named CEO with an approval date and signature, satisfying the requirement for formal management approval."
+          "reason": "The document includes a signed approval by the CEO, Daniel Okafor, dated 12 September 2026, satisfying the requirement.",
+          "found": [
+            {
+              "ask": "Approver (name, role)",
+              "value": "Daniel Okafor, Chief Executive Officer",
+              "status": "verified"
+            },
+            {
+              "ask": "Approval date or signature",
+              "value": "12 September 2026",
+              "status": "verified"
+            }
+          ]
         },
         "GEN-DATE": {
           "expected": "pass",
@@ -804,7 +1448,14 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The document lists an effective date of 12 September 2026, which is within the 12\u2011month window preceding today (2026\u201112\u201111)."
+          "reason": "The document shows an effective date of 12 September 2026 and an approval date of 12 September 2026, both within the last 12 months.",
+          "found": [
+            {
+              "ask": "Latest past date (issue, effective or review)",
+              "value": "12 September 2026",
+              "status": "verified"
+            }
+          ]
         },
         "GEN-VERSION": {
           "expected": "pass",
@@ -812,15 +1463,44 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The excerpt explicitly lists a version number (3.3) and names the document owner (Chief Information Security Officer, Priya Raman), meeting the GEN-VERSION requirement."
+          "reason": "The excerpts include a version number (3.3) and a named document owner (Chief Information Security Officer (Priya Raman)).",
+          "found": [
+            {
+              "ask": "Version",
+              "value": "3.3",
+              "status": "verified"
+            },
+            {
+              "ask": "Owner",
+              "value": "Chief Information Security Officer (Priya Raman)",
+              "status": "verified"
+            }
+          ]
         },
         "ISP-01": {
           "expected": "pass",
           "evidence_file": "isp_unsigned.docx",
-          "got": "insufficient",
-          "verdict_ok": false,
+          "got": "pass",
+          "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The excerpts contain two separate sentences: one stating the policy is published and communicated to all personnel, and another stating relevant vendors receive a copy. However, no single sentence in the provided excerpts explicitly states that the policy is both published and communicated to all relevant personnel and relevant third parties together, which is required for a pass."
+          "reason": "The policy states it is published on the intranet and communicated to all personnel, and that vendors and business partners receive a copy during onboarding.",
+          "found": [
+            {
+              "ask": "Published or made available",
+              "value": "published on the company intranet",
+              "status": "unchecked"
+            },
+            {
+              "ask": "Communicated to personnel",
+              "value": "communicated to all personnel",
+              "status": "unchecked"
+            },
+            {
+              "ask": "Communicated to third parties",
+              "value": "vendors receive copy during contract onboarding",
+              "status": "unchecked"
+            }
+          ]
         },
         "ISP-02": {
           "expected": "pass",
@@ -828,7 +1508,19 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The excerpt explicitly requires an annual review and additional review when business or technical environment changes, meeting PCI DSS 12.1.2 requirements."
+          "reason": "The policy explicitly states it is reviewed at least once every 12 months and updated whenever the business or technical environment changes, meeting PCI DSS 12.1.2.",
+          "found": [
+            {
+              "ask": "Review frequency",
+              "value": "reviewed at least once every 12 months",
+              "status": "verified"
+            },
+            {
+              "ask": "Update on business or environment change",
+              "value": "when the business or environment changes",
+              "status": "unchecked"
+            }
+          ]
         }
       },
       "could_not_run": []
@@ -838,7 +1530,7 @@
         "isp_unsigned.docx",
         "approval_photo.jpg"
       ],
-      "thread_id": "sample-bluepeak_policy_photo_package-b824b3",
+      "thread_id": "sample-bluepeak_policy_photo_package-4a4040",
       "doc_type": "information_security_policy",
       "doc_type_ok": true,
       "asked_type": false,
@@ -850,7 +1542,19 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The evidence shows a named CEO with a signature and approval date, meeting the requirement for formal management approval."
+          "reason": "The approval page shows that Daniel Okafor, Chief Executive Officer, approved the policy on 12 September 2026 and signed it, meeting the formal management approval requirement.",
+          "found": [
+            {
+              "ask": "Approver (name, role)",
+              "value": "Daniel Okafor, Chief Executive Officer",
+              "status": "verified"
+            },
+            {
+              "ask": "Approval date or signature",
+              "value": "12 September 2026",
+              "status": "verified"
+            }
+          ]
         },
         "GEN-DATE": {
           "expected": "pass",
@@ -858,7 +1562,14 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The document\u2019s effective date of 12 September 2026 is within the last 12 months from today (2026-12-11), satisfying the GEN-DATE requirement."
+          "reason": "The document lists an effective date of 12 September 2026, which is within the last 12 months from today, so the precheck passes.",
+          "found": [
+            {
+              "ask": "Latest past date (issue, effective or review)",
+              "value": "12 September 2026",
+              "status": "verified"
+            }
+          ]
         },
         "GEN-VERSION": {
           "expected": "pass",
@@ -866,7 +1577,19 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The excerpt explicitly lists a version identifier (3.3) and names the document owner (Chief Information Security Officer, Priya Raman), satisfying the GEN-VERSION requirement."
+          "reason": "The excerpts contain both a version identifier (3.3) and a named owner (Chief Information Security Officer (Priya Raman)), meeting the precheck criteria.",
+          "found": [
+            {
+              "ask": "Version",
+              "value": "3.3",
+              "status": "verified"
+            },
+            {
+              "ask": "Owner",
+              "value": "Chief Information Security Officer (Priya Raman)",
+              "status": "verified"
+            }
+          ]
         },
         "ISP-01": {
           "expected": "pass",
@@ -874,7 +1597,24 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The excerpt explicitly states the policy is published and communicated to all personnel and that relevant vendors and business partners receive a copy, meeting the requirement to publish and communicate the policy to all relevant personnel and third parties."
+          "reason": "The policy states it is published on the intranet and communicated to all personnel, and that vendors and business partners receive a copy during onboarding, satisfying the requirement.",
+          "found": [
+            {
+              "ask": "Published or made available",
+              "value": "published on the company intranet",
+              "status": "unchecked"
+            },
+            {
+              "ask": "Communicated to personnel",
+              "value": "communicated to all personnel at induction and after every update",
+              "status": "unchecked"
+            },
+            {
+              "ask": "Communicated to third parties",
+              "value": "vendors and business partners receive a copy during contract onboarding",
+              "status": "unchecked"
+            }
+          ]
         },
         "ISP-02": {
           "expected": "pass",
@@ -882,28 +1622,47 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The excerpt explicitly states the policy is reviewed at least annually and also whenever significant business or technical changes occur, meeting the requirement of 12.1.2."
+          "reason": "The policy explicitly states it is reviewed at least once every 12 months and updated whenever significant changes to the business or technical environment occur, meeting the PCI DSS 12.1.2 requirement.",
+          "found": [
+            {
+              "ask": "Review frequency",
+              "value": "at least once every 12 months",
+              "status": "verified"
+            },
+            {
+              "ask": "Update on business or environment change",
+              "value": "when significant changes to business or technical environment",
+              "status": "unchecked"
+            }
+          ]
         }
       },
       "could_not_run": []
     }
   },
+  "langfuse": {
+    "dataset": "pci-precheck-main",
+    "run": "2026-12-26 17:37 \u00b7 gpt-oss-120b via openrouter \u00b7 fastembed/hybrid \u00b7 extra-queries"
+  },
   "sessions": [
     {
       "llm_model": "openai/gpt-oss-120b",
-      "table_map_model": "openai/gpt-oss-120b",
-      "input_tokens": 123098,
-      "output_tokens": 39619,
-      "llm_calls": 116,
-      "llm_call_seconds": 22676.3,
+      "table_map_model": "openai/gpt-oss-20b",
+      "classify_model": "openai/gpt-oss-20b",
+      "llm_host": "groq",
+      "llm_route": "openrouter",
+      "input_tokens": 159624,
+      "output_tokens": 81571,
+      "llm_calls": 117,
+      "llm_call_seconds": 165.7,
       "retries": {
-        "rate_limit": 21,
+        "rate_limit": 0,
         "tool_use_failed": 0,
         "output_parse_failed": 0
       },
-      "rate_limit_wait_s": 171.4,
-      "wall_s": 12707.7,
-      "wall_minus_waits_s": 12536.2
+      "rate_limit_wait_s": 0.0,
+      "wall_s": 1385.0,
+      "wall_minus_waits_s": 1385.0
     }
   ]
 }

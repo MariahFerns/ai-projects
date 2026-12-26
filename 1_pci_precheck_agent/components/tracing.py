@@ -20,7 +20,9 @@ Compared with Arize Phoenix and LangSmith (the other common LLM tracers), and wh
       run across tools, for no extra insight.
 If the Langfuse keys are missing, or LANGFUSE_TRACING_ENABLED=false, everything here does nothing.
 Traces contain prompts built from document text, so they pass through guardrails.mask_for_trace first:
-card numbers removed, names, emails and phone numbers replaced. For real client evidence, also self-host.
+card numbers removed, names, emails and phone numbers replaced. For real client evidence, also self-host
+(inside the network, retention set, telemetry off) or send traces through OpenTelemetry to the stack the firm
+already runs: README, "Self-hosting Langfuse for real client evidence", has why an MIT licence alone doesn't settle it.
 """
 
 import logging

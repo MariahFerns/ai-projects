@@ -144,18 +144,29 @@ def evaluates_shipped_setup(row: dict) -> bool:
     embedding backend, search type and LLM? Runs of other setups, of the hard set or of a few samples are
     experiments: they stay in the history but never count as the release's evaluation.
     (Rows from before llm_model was recorded have no model: they were made with the default.)"""
-    from config import DEFAULT_EMBED_BACKEND, DEFAULT_LLM_MODEL, DEFAULT_RETRIEVAL_SEARCH_TYPE
+    from config import DEFAULT_EMBED_BACKEND, DEFAULT_LLM_MODEL, DEFAULT_RETRIEVAL_SEARCH_TYPE, SMALL_LLM_MODEL
     return ((row.get("sample_set") or "main") == "main" and not row.get("subset")
             and row.get("embed_backend") == DEFAULT_EMBED_BACKEND
             and row.get("search_type") == DEFAULT_RETRIEVAL_SEARCH_TYPE
-            and (row.get("llm_model") or DEFAULT_LLM_MODEL) == DEFAULT_LLM_MODEL)
+            and (row.get("llm_model") or DEFAULT_LLM_MODEL) == DEFAULT_LLM_MODEL
+            # Since 2026-12-17 classification and the table mapping run on 20B: a run made with them on 120B
+            # is not the shipped setup (rows without these fields are treated as the default, like llm_model)
+            and (row.get("table_map_model") or SMALL_LLM_MODEL) == SMALL_LLM_MODEL
+            and (row.get("classify_model") or SMALL_LLM_MODEL) == SMALL_LLM_MODEL
+            # The model run by Groq, called directly or through OpenRouter pinned to Groq (config.LLM_PROVIDER); the
+            # same open model on another host is another setup. Rows from before this was recorded: Groq.
+            and (row.get("llm_host") or "groq") == "groq")
 
 
 def collect_eval(version: str) -> dict:
     from storage import pg_records as records
     # The model is a column since the hard set came in; before that it was only in totals.run
     rows = records._execute("""SELECT run_at, embed_backend, search_type, subset, sample_set,
-                                      COALESCE(llm_model, totals->'run'->>'llm_model') AS llm_model, documents,
+                                      COALESCE(llm_model, totals->'run'->>'llm_model') AS llm_model,
+                                      totals->'run'->>'table_map_model' AS table_map_model,
+                                      totals->'run'->>'classify_model' AS classify_model,
+                                      totals->'run'->>'llm_host' AS llm_host, documents,
+                                      (totals->>'false_passes')::int AS false_passes,
                                       checks, doc_type_accuracy, verdict_agreement, retrieval_hit_rate
                                FROM eval_runs ORDER BY run_at DESC LIMIT 50""")
     rows = [{**r, "run_at": r["run_at"].isoformat(timespec="seconds")} for r in rows]

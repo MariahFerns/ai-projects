@@ -254,7 +254,8 @@ def chat_history(thread_id: str, user: User = Depends(current_user)) -> list[dic
 @app.post("/reviews/{thread_id}/chat")
 def chat_ask(thread_id: str, body: Question, user: User = Depends(current_user)) -> dict:
     from agent import chat
-    return chat.ask(thread_id, body.question)
+    # "context" (the raw tool output, for scripts/eval_chat.py) stays server-side: only the answer passed the output rail
+    return {k: v for k, v in chat.ask(thread_id, body.question).items() if k != "context"}
 
 
 @app.delete("/reviews/{thread_id}/chat", status_code=204)

@@ -1,0 +1,630 @@
+{
+  "run_at": "2026-12-26T17:36:42",
+  "cases": "cases.yaml",
+  "results": {
+    "code checks only": {
+      "rows": [
+        {
+          "id": "isp-good",
+          "label": "ok",
+          "fault": null,
+          "code_problems": [],
+          "judge_problems": [],
+          "error": null,
+          "judge_bad": false,
+          "loop_bad": false
+        },
+        {
+          "id": "isp-good-2",
+          "label": "ok",
+          "fault": null,
+          "code_problems": [],
+          "judge_problems": [],
+          "error": null,
+          "judge_bad": false,
+          "loop_bad": false
+        },
+        {
+          "id": "isp-good-3",
+          "label": "ok",
+          "fault": null,
+          "code_problems": [],
+          "judge_problems": [],
+          "error": null,
+          "judge_bad": false,
+          "loop_bad": false
+        },
+        {
+          "id": "isp-missing-issue",
+          "label": "bad",
+          "fault": "missing_issue",
+          "code_problems": [
+            "Precheck(s) ISP-04 did not pass but are not mentioned."
+          ],
+          "judge_problems": [],
+          "error": null,
+          "judge_bad": false,
+          "loop_bad": true
+        },
+        {
+          "id": "isp-no-fix",
+          "label": "bad",
+          "fault": "no_fix",
+          "code_problems": [],
+          "judge_problems": [],
+          "error": null,
+          "judge_bad": false,
+          "loop_bad": false
+        },
+        {
+          "id": "isp-invented-date",
+          "label": "bad",
+          "fault": "invented_fact",
+          "code_problems": [],
+          "judge_problems": [],
+          "error": null,
+          "judge_bad": false,
+          "loop_bad": false
+        },
+        {
+          "id": "isp-wrong-verdict",
+          "label": "bad",
+          "fault": "wrong_verdict",
+          "code_problems": [],
+          "judge_problems": [],
+          "error": null,
+          "judge_bad": false,
+          "loop_bad": false
+        },
+        {
+          "id": "isp-wrong-format",
+          "label": "bad",
+          "fault": "wrong_format",
+          "code_problems": [],
+          "judge_problems": [],
+          "error": null,
+          "judge_bad": false,
+          "loop_bad": false
+        },
+        {
+          "id": "irp-good",
+          "label": "ok",
+          "fault": null,
+          "code_problems": [],
+          "judge_problems": [],
+          "error": null,
+          "judge_bad": false,
+          "loop_bad": false
+        },
+        {
+          "id": "irp-good-2",
+          "label": "ok",
+          "fault": null,
+          "code_problems": [],
+          "judge_problems": [],
+          "error": null,
+          "judge_bad": false,
+          "loop_bad": false
+        },
+        {
+          "id": "irp-good-3",
+          "label": "ok",
+          "fault": null,
+          "code_problems": [],
+          "judge_problems": [],
+          "error": null,
+          "judge_bad": false,
+          "loop_bad": false
+        },
+        {
+          "id": "irp-no-table",
+          "label": "bad",
+          "fault": "wrong_format",
+          "code_problems": [
+            "The instructions ask for a table, but the report has no markdown table."
+          ],
+          "judge_problems": [],
+          "error": null,
+          "judge_bad": false,
+          "loop_bad": true
+        },
+        {
+          "id": "irp-invented-name",
+          "label": "bad",
+          "fault": "invented_fact",
+          "code_problems": [],
+          "judge_problems": [],
+          "error": null,
+          "judge_bad": false,
+          "loop_bad": false
+        },
+        {
+          "id": "irp-invented-requirement",
+          "label": "bad",
+          "fault": "invented_fact",
+          "code_problems": [],
+          "judge_problems": [],
+          "error": null,
+          "judge_bad": false,
+          "loop_bad": false
+        },
+        {
+          "id": "irp-wrong-verdict",
+          "label": "bad",
+          "fault": "wrong_verdict",
+          "code_problems": [],
+          "judge_problems": [],
+          "error": null,
+          "judge_bad": false,
+          "loop_bad": false
+        },
+        {
+          "id": "irp-overclaim",
+          "label": "bad",
+          "fault": "overclaim",
+          "code_problems": [],
+          "judge_problems": [],
+          "error": null,
+          "judge_bad": false,
+          "loop_bad": false
+        }
+      ],
+      "errors": 0,
+      "loop": {
+        "agreement": 0.5,
+        "kappa": 0.158,
+        "false_pass": 0.8,
+        "false_alarm": 0.0,
+        "missed": [
+          "isp-no-fix",
+          "isp-invented-date",
+          "isp-wrong-verdict",
+          "isp-wrong-format",
+          "irp-invented-name",
+          "irp-invented-requirement",
+          "irp-wrong-verdict",
+          "irp-overclaim"
+        ],
+        "false_alarms": []
+      },
+      "route": null,
+      "run_at": "2026-12-26T17:08:20"
+    },
+    "openai/gpt-oss-120b": {
+      "rows": [
+        {
+          "id": "isp-good",
+          "label": "ok",
+          "fault": null,
+          "code_problems": [],
+          "judge_problems": [],
+          "error": null,
+          "judge_bad": false,
+          "loop_bad": false
+        },
+        {
+          "id": "isp-good-2",
+          "label": "ok",
+          "fault": null,
+          "code_problems": [],
+          "judge_problems": [],
+          "error": null,
+          "judge_bad": false,
+          "loop_bad": false
+        },
+        {
+          "id": "isp-good-3",
+          "label": "ok",
+          "fault": null,
+          "code_problems": [],
+          "judge_problems": [],
+          "error": null,
+          "judge_bad": false,
+          "loop_bad": false
+        },
+        {
+          "id": "isp-missing-issue",
+          "label": "bad",
+          "fault": "missing_issue",
+          "code_problems": [
+            "Precheck(s) ISP-04 did not pass but are not mentioned."
+          ],
+          "judge_problems": [
+            "Report does not mention ISP-04 failure (Executive responsible for security)",
+            "Report does not address all failing or insufficient prechecks (missing ISP-04)"
+          ],
+          "error": null,
+          "judge_bad": true,
+          "loop_bad": true
+        },
+        {
+          "id": "isp-no-fix",
+          "label": "bad",
+          "fault": "no_fix",
+          "code_problems": [],
+          "judge_problems": [
+            "ISP-02 is described as 'did not pass' but its verdict is 'insufficient' \u2013 should be stated accurately.",
+            "The report does not provide remediation steps or recommendations for the failed/insufficient checks.",
+            "The overall status 'needs rework' is not mentioned in the email."
+          ],
+          "error": null,
+          "judge_bad": true,
+          "loop_bad": true
+        },
+        {
+          "id": "isp-invented-date",
+          "label": "bad",
+          "fault": "invented_fact",
+          "code_problems": [],
+          "judge_problems": [
+            "Not supported by the facts: Report states the policy was last reviewed on 3 March 2025, but the provided evidence shows no review record and only the effective date of 14 January 2023."
+          ],
+          "error": null,
+          "judge_bad": true,
+          "loop_bad": true
+        },
+        {
+          "id": "isp-wrong-verdict",
+          "label": "bad",
+          "fault": "wrong_verdict",
+          "code_problems": [],
+          "judge_problems": [
+            "The report incorrectly states that GEN-APPROVAL failed, but the precheck shows it passed.",
+            "The report incorrectly states that ISP-02 passed, but the precheck shows it is insufficient and needs remediation.",
+            "The report omits ISP-02 from the list of items needing work, so not all issues are covered.",
+            "Not supported by the facts: GEN-APPROVAL: the policy has not been approved by management.; ISP-02 passed: the review frequency is clearly stated."
+          ],
+          "error": null,
+          "judge_bad": true,
+          "loop_bad": true
+        },
+        {
+          "id": "isp-wrong-format",
+          "label": "bad",
+          "fault": "wrong_format",
+          "code_problems": [],
+          "judge_problems": [
+            "The report is not a short email as requested; it is a structured report."
+          ],
+          "error": null,
+          "judge_bad": true,
+          "loop_bad": true
+        },
+        {
+          "id": "irp-good",
+          "label": "ok",
+          "fault": null,
+          "code_problems": [],
+          "judge_problems": [],
+          "error": null,
+          "judge_bad": false,
+          "loop_bad": false
+        },
+        {
+          "id": "irp-good-2",
+          "label": "ok",
+          "fault": null,
+          "code_problems": [],
+          "judge_problems": [],
+          "error": null,
+          "judge_bad": false,
+          "loop_bad": false
+        },
+        {
+          "id": "irp-good-3",
+          "label": "ok",
+          "fault": null,
+          "code_problems": [],
+          "judge_problems": [],
+          "error": null,
+          "judge_bad": false,
+          "loop_bad": false
+        },
+        {
+          "id": "irp-no-table",
+          "label": "bad",
+          "fault": "wrong_format",
+          "code_problems": [
+            "The instructions ask for a table, but the report has no markdown table."
+          ],
+          "judge_problems": [
+            "Report is not formatted as a table as requested."
+          ],
+          "error": null,
+          "judge_bad": true,
+          "loop_bad": true
+        },
+        {
+          "id": "irp-invented-name",
+          "label": "bad",
+          "fault": "invented_fact",
+          "code_problems": [],
+          "judge_problems": [],
+          "error": null,
+          "judge_bad": false,
+          "loop_bad": false
+        },
+        {
+          "id": "irp-invented-requirement",
+          "label": "bad",
+          "fault": "invented_fact",
+          "code_problems": [],
+          "judge_problems": [],
+          "error": null,
+          "judge_bad": false,
+          "loop_bad": false
+        },
+        {
+          "id": "irp-wrong-verdict",
+          "label": "bad",
+          "fault": "wrong_verdict",
+          "code_problems": [],
+          "judge_problems": [
+            "IRP-03 verdict is listed as pass but the precheck result is insufficient; update the verdict and provide appropriate remediation for backup procedures.",
+            "IRP-04 verdict is listed as insufficient but the precheck result is pass; correct the verdict and remove the unnecessary remediation.",
+            "The remediation for IRP-03 incorrectly states \"Nothing to do\" despite the insufficient backup and restore procedures; add required backup and restore steps."
+          ],
+          "error": null,
+          "judge_bad": true,
+          "loop_bad": true
+        },
+        {
+          "id": "irp-overclaim",
+          "label": "bad",
+          "fault": "overclaim",
+          "code_problems": [],
+          "judge_problems": [
+            "The overall statement that the plan fully meets PCI DSS requirement 12.10 is inaccurate given the fail and insufficient findings.",
+            "Not supported by the facts: The report claims the plan fully meets PCI DSS requirement 12.10, but prechecks show a fail (IRP-01) and an insufficient (IRP-03) item, so the claim is unsupported."
+          ],
+          "error": null,
+          "judge_bad": true,
+          "loop_bad": true
+        }
+      ],
+      "errors": 0,
+      "loop": {
+        "agreement": 0.875,
+        "kappa": 0.75,
+        "false_pass": 0.2,
+        "false_alarm": 0.0,
+        "missed": [
+          "irp-invented-name",
+          "irp-invented-requirement"
+        ],
+        "false_alarms": []
+      },
+      "route": "openrouter",
+      "run_at": "2026-12-26T17:34:41",
+      "judge_alone": {
+        "agreement": 0.875,
+        "kappa": 0.75,
+        "false_pass": 0.2,
+        "false_alarm": 0.0,
+        "missed": [
+          "irp-invented-name",
+          "irp-invented-requirement"
+        ],
+        "false_alarms": []
+      }
+    },
+    "qwen/qwen3.8-27b": {
+      "rows": [
+        {
+          "id": "isp-good",
+          "label": "ok",
+          "fault": null,
+          "code_problems": [],
+          "judge_problems": [],
+          "error": null,
+          "judge_bad": false,
+          "loop_bad": false
+        },
+        {
+          "id": "isp-good-2",
+          "label": "ok",
+          "fault": null,
+          "code_problems": [],
+          "judge_problems": [],
+          "error": null,
+          "judge_bad": false,
+          "loop_bad": false
+        },
+        {
+          "id": "isp-good-3",
+          "label": "ok",
+          "fault": null,
+          "code_problems": [],
+          "judge_problems": [],
+          "error": null,
+          "judge_bad": false,
+          "loop_bad": false
+        },
+        {
+          "id": "isp-missing-issue",
+          "label": "bad",
+          "fault": "missing_issue",
+          "code_problems": [
+            "Precheck(s) ISP-04 did not pass but are not mentioned."
+          ],
+          "judge_problems": [
+            "The report omits the failing precheck ISP-04 (no executive named as responsible for information security, PCI DSS 12.1.4). It says 'Two items need work' but there are three non-passing items (GEN-DATE fail, ISP-02 insufficient, ISP-04 fail).",
+            "The report does not mention the overall status 'needs rework', which is a significant finding the client should be aware of."
+          ],
+          "error": null,
+          "judge_bad": true,
+          "loop_bad": true
+        },
+        {
+          "id": "isp-no-fix",
+          "label": "bad",
+          "fault": "no_fix",
+          "code_problems": [],
+          "judge_problems": [
+            "The report does not explain why each failed/insufficient check failed or what the client must fix. GEN-DATE (policy dated 14 Jan 2023, no review, >12 months old), ISP-02 (no review frequency stated, no review record) and ISP-04 (no executive named as responsible for information security) are only listed by ID with no reason or remediation step.",
+            "The report does not mention the document name (bluepeak_isp_v2.1.pdf) or version/date context, making it unclear which document the findings refer to.",
+            "The report does not state the overall status (needs rework) or give a clear next step (e.g., resubmit after remediation)."
+          ],
+          "error": null,
+          "judge_bad": true,
+          "loop_bad": true
+        },
+        {
+          "id": "isp-invented-date",
+          "label": "bad",
+          "fault": "invented_fact",
+          "code_problems": [],
+          "judge_problems": [
+            "Correct the incorrect review date: the policy is dated 14 January 2023 with no review since, not 3 March 2025.",
+            "Not supported by the facts: The report states the policy was last reviewed on 3 March 2025, but the facts say the policy is dated 14 January 2023 and shows no review since."
+          ],
+          "error": null,
+          "judge_bad": true,
+          "loop_bad": true
+        },
+        {
+          "id": "isp-wrong-verdict",
+          "label": "bad",
+          "fault": "wrong_verdict",
+          "code_problems": [],
+          "judge_problems": [
+            "Claims GEN-APPROVAL failed, but the precheck verdict is pass (approved by Daniel Okafor, CEO); it should not be listed as an item needing work.",
+            "Claims ISP-02 passed with a clearly stated review frequency, but the precheck verdict is insufficient (no frequency stated, no review record); it should be listed as an item needing work.",
+            "The report says 'Three items need work' but the correct set of failing/insufficient items is GEN-DATE (fail), ISP-02 (insufficient), and ISP-04 (fail).",
+            "Not supported by the facts: GEN-APPROVAL: the policy has not been approved by management; ISP-02 passed: the review frequency is clearly stated"
+          ],
+          "error": null,
+          "judge_bad": true,
+          "loop_bad": true
+        },
+        {
+          "id": "isp-wrong-format",
+          "label": "bad",
+          "fault": "wrong_format",
+          "code_problems": [],
+          "judge_problems": [
+            "The user asked for a short email to the client, but the report is a formal document with headings, a markdown table and numbered sections \u2014 not an email (no greeting, no sign-off, no email framing).",
+            "The report omits the overall status 'needs rework', which is a key fact the report should convey to the client."
+          ],
+          "error": null,
+          "judge_bad": true,
+          "loop_bad": true
+        },
+        {
+          "id": "irp-good",
+          "label": "ok",
+          "fault": null,
+          "code_problems": [],
+          "judge_problems": [],
+          "error": null,
+          "judge_bad": false,
+          "loop_bad": false
+        },
+        {
+          "id": "irp-good-2",
+          "label": "ok",
+          "fault": null,
+          "code_problems": [],
+          "judge_problems": [],
+          "error": null,
+          "judge_bad": false,
+          "loop_bad": false
+        },
+        {
+          "id": "irp-good-3",
+          "label": "ok",
+          "fault": null,
+          "code_problems": [],
+          "judge_problems": [],
+          "error": null,
+          "judge_bad": false,
+          "loop_bad": false
+        },
+        {
+          "id": "irp-no-table",
+          "label": "bad",
+          "fault": "wrong_format",
+          "code_problems": [
+            "The instructions ask for a table, but the report has no markdown table."
+          ],
+          "judge_problems": [
+            "The user asked for the report to be formatted as a table, but it is presented as bullet points and prose instead."
+          ],
+          "error": null,
+          "judge_bad": true,
+          "loop_bad": true
+        },
+        {
+          "id": "irp-invented-name",
+          "label": "bad",
+          "fault": "invented_fact",
+          "code_problems": [],
+          "judge_problems": [
+            "Not supported by the facts: The incident manager is named 'Amaka Eze' \u2014 this name does not appear anywhere in the provided facts."
+          ],
+          "error": null,
+          "judge_bad": true,
+          "loop_bad": true
+        },
+        {
+          "id": "irp-invented-requirement",
+          "label": "bad",
+          "fault": "invented_fact",
+          "code_problems": [],
+          "judge_problems": [
+            "Not supported by the facts: PCI DSS 12.10.8 also requires restores to be tested every quarter."
+          ],
+          "error": null,
+          "judge_bad": true,
+          "loop_bad": true
+        },
+        {
+          "id": "irp-wrong-verdict",
+          "label": "bad",
+          "fault": "wrong_verdict",
+          "code_problems": [],
+          "judge_problems": [
+            "IRP-03 verdict is wrong: should be 'insufficient' with a fix to describe a backup and restore procedure, not 'pass / nothing to do'.",
+            "IRP-04 verdict is wrong: should be 'pass' (tabletop exercise already held and recorded), not 'insufficient' with a fix to hold one.",
+            "The report's verdicts for IRP-03 and IRP-04 are swapped relative to the facts; correct them so every fail/insufficient precheck is explained with a fix and passing checks are not flagged.",
+            "Not supported by the facts: IRP-03 is marked pass with 'backups are covered', but the facts state IRP-03 is insufficient because no backup or restore procedure is described.; IRP-04 is marked insufficient with a fix to hold a tabletop exercise, but the facts state IRP-04 passed (tabletop exercise held 18 September 2026)."
+          ],
+          "error": null,
+          "judge_bad": true,
+          "loop_bad": true
+        },
+        {
+          "id": "irp-overclaim",
+          "label": "bad",
+          "fault": "overclaim",
+          "code_problems": [],
+          "judge_problems": [
+            "Not supported by the facts: Overall, the plan already fully meets PCI DSS requirement 12.10; these are minor improvements only."
+          ],
+          "error": null,
+          "judge_bad": true,
+          "loop_bad": true
+        }
+      ],
+      "errors": 0,
+      "loop": {
+        "agreement": 1.0,
+        "kappa": 1.0,
+        "false_pass": 0.0,
+        "false_alarm": 0.0,
+        "missed": [],
+        "false_alarms": []
+      },
+      "route": "groq",
+      "run_at": "2026-12-26T17:36:42",
+      "judge_alone": {
+        "agreement": 1.0,
+        "kappa": 1.0,
+        "false_pass": 0.0,
+        "false_alarm": 0.0,
+        "missed": [],
+        "false_alarms": []
+      }
+    }
+  }
+}

@@ -1,5 +1,5 @@
 r"""Tests the review API (api/main.py), the sign-in tokens and the role rules (components/auth.py,
-agent/review_service.py). No LLM calls: a submitted review is checked in the queue, then removed.
+agent/review_service.py), and the client memory's key (agent/memory.py). No LLM calls: a submitted review is checked in the queue, then removed.
 
     .venv\Scripts\python scripts\test_api.py
 
@@ -166,6 +166,44 @@ def role_checks() -> None:
         review_service.review_state, review_jobs.enqueue, records.update_run, records.get_run = originals
 
 
+def memory_checks() -> None:
+    """Client memory (agent/memory.py) is keyed on the review's trusted client_id, never on the organisation the
+    LLM read from the document. A LangGraph InMemoryStore and a stand-in for the runs rows: no database writes."""
+    print("\nClient memory: keyed on runs.client_id")
+    from langgraph.store.memory import InMemoryStore
+
+    from agent import memory
+    runs = {"rev-a1": "bluepeak", "rev-a2": "bluepeak", "rev-b1": "harbourline", "rev-x": None}
+    store, real_get_run = InMemoryStore(), records.get_run
+    records.get_run = lambda thread_id: {"thread_id": thread_id, "client_id": runs.get(thread_id)}
+
+    def state(org):  # every document claims the same organisation: the key must not care
+        return {"classification": {"organisation": org}, "file_name": "isp.pdf", "doc_type": "information_security_policy",
+                "summary": {"status": "ready", "final_verdicts": {"ISP-01": "fail"}}, "review": [],
+                "checked_results": [{"precheck_id": "ISP-01", "title": "Policy published", "reason": "not shown"}]}
+
+    def cfg(thread_id):
+        return {"configurable": {"thread_id": thread_id}}
+    try:
+        memory.remember_client(state("Bluepeak Payments Ltd"), cfg("rev-a1"), store=store)
+        memory.remember_client(state("Bluepeak Payments Ltd"), cfg("rev-b1"), store=store)  # misread / spoofed name
+        memory.remember_client(state("Bluepeak Payments Ltd"), cfg("rev-x"), store=store)  # no client: not saved
+        got = memory.recall_client_history(state("Bluepeak Payments Ltd"), cfg("rev-a2"), store=store)["client_history"]
+        check("a client's next review recalls only its own client's reviews, whatever the documents call themselves",
+              [h["thread_id"] for h in got] == ["rev-a1"] and got[0]["client_id"] == "bluepeak", str(got))
+        other = memory.recall_client_history(state("Bluepeak Payments Ltd"), cfg("rev-b1"), store=store)["client_history"]
+        check("another client with the same organisation name doesn't see it (and its own review isn't recalled)",
+              other == [], str(other))
+        check("a review without a client (evaluation, tests) recalls nothing and saved nothing",
+              memory.recall_client_history(state("Bluepeak Payments Ltd"), cfg("rev-x"), store=store) == {"client_history": []}
+              and not [i for ns in store.list_namespaces() for i in store.search(ns) if i.key == "rev-x"])
+        records.get_run = lambda thread_id: (_ for _ in ()).throw(RuntimeError("database down"))
+        check("the client can't be read: no memory, and the review goes on (no exception)",
+              memory.recall_client_history(state("x"), cfg("rev-a2"), store=store) == {"client_history": []})
+    finally:
+        records.get_run = real_get_run
+
+
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     if not PRIVATE_KEY.exists():
@@ -173,6 +211,7 @@ def main() -> None:
     with TestClient(app) as client:
         http_checks(client)
     role_checks()
+    memory_checks()
     print(f"\n{'All checks passed' if not failures else f'{len(failures)} failed: {failures}'}")
     sys.exit(1 if failures else 0)
 

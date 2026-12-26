@@ -25,7 +25,7 @@ from pydantic import BaseModel, Field
 
 from agent.llm import ask_structured, ask_text
 from agent.state import PrecheckState
-from config import MAX_REPORT_REVISIONS
+from config import MAX_REPORT_REVISIONS, REPORT_JUDGE_MODEL, REPORT_JUDGE_PROVIDER
 from components import guardrails, tracing, vector_store
 from storage import pg_records as records
 
@@ -139,6 +139,10 @@ class ReportCheck(BaseModel):
     problems: list[str] = Field(description="Concrete things to fix, one per item; empty if the report is good")
 
 
+# Typographic dashes -> plain "-". LLMs often write check ids with a non-breaking hyphen ("ISP‑01", U+2011)
+# or another dash that looks the same. The code checks below compare ids as plain text, so without this
+# "ISP‑01" wouldn't match "ISP-01": the check would count as missing from the report and trigger a needless
+# revise step. Only the copy used for checking is changed; the report the client gets keeps its dashes.
 _HYPHENS = str.maketrans({"‐": "-", "‑": "-", "‒": "-", "–": "-", "—": "-", "−": "-"})
 
 
@@ -163,22 +167,32 @@ def _code_checks(state: PrecheckState, draft: str) -> list[str]:
     return problems
 
 
-def evaluate_report(state: PrecheckState) -> dict:
-    """EVALUATE: code checks + LLM judge, combined into one list of problems for this round."""
-    draft = state["report_draft"]
-    code_problems = _code_checks(state, draft)
-    # LLM-as-judge: the same facts as the writer, plus the draft
+def judge_report(state: PrecheckState, draft: str, model: str | None = None) -> tuple[ReportCheck, list[str]]:
+    """The LLM judge alone: the same facts as the writer, plus the draft. Returns its answer and the problems it
+    implies. model: REPORT_JUDGE_MODEL by default (scripts/calibrate_report_judge.py passes candidates)."""
     judge: ReportCheck = ask_structured(ReportCheck, (
         "You check a client remediation report before it is sent. Be strict but fair: list only real problems.\n"
         f"User's formatting instructions: {_instructions(state)}\n\nFacts the report must be based on:\n"
         f"{_facts(state)}\n\nReport:\n{draft}"
-    ))
-    judge_problems = list(judge.problems)
+    ), model=model or REPORT_JUDGE_MODEL,
+        # The chosen judge always on its own route; a candidate being calibrated on the run's route
+        provider=REPORT_JUDGE_PROVIDER if (model or REPORT_JUDGE_MODEL) == REPORT_JUDGE_MODEL else None)
+    problems = list(judge.problems)
     if judge.unsupported_claims:
-        judge_problems.append("Not supported by the facts: " + "; ".join(judge.unsupported_claims))
-    # The judge said "doesn't follow the instructions" without saying why: still count it as a problem
-    if not judge.follows_instructions and not judge_problems:
-        judge_problems.append("The report does not follow the user's formatting instructions.")
+        problems.append("Not supported by the facts: " + "; ".join(judge.unsupported_claims))
+    # The judge said "doesn't follow the instructions" or "misses an issue" without saying why: still a problem
+    if not judge.follows_instructions and not problems:
+        problems.append("The report does not follow the user's formatting instructions.")
+    if not judge.covers_all_issues and not problems:
+        problems.append("The report does not explain every open issue with a fix.")
+    return judge, problems
+
+
+def evaluate_report(state: PrecheckState) -> dict:
+    """EVALUATE: code checks + LLM judge, combined into one list of problems for this round."""
+    draft = state["report_draft"]
+    code_problems = _code_checks(state, draft)
+    judge, judge_problems = judge_report(state, draft)
     # Append this round to the earlier rounds (kept so the app can show every round's problems)
     rounds = state.get("report_checks", [])
     return {"report_checks": rounds + [{"round": len(rounds) + 1, "code_problems": code_problems,

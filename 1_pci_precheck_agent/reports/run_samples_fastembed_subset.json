@@ -1,19 +1,23 @@
 {
-  "run_at": "2026-11-09T14:04:05",
+  "run_at": "2026-12-22T16:39:08",
+  "sample_set": "main",
+  "complete": true,
   "totals": {
     "embed_backend": "fastembed",
-    "search_type": "similarity",
+    "search_type": "hybrid",
+    "hybrid_vector": "similarity",
+    "bm25_weight": 0.5,
     "doc_top_k": 3,
     "documents": 1,
     "doc_type_accuracy": 1.0,
     "checks": 7,
-    "verdict_agreement": 0.8571428571428571,
+    "verdict_agreement": 1.0,
     "retrieval_hit_rate": 1.0,
     "single_files": {
       "documents": 1,
       "doc_type_accuracy": 1.0,
       "checks": 7,
-      "verdict_agreement": 0.8571428571428571,
+      "verdict_agreement": 1.0,
       "retrieval_hit_rate": 1.0
     },
     "packages": {
@@ -22,6 +26,55 @@
       "checks": 0,
       "verdict_agreement": null,
       "retrieval_hit_rate": null
+    },
+    "images": {
+      "documents": 0,
+      "doc_type_accuracy": null,
+      "checks": 0,
+      "verdict_agreement": null,
+      "retrieval_hit_rate": null
+    },
+    "firewall": {
+      "documents": 0,
+      "doc_type_accuracy": null,
+      "checks": 0,
+      "verdict_agreement": null,
+      "retrieval_hit_rate": null
+    },
+    "spreadsheets": {
+      "documents": 0,
+      "doc_type_accuracy": null,
+      "checks": 0,
+      "verdict_agreement": null,
+      "retrieval_hit_rate": null
+    },
+    "by_doc_type": {
+      "information_security_policy": {
+        "documents": 1,
+        "doc_type_accuracy": 1.0,
+        "checks": 7,
+        "verdict_agreement": 1.0,
+        "retrieval_hit_rate": 1.0
+      }
+    },
+    "run": {
+      "llm_model": "openai/gpt-oss-120b",
+      "table_map_model": "openai/gpt-oss-20b",
+      "classify_model": "openai/gpt-oss-20b",
+      "llm_host": "groq",
+      "llm_route": "openrouter",
+      "input_tokens": 9202,
+      "output_tokens": 3719,
+      "llm_calls": 8,
+      "llm_call_seconds": 8.2,
+      "retries": {
+        "rate_limit": 0,
+        "tool_use_failed": 0,
+        "output_parse_failed": 0
+      },
+      "rate_limit_wait_s": 0.0,
+      "wall_s": 37.3,
+      "wall_minus_waits_s": 37.3
     }
   },
   "samples": {
@@ -29,11 +82,11 @@
       "files": [
         "isp_clean.docx"
       ],
-      "thread_id": "sample-isp_clean-2e46d5",
+      "thread_id": "sample-isp_clean-0bd721",
       "doc_type": "information_security_policy",
       "doc_type_ok": true,
       "asked_type": false,
-      "status": "needs rework",
+      "status": "ready for assessor",
       "checks": {
         "GEN-DATE": {
           "expected": "pass",
@@ -41,7 +94,7 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The document\u2019s effective date of 15\u202fMarch\u202f2026 is within the 12\u2011month window preceding today (09\u202fNov\u202f2026), meeting the GEN\u2011DATE requirement."
+          "reason": "The document shows an effective date of 15 March 2026, which is within the last 12 months from today (2026-12-22)."
         },
         "GEN-APPROVAL": {
           "expected": "pass",
@@ -49,7 +102,7 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The excerpt includes a named management approver (CEO) and a specific approval date, meeting the GEN-APPROVAL requirement."
+          "reason": "The excerpt shows an approval line signed by the CEO with a date, satisfying the requirement for formal management approval."
         },
         "GEN-VERSION": {
           "expected": "pass",
@@ -57,15 +110,15 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The excerpt explicitly lists a version number (3.2) and names the document owner (Chief Information Security Officer (Priya Raman)), satisfying the requirement."
+          "reason": "The excerpt includes both a version identifier (3.2) and a named document owner (Chief Information Security Officer (Priya Raman)), satisfying the requirement."
         },
         "ISP-01": {
           "expected": "pass",
           "evidence_file": "isp_clean.docx",
-          "got": "insufficient",
-          "verdict_ok": false,
+          "got": "pass",
+          "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "Evidence quote was not found in the document, so this needs a person to check. (The excerpt states the policy is published and communicated to all personnel and that relevant vendors and business partners receive a copy, satisfying the requirement that the policy be published and communicated to all relevant personnel and third parties.)"
+          "reason": "The policy states it is published on the intranet and communicated to all personnel, and also notes that relevant vendors and business partners receive a copy during onboarding, satisfying the requirement."
         },
         "ISP-02": {
           "expected": "pass",
@@ -73,7 +126,7 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The policy explicitly requires an annual review and additional review when significant business or technical changes occur, meeting the PCI DSS 12.1.2 requirement."
+          "reason": "The policy explicitly states it is reviewed at least once every 12 months and whenever significant business or technical changes occur, satisfying the requirement."
         },
         "ISP-03": {
           "expected": "pass",
@@ -81,7 +134,7 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The policy explicitly assigns security responsibilities to all employees and contractors and requires them to read and acknowledge the policy upon joining and annually, meeting the requirement that roles and responsibilities are defined for all personnel and acknowledged."
+          "reason": "The policy includes a dedicated Roles and responsibilities section that assigns security duties to all personnel and requires each employee and contractor to read and acknowledge the policy, satisfying 12.1.3."
         },
         "ISP-04": {
           "expected": "pass",
@@ -89,9 +142,31 @@
           "got": "pass",
           "verdict_ok": true,
           "retrieval_hit": true,
-          "reason": "The information security policy explicitly names the Chief Information Security Officer as accountable for the information security programme, fulfilling the requirement that a senior executive be formally assigned responsibility."
+          "reason": "The policy explicitly states that the Chief Information Security Officer is accountable for the information security programme, satisfying the requirement for a designated executive."
         }
-      }
+      },
+      "could_not_run": []
     }
-  }
+  },
+  "sessions": [
+    {
+      "llm_model": "openai/gpt-oss-120b",
+      "table_map_model": "openai/gpt-oss-20b",
+      "classify_model": "openai/gpt-oss-20b",
+      "llm_host": "groq",
+      "llm_route": "openrouter",
+      "input_tokens": 9202,
+      "output_tokens": 3719,
+      "llm_calls": 8,
+      "llm_call_seconds": 8.2,
+      "retries": {
+        "rate_limit": 0,
+        "tool_use_failed": 0,
+        "output_parse_failed": 0
+      },
+      "rate_limit_wait_s": 0.0,
+      "wall_s": 37.3,
+      "wall_minus_waits_s": 37.3
+    }
+  ]
 }

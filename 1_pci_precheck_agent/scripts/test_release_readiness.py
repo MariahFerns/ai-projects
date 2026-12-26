@@ -68,6 +68,21 @@ def main() -> None:
           r["verdict"] == "NO-GO" and {"eval_fresh", "eval_verdict", "eval_retrieval", "eval_doc_type"} <= set(r["failing"]))
 
     e = copy.deepcopy(clean)
+    e["eval"]["latest"]["false_passes"] = 1  # verdicts well within limits, but one gap passed
+    r = evaluate(e)
+    check("one false pass is NO-GO even with verdicts within limits",
+          r["verdict"] == "NO-GO" and "eval_false_pass" in r["failing"] and status(r, "eval_verdict") == "pass")
+    e["eval"]["latest"]["false_passes"] = 0
+    check("no false passes: the gate passes", status(evaluate(e), "eval_false_pass") == "pass")
+    check("a run from before false passes were counted: no gate (not a fail)",
+          all(g["id"] != "eval_false_pass" for g in evaluate(clean)["gates"]))
+
+    from release.readiness import is_false_pass
+    check("false pass = got pass where the key has no pass (a list key too)",
+          is_false_pass({"expected": "fail", "got": "pass"}) and is_false_pass({"expected": ["fail", "insufficient"], "got": "pass"})
+          and not is_false_pass({"expected": "pass", "got": "fail"}) and not is_false_pass({"expected": "fail", "got": "insufficient"}))
+
+    e = copy.deepcopy(clean)
     e["security"]["pip_audit"] = {"ran": False, "note": "not installed"}
     check("pip-audit not run: a warning, not a blocker", status(evaluate(e), "vulns_fixable") == "warn")
 
@@ -89,10 +104,16 @@ def main() -> None:
                "llm_model": DEFAULT_LLM_MODEL}
     experiments = {"hard set": {"sample_set": "hard"}, "subset": {"subset": True},
                    "other model": {"llm_model": "qwen/qwen3.8-27b"}, "other backend": {"embed_backend": "st-lora"},
-                   "other search": {"search_type": "mmr"}}
-    check("the default setup's full main-set run is the release's evaluation (also an old row with no model)",
-          evaluates_shipped_setup(shipped) and evaluates_shipped_setup({**shipped, "llm_model": None, "sample_set": None}))
-    check("hard-set, subset, other-model, -backend and -search runs are not",
+                   "other search": {"search_type": "mmr"},
+                   "classification on 120B": {"classify_model": DEFAULT_LLM_MODEL},
+                   "column mapping on 120B": {"table_map_model": DEFAULT_LLM_MODEL},
+                   "the model on another host": {"llm_host": "deepinfra"}}
+    check("the default setup's full main-set run is the release's evaluation (also an old row with no model, "
+          "and one routed through OpenRouter to Groq)",
+          evaluates_shipped_setup(shipped) and evaluates_shipped_setup({**shipped, "llm_model": None, "sample_set": None})
+          and evaluates_shipped_setup({**shipped, "llm_host": "groq"}))
+    check("hard-set, subset, other-model, -backend, -search and -host runs are not (nor classification or "
+          "mapping on 120B)",
           not any(evaluates_shipped_setup({**shipped, **change}) for change in experiments.values()))
 
     print(f"\n{'All checks passed' if not failures else f'{len(failures)} failed: {failures}'}")

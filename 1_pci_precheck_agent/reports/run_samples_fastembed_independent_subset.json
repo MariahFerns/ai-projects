@@ -1,0 +1,308 @@
+{
+  "run_at": "2026-12-15T15:38:51",
+  "sample_set": "independent",
+  "complete": true,
+  "totals": {
+    "embed_backend": "fastembed",
+    "search_type": "hybrid",
+    "hybrid_vector": "similarity",
+    "bm25_weight": 0.5,
+    "doc_top_k": 3,
+    "documents": 3,
+    "doc_type_accuracy": 1.0,
+    "checks": 16,
+    "verdict_agreement": 1.0,
+    "retrieval_hit_rate": 1.0,
+    "single_files": {
+      "documents": 3,
+      "doc_type_accuracy": 1.0,
+      "checks": 16,
+      "verdict_agreement": 1.0,
+      "retrieval_hit_rate": 1.0
+    },
+    "packages": {
+      "documents": 0,
+      "doc_type_accuracy": null,
+      "checks": 0,
+      "verdict_agreement": null,
+      "retrieval_hit_rate": null
+    },
+    "images": {
+      "documents": 0,
+      "doc_type_accuracy": null,
+      "checks": 0,
+      "verdict_agreement": null,
+      "retrieval_hit_rate": null
+    },
+    "firewall": {
+      "documents": 1,
+      "doc_type_accuracy": 1.0,
+      "checks": 6,
+      "verdict_agreement": 1.0,
+      "retrieval_hit_rate": 1.0
+    },
+    "spreadsheets": {
+      "documents": 2,
+      "doc_type_accuracy": 1.0,
+      "checks": 9,
+      "verdict_agreement": 1.0,
+      "retrieval_hit_rate": 1.0
+    },
+    "by_doc_type": {
+      "firewall_ruleset": {
+        "documents": 1,
+        "doc_type_accuracy": 1.0,
+        "checks": 6,
+        "verdict_agreement": 1.0,
+        "retrieval_hit_rate": 1.0
+      },
+      "incident_response_plan": {
+        "documents": 1,
+        "doc_type_accuracy": 1.0,
+        "checks": 7,
+        "verdict_agreement": 1.0,
+        "retrieval_hit_rate": 1.0
+      },
+      "vulnerability_scan_report": {
+        "documents": 1,
+        "doc_type_accuracy": 1.0,
+        "checks": 3,
+        "verdict_agreement": 1.0,
+        "retrieval_hit_rate": 1.0
+      }
+    },
+    "run": {
+      "llm_model": "openai/gpt-oss-120b",
+      "table_map_model": "openai/gpt-oss-120b",
+      "input_tokens": 32371,
+      "output_tokens": 11624,
+      "llm_calls": 22,
+      "llm_call_seconds": 242.3,
+      "retries": {
+        "rate_limit": 4,
+        "tool_use_failed": 0,
+        "output_parse_failed": 0
+      },
+      "rate_limit_wait_s": 58.0,
+      "wall_s": 298.2,
+      "wall_minus_waits_s": 240.2
+    }
+  },
+  "samples": {
+    "incident_response_plan_v3.docx": {
+      "files": [
+        "incident_response_plan_v3.docx"
+      ],
+      "thread_id": "sample-incident_response_plan_v3-b27818",
+      "doc_type": "incident_response_plan",
+      "doc_type_ok": true,
+      "asked_type": false,
+      "status": "ready for assessor",
+      "checks": {
+        "GEN-DATE": {
+          "expected": "pass",
+          "evidence_file": "incident_response_plan_v3.docx",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The document records a review date of 06 Dec 2026, which is within the last 12 months from today (15 Dec 2026), satisfying the GEN-DATE requirement."
+        },
+        "GEN-APPROVAL": {
+          "expected": "pass",
+          "evidence_file": "incident_response_plan_v3.docx",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The excerpt shows a named management approver (Chief Operating Officer) and an approval date, satisfying the approval requirement."
+        },
+        "GEN-VERSION": {
+          "expected": "pass",
+          "evidence_file": "incident_response_plan_v3.docx",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The excerpt clearly states both a version identifier (3.2) and a named owner (Rhys Calder), meeting the GEN-VERSION precheck criteria."
+        },
+        "IRP-01": {
+          "expected": "pass",
+          "evidence_file": "incident_response_plan_v3.docx",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The plan names specific incident response roles with assigned individuals and responsibilities, and it defines a communication process that includes notifying payment brands (Oriole Card Network) and an acquirer (Keystone Tide Acquiring)."
+        },
+        "IRP-02": {
+          "expected": "pass",
+          "evidence_file": "incident_response_plan_v3.docx",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The plan provides detailed, step\u2011by\u2011step containment and mitigation procedures for various incident types (e.g., compromised accounts, malware, service outages), meeting the requirement for specific actions."
+        },
+        "IRP-03": {
+          "expected": "pass",
+          "evidence_file": "incident_response_plan_v3.docx",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The excerpt describes data backup processes (nightly immutable backups and four\u2011hour database recovery points) and the surrounding paragraph also details business recovery and continuity procedures, such as the Business Continuity Lead activating alternate processing and system owners verifying integrity before production, satisfying the requirement."
+        },
+        "IRP-04": {
+          "expected": "pass",
+          "evidence_file": "incident_response_plan_v3.docx",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The excerpt documents a tabletop exercise (testing) performed in October 2026 and the plan\u2019s review date is 06 Dec 2026, demonstrating both testing and review within the required 12\u2011month period."
+        }
+      },
+      "could_not_run": []
+    },
+    "cde_firewall_ruleset_export.csv": {
+      "files": [
+        "cde_firewall_ruleset_export.csv"
+      ],
+      "thread_id": "sample-cde_firewall_ruleset_export-9aca96",
+      "doc_type": "firewall_ruleset",
+      "doc_type_ok": true,
+      "asked_type": false,
+      "status": "needs rework",
+      "checks": {
+        "GEN-DATE": {
+          "expected": "pass",
+          "evidence_file": "cde_firewall_ruleset_export.csv",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The document includes an export date of 06 Dec 2026, which is within the last 12 months from today (15 Dec 2026)."
+        },
+        "FW-01": {
+          "expected": "fail",
+          "evidence_file": "cde_firewall_ruleset_export.csv",
+          "got": "fail",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The inbound allow rule FW-001 permits traffic from any source (0.0.0.0/0) to the CDE, which does not meet the requirement for specific sources, destinations, and ports.",
+          "table": {
+            "rows_checked": 9,
+            "flagged_count": 2,
+            "strict": false
+          }
+        },
+        "FW-02": {
+          "expected": "pass",
+          "evidence_file": "cde_firewall_ruleset_export.csv",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "All outbound ALLOW rules from the CDE list specific destination IP addresses and ports (e.g., 198.51.100.31 on port 443), with no use of \"any\" for source, destination, or service, satisfying the requirement.",
+          "table": {
+            "rows_checked": 9,
+            "flagged_count": 2,
+            "strict": false
+          }
+        },
+        "FW-03": {
+          "expected": "pass",
+          "evidence_file": "cde_firewall_ruleset_export.csv",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The last rule in the exported ruleset is an explicit deny that matches any source, any protocol, any port to the CDE, providing a catch\u2011all deny for traffic not permitted by earlier rules."
+        },
+        "FW-04": {
+          "expected": "fail",
+          "evidence_file": "cde_firewall_ruleset_export.csv",
+          "got": "fail",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "At least one allow rule (FW-008) lacks a Biz reason comment, violating the requirement that every allow rule have a business justification.",
+          "table": {
+            "rows_checked": 9,
+            "flagged_count": 1,
+            "strict": true
+          }
+        },
+        "FW-05": {
+          "expected": "fail",
+          "evidence_file": "cde_firewall_ruleset_export.csv",
+          "got": "fail",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The firewall ruleset includes an ALLOW rule for Telnet (an insecure service) without documented security controls, violating FW-05. The SNMPv2c rule has mitigating controls, but the Telnet rule alone causes a fail.",
+          "table": {
+            "rows_checked": 9,
+            "flagged_count": 2,
+            "strict": false
+          }
+        }
+      },
+      "could_not_run": []
+    },
+    "quarterly_vulnerability_scan.csv": {
+      "files": [
+        "quarterly_vulnerability_scan.csv"
+      ],
+      "thread_id": "sample-quarterly_vulnerability_scan-c98a95",
+      "doc_type": "vulnerability_scan_report",
+      "doc_type_ok": true,
+      "asked_type": false,
+      "status": "needs rework",
+      "checks": {
+        "GEN-DATE": {
+          "expected": "pass",
+          "evidence_file": "quarterly_vulnerability_scan.csv",
+          "got": "pass",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The document shows an export date of 08 Dec 2026, which is within the 12\u2011month window from today (15 Dec 2026)."
+        },
+        "VS-01": {
+          "expected": "fail",
+          "evidence_file": "quarterly_vulnerability_scan.csv",
+          "got": "fail",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The vulnerability scan report lists two high/critical findings (severity 5 and 4) with dispositions of \"Risk accepted\" and \"Fix pending\" and no remediation evidence, indicating they remain unresolved.",
+          "table": {
+            "rows_checked": 2,
+            "flagged_count": 2,
+            "strict": true
+          }
+        },
+        "VS-02": {
+          "expected": "fail",
+          "evidence_file": "quarterly_vulnerability_scan.csv",
+          "got": "fail",
+          "verdict_ok": true,
+          "retrieval_hit": true,
+          "reason": "The most recent scan date is 09 Jul 2026, which is more than three months before the document date (08 Dec 2026), so the scan does not meet the required three\u2011month window.",
+          "table": {
+            "rows_checked": 3,
+            "flagged_count": 1,
+            "strict": true
+          }
+        }
+      },
+      "could_not_run": []
+    }
+  },
+  "sessions": [
+    {
+      "llm_model": "openai/gpt-oss-120b",
+      "table_map_model": "openai/gpt-oss-120b",
+      "input_tokens": 32371,
+      "output_tokens": 11624,
+      "llm_calls": 22,
+      "llm_call_seconds": 242.3,
+      "retries": {
+        "rate_limit": 4,
+        "tool_use_failed": 0,
+        "output_parse_failed": 0
+      },
+      "rate_limit_wait_s": 58.0,
+      "wall_s": 298.2,
+      "wall_minus_waits_s": 240.2
+    }
+  ]
+}
